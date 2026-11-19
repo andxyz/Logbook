@@ -1,0 +1,18 @@
+# Local dependencies (spring-boot-docker-compose equivalent): `docker compose up -d`
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: logbook
+      POSTGRES_USER: logbook
+      POSTGRES_PASSWORD: logbook
+    ports: ["5432:5432"]
+  redis:
+    image: redis:8
+    ports: ["6379:6379"]
+  vault:
+    image: hashicorp/vault:1.21
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: dev-root-token
+    cap_add: [IPC_LOCK]
+    ports: ["8200:8200"]
