@@ -15,7 +15,9 @@ RUN --mount=type=cache,target=/home/gradle/.gradle \
     gradle buildFatJar --no-daemon --no-configuration-cache
 
 FROM ${RUNTIME_IMAGE}
-RUN groupadd --system app && useradd --system --gid app --no-create-home app
+RUN groupadd --system app && useradd --system --gid app --no-create-home app \
+ # Ktor's openAPI plugin extracts the spec into ./docs at startup, so the workdir must be writable.
+ && install -d -o app -g app /app
 WORKDIR /app
 COPY --from=build /src/build/libs/logbook-all.jar app.jar
 USER app
