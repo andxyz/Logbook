@@ -1,4 +1,6 @@
 # Local dependencies (spring-boot-docker-compose equivalent): `docker compose up -d`
+# Full stack incl. the app image:  `docker compose --profile app up -d --build`
+# Builds go through buildx (bake) on the `multi` builder from bin/osx-setup-docker.
 services:
   postgres:
     image: postgres:18
@@ -7,6 +9,11 @@ services:
       POSTGRES_USER: logbook
       POSTGRES_PASSWORD: logbook
     ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U logbook -d logbook"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
   redis:
     image: redis:8
     ports: ["6379:6379"]
@@ -16,3 +23,26 @@ services:
       VAULT_DEV_ROOT_TOKEN_ID: dev-root-token
     cap_add: [IPC_LOCK]
     ports: ["8200:8200"]
+
+  app:
+    profiles: [app]
+    image: logbook:dev
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Multi-platform needs the docker-container builder plus the containerd image store
+      # (colima-defaults.yaml). The image runs natively as arm64; amd64 matches CI/prod.
+      platforms: [linux/arm64, linux/amd64]
+      # Block lists: in a [flow, list] YAML would split these specs at every comma.
+      cache_from:
+        - type=local,src=.buildx-cache
+      cache_to:
+        - type=local,dest=.buildx-cache,mode=max
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/logbook
+      REDIS_URL: redis://redis:6379
+      VAULT_ADDR: http://vault:8200
+    ports: ["8080:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
