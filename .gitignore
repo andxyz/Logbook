@@ -1,3 +1,4 @@
+# ktor kotlin gradle proj on intellij
 .gradle/
 build/
 .kotlin/
@@ -6,3 +7,6 @@ build/
 out/
 .env
 .buildx-cache/
+
+# OpenAPI docs (Swagger HTML + openapi.json) see plugins/OpenApi.kt
+/build-docs/

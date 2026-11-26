@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.andxyz"
-version = "0.0.1-SNAPSHOT"
+version = "1.0.0-SNAPSHOT"
 
 kotlin {
     jvmToolchain(25)
@@ -14,10 +14,13 @@ kotlin {
     }
 }
 
+// Where Ktor's OpenAPI HTML docs (default would be ./docs)
+val openApiOutputDir = rootProject.layout.projectDirectory.dir("build-docs")
+
 application {
     mainClass = "io.ktor.server.netty.EngineMain"
     // `./gradlew run -Pdevelopment` enables Ktor development mode (auto-reload, verbose errors),
-    // the rough equivalent of spring-boot-devtools.
+    // the rough equivalent of spring-boot-devtools
     val isDevelopment: Boolean = project.ext.has("development")
     applicationDefaultJvmArgs = listOf("-Dio.ktor.development=$isDevelopment")
 }
@@ -87,6 +90,15 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
+tasks.named<JavaExec>("run") {
+    systemProperty("openapi.outputDir", openApiOutputDir.asFile.absolutePath)
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
+    systemProperty("openapi.outputDir", openApiOutputDir.asFile.absolutePath)
+}
+
+tasks.named<Delete>("clean") {
+    delete(openApiOutputDir)
 }

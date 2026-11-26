@@ -1,7 +1,7 @@
 // osx-setup-docker: repeatable Docker CLI + buildx + Colima (vz + virtiofs) setup for Apple
-// Silicon macOS. Go stdlib only; every installed config lives in support/osx_m4/.
+// Silicon macOS. Go stdlib only; every installed config lives in support/osx_m4/
 //
-// Run (no compile step): mise x -- go run bin/osx-setup-docker.go --dry-run
+// Run inline oneliner (no compile step): mise x -- go run bin/osx-setup-docker.go --dry-run
 package main
 
 import (
@@ -179,8 +179,8 @@ func (s *setup) preflight() error {
 	return nil
 }
 
-// confirm asks before each step. It accepts yes/y and no/n, case-insensitive, and keeps asking
-// until it gets one of them.
+// Confirm asks before each step
+// It accepts yes/y and no/n, case-insensitive, and keeps asking until it gets one of them
 func (s *setup) confirm(st step) (bool, error) {
 	if s.dryRun || s.yes {
 		return true, nil
@@ -208,7 +208,7 @@ func (s *setup) brew() error {
 	return s.run("brew", "bundle", "--file="+filepath.Join(s.support, "Brewfile_colima_docker"))
 }
 
-// dockerConfig deep-merges the repo keys into ~/.docker/config.json so existing auths survive.
+// dockerConfig deep-merges the repo keys into ~/.docker/config.json so existing auths survive
 func (s *setup) dockerConfig() error {
 	dest := filepath.Join(s.home, ".docker", "config.json")
 	repo, err := readJSON(filepath.Join(s.support, "docker-config.json"))
@@ -299,8 +299,8 @@ func (s *setup) installSupport(name, dest string) error {
 	return s.install(content, name, dest)
 }
 
-// install writes content to dest if it is missing. A matching file is left alone. A file that
-// differs is shown as a diff and only replaced with --force, after a backup.
+// Install writes content to dest if it is missing. A matching file is left alone.
+// A file that differs is shown as a diff and only replaced with --force, after a backup
 func (s *setup) install(content []byte, srcName, dest string) error {
 	cur, err := os.ReadFile(dest)
 	switch {
@@ -416,7 +416,7 @@ func (s *setup) run(name string, args ...string) error {
 	return cmd.Run()
 }
 
-// quiet runs a read-only check and reports success. It also runs during --dry-run.
+// quiet runs a read-only check and reports success. It also runs during --dry-run
 func quiet(name string, args ...string) bool {
 	if _, err := exec.LookPath(name); err != nil {
 		return false
