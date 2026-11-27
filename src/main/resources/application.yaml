@@ -1,6 +1,8 @@
 ktor:
   deployment:
     port: "$PORT:8080"
+    watch:
+      - classes
   application:
     modules:
       - com.andxyz.logbook.ApplicationKt.module

@@ -18,11 +18,8 @@ kotlin {
 val openApiOutputDir = rootProject.layout.projectDirectory.dir("build-docs")
 
 application {
-    mainClass = "io.ktor.server.netty.EngineMain"
-    // `./gradlew run -Pdevelopment` enables Ktor development mode (auto-reload, verbose errors),
-    // the rough equivalent of spring-boot-devtools
-    val isDevelopment: Boolean = project.ext.has("development")
-    applicationDefaultJvmArgs = listOf("-Dio.ktor.development=$isDevelopment")
+    mainClass = "com.andxyz.logbook.ApplicationKt"
+    applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
 }
 
 repositories {
@@ -75,8 +72,12 @@ dependencies {
     // Secrets
     implementation(libs.vault.driver)
 
+    // Config
+    implementation(libs.hoplite.core)
+
     // Logging
     implementation(libs.logback.classic)
+    implementation(libs.logstash.logback.encoder)
 
     // Test
     testImplementation(libs.ktor.server.test.host)
@@ -90,15 +91,101 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
+tasks.named<Jar>("shadowJar") {
+    manifest {
+        attributes("Enable-Native-Access" to "ALL-UNNAMED")
+    }
+}
+
 tasks.named<JavaExec>("run") {
     systemProperty("openapi.outputDir", openApiOutputDir.asFile.absolutePath)
+    environment("KTOR_ENV", "development")
+}
+
+testing {
+    suites {
+        register<JvmTestSuite>("e2eTest") {
+            useJUnitJupiter(libs.versions.junit.get())
+            dependencies {
+                implementation(libs.kotlin.test.junit5)
+                implementation(platform(libs.junit.bom))
+                implementation(libs.junit.jupiter.params)
+                implementation(platform(libs.testcontainers.bom))
+                implementation(libs.testcontainers.junit.jupiter)
+                implementation(libs.testcontainers.postgresql)
+                implementation(libs.kotlinx.serialization.json)
+            }
+            targets.all {
+                testTask.configure {
+                    val fatJar = tasks.named<Jar>("shadowJar").flatMap { it.archiveFile }
+                    inputs.file(fatJar)
+                    inputs.property(
+                        "deploymentEnvironment",
+                        providers.environmentVariable("KTOR_ENV").orElse("all"),
+                    )
+                    systemProperty("e2e.jar", fatJar.get().asFile.absolutePath)
+                    shouldRunAfter(tasks.test)
+                }
+            }
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn(testing.suites.named("e2eTest"))
 }
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
     systemProperty("openapi.outputDir", openApiOutputDir.asFile.absolutePath)
 }
 
 tasks.named<Delete>("clean") {
     delete(openApiOutputDir)
+}
+
+abstract class ExtractDependencySources : DefaultTask() {
+    @get:InputFiles
+    abstract val sourceJars: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @get:Inject
+    abstract val fileSystem: FileSystemOperations
+
+    @get:Inject
+    abstract val archives: ArchiveOperations
+
+    @TaskAction
+    fun extract() {
+        fileSystem.sync {
+            into(outputDir)
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+            include("**/*.kt", "**/*.java", "**/*.md")
+            sourceJars.forEach { jar ->
+                from(archives.zipTree(jar)) { into(jar.name.removeSuffix("-sources.jar")) }
+            }
+        }
+    }
+}
+
+val dependencySourceJars = configurations.testRuntimeClasspath.map { classpath ->
+    classpath.incoming.artifactView {
+        withVariantReselection()
+        lenient(true)
+        attributes {
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.DOCUMENTATION))
+            attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named(DocsType.SOURCES))
+            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+        }
+    }.files
+}
+
+tasks.register<ExtractDependencySources>("dependencySources") {
+    group = "documentation"
+    description = "Unpacks the sources (with KDoc) of every dependency into .docs/sources"
+    sourceJars.from(dependencySourceJars)
+    outputDir = layout.projectDirectory.dir(".docs/sources")
 }

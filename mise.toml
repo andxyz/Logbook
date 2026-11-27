@@ -3,3 +3,23 @@ go = "latest"
 gradle = "9.9.2"
 java = "corretto-25.0.5.1.2" # 25 LTS
 maven = "3.10.2"
+node = "26.7.0"
+
+[tasks.e2e]
+description = "Boot the fat jar as the development environment and assert every log line is JSON"
+env = { KTOR_ENV = "development" }
+run = "./gradlew e2eTest --rerun"
+
+[tasks.docs]
+description = "Download Kotlin and Ktor guides plus dependency sources into .docs for the kotlin-docs MCP server"
+run = """
+set -e
+./gradlew dependencySources
+fetch() {
+  rm -rf ".docs/$1"
+  git clone --quiet --depth 1 --filter=blob:none --sparse "$2" ".docs/$1"
+  git -C ".docs/$1" sparse-checkout set "$3"
+}
+fetch kotlin https://github.com/JetBrains/kotlin-web-site.git docs/topics
+fetch ktor https://github.com/ktorio/ktor-documentation.git topics
+"""

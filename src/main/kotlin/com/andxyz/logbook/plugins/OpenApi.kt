@@ -26,10 +26,19 @@ fun Application.configureOpenApi() {
 private fun Application.writeSpecCopy(outputDir: String) {
     val spec = environment.classLoader.getResource(OPENAPI_SPEC)?.readText()
     if (spec == null) {
-        log.warn("OpenAPI spec $OPENAPI_SPEC not found on classpath; skipping openapi.json copy")
+        log.atWarn()
+            .setMessage("OpenAPI spec not found on classpath; skipping openapi.json copy")
+            .addKeyValue("openapi.spec", OPENAPI_SPEC)
+            .log()
         return
     }
     runCatching {
         File(outputDir).apply { mkdirs() }.resolve("openapi.json").writeText(spec)
-    }.onFailure { log.warn("Could not write openapi.json to $outputDir", it) }
+    }.onFailure {
+        log.atWarn()
+            .setMessage("Could not write openapi.json")
+            .addKeyValue("openapi.output_dir", outputDir)
+            .setCause(it)
+            .log()
+    }
 }

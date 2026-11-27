@@ -27,6 +27,10 @@ fun loadVaultSecrets(config: ApplicationConfig): Secrets {
         .build()
     val path = config.property("vault.path").getString()
     val data = Vault.create(vaultConfig).logical().read(path).data
-    log.info("Loaded {} secret(s) from Vault path {}", data.size, path)
+    log.atInfo()
+        .setMessage("Loaded secrets from Vault")
+        .addKeyValue("vault.path", path)
+        .addKeyValue("vault.secret_count", data.size)
+        .log()
     return Secrets(data, config)
 }
