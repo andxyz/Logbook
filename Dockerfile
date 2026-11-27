@@ -9,7 +9,7 @@ ARG RUNTIME_IMAGE=amazoncorretto:25-al2023-headless
 
 FROM --platform=$BUILDPLATFORM ${GRADLE_IMAGE} AS build
 
-# Pin the Gradle home so the cache mount below is actually used
+# Pin the Gradle home so the cache mount below is used
 ENV GRADLE_USER_HOME=/home/gradle/.gradle
 WORKDIR /src
 COPY settings.gradle.kts build.gradle.kts gradle.properties ./
@@ -19,10 +19,10 @@ RUN --mount=type=cache,target=/home/gradle/.gradle \
     gradle buildFatJar --no-daemon --no-configuration-cache
 
 FROM ${RUNTIME_IMAGE}
-# AL2023 base is minimal: shadow-utils provides groupadd/useradd
+# Amazon AL2023 base is minimal. shadow-utils provides groupadd/useradd
 RUN dnf install -y shadow-utils && dnf clean all && rm -rf /var/cache/dnf \
  && groupadd --system app && useradd --system --gid app --no-create-home app \
- # Ktor workdir must be writable (for openapi docs, etc etc)
+ # Ktor workdir must be writable (for openapi docs, ectera ectera)
  && install -d -o app -g app /app
 WORKDIR /app
 

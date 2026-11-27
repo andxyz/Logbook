@@ -1,6 +1,7 @@
-# Local dependencies (spring-boot-docker-compose equivalent): `docker compose up -d`
+# Local dependencies: `docker compose up -d`
 # Full stack incl. the app image:  `docker compose --profile app up -d --build`
-# Builds go through buildx (bake) on the `multi` builder from bin/osx-setup-docker.
+# Builds go through buildx (bake) on the `multi` builder from bin/osx-setup-docker
+
 services:
   postgres:
     image: postgres:18
@@ -33,7 +34,6 @@ services:
       # Multi-platform needs the docker-container builder plus the containerd image store
       # (colima-defaults.yaml). The image runs natively as arm64; amd64 matches CI/prod.
       platforms: [linux/arm64, linux/amd64]
-      # Block lists: in a [flow, list] YAML would split these specs at every comma.
       cache_from:
         - type=local,src=.buildx-cache
       cache_to:
