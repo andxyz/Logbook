@@ -6,7 +6,6 @@ import io.lettuce.core.api.StatefulRedisConnection
 import kotlinx.coroutines.future.await
 import kotlin.time.Duration
 
-/** spring-session-data-redis equivalent. */
 class RedisSessionStorage(
     private val connection: StatefulRedisConnection<String, String>,
     private val ttl: Duration,

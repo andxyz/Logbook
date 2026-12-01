@@ -1,14 +1,37 @@
 # Logbook
 
-Ktor 3.6 / Kotlin 2.4 web app on Java 25.
+The purpose of this application is to provide a way for an end-user to manage "logbooks"
+
+see `docs/application_purpose.md` for more information if interested.
+
+### 1. Docker Setup (macOS, Apple Silicon)
+
+Docker runs on Colima (vz + virtiofs) with a buildx `multi` builder. Config files live in `support/osx_m4/`; see [`support/osx_m4/docker-setup.md`](support/osx_m4/docker-setup.md).
+
+```sh
+mise x -- go run bin/osx-setup-docker.go --dry-run   # suggested: preview every action, change nothing
+mise x -- go run bin/osx-setup-docker.go --help      # lists steps; --skip a,b skips them
+mise x -- go run bin/osx-setup-docker.go             # prompts yes/no (y/n) per step
+```
+
+### 2. Application Runtime: Ktor 3.6 / Kotlin 2.4 web app on Java 25
 
 ```sh
 docker compose up -d            # postgres, redis, vault
-./gradlew run -Pdevelopment     # dev mode with auto-reload
+docker compose --profile app up -d --build    # deps + app image (linux/arm64 + linux/amd64)
+./gradlew run                   # dev mode with auto-reload
 ./gradlew test                  # Testcontainers tests are skipped when Docker is unavailable
+./gradlew e2eTest               # boots the fat jar per environment and checks the logs are JSON
 ./gradlew buildFatJar           # build/libs/logbook-all.jar
 ```
 
 - API: `http://localhost:8080/api/entries`
 - Swagger UI: `http://localhost:8080/swagger`, spec at `/openapi`
-- Config: `src/main/resources/application.yaml`. Each value can be overridden with an env var, e.g. `SESSION_STORE=jdbc`, `VAULT_ENABLED=true`, `DATADOG_ENABLED=true DD_API_KEY=...`
+- Config: `src/main/resources/application.yaml`
+
+### 3. Local develop mise setup
+
+```shell
+mise install
+mise run docs   # download Kotlin, Ktor and dependency docs into .docs for the kotlin-docs MCP server
+```

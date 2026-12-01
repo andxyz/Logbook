@@ -1,3 +1,4 @@
+# ktor kotlin gradle proj on intellij
 .gradle/
 build/
 .kotlin/
@@ -5,3 +6,10 @@ build/
 *.iml
 out/
 .env
+.buildx-cache/
+
+# OpenAPI docs (Swagger HTML + openapi.json) see plugins/OpenApi.kt
+/build-docs/
+
+# Local docs for the kotlin-docs MCP server, see `mise run docs`
+/.docs/

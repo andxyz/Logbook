@@ -1,0 +1,40 @@
+# Colima VM definition for Apple Silicon (M-series) laptops.
+# Installed by bin/osx-setup-docker to $COLIMA_HOME/default/colima.yaml (default ~/.colima).
+# Changing vmType, mountType or arch on an existing VM requires `colima delete` first.
+
+cpu: 4
+memory: 8        # GiB
+disk: 60         # GiB, can be grown later but never shrunk
+
+arch: host       # aarch64; amd64 images run via Rosetta below
+runtime: docker
+hostname: colima
+autoActivate: true   # switch the docker context to colima on start
+
+vmType: vz           # Apple Virtualization.framework
+rosetta: true        # near-native linux/amd64 for builds and containers (vz only)
+nestedVirtualization: false
+
+mountType: virtiofs  # fastest host file sharing (vz only)
+mountInotify: true   # propagate file change events (dev-mode auto-reload)
+mounts: []           # empty = default: $HOME writable, /tmp/colima
+
+network:
+  address: false     # no routable VM IP needed; ports are forwarded to localhost
+  dns: []
+  dnsHosts: {}
+
+forwardAgent: false
+sshConfig: true
+
+kubernetes:
+  enabled: false
+
+# dockerd daemon.json. containerd image store lets `--load` keep multi-platform images,
+# which the compose `app` build (linux/arm64 + linux/amd64) relies on.
+docker:
+  features:
+    containerd-snapshotter: true
+
+env: {}
+provision: []

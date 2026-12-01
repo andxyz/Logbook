@@ -1,0 +1,9 @@
+# Docker CLI + buildx + compose, with Colima as the engine. Installed by bin/osx-setup-docker.
+#   brew bundle --file=support/osx_m4/Brewfile_colima_docker
+# Note: `brew "docker"` is the CLI formula only. Do NOT use `cask "docker"` (Docker Desktop).
+
+brew "colima"                    # Lima-based VM that runs dockerd (vz + virtiofs, see colima-defaults.yaml)
+brew "docker"                    # docker CLI
+brew "docker-buildx"             # BuildKit builder plugin (cli-plugins dir wired up in docker-config.json)
+brew "docker-compose"            # compose v2 plugin
+brew "docker-credential-helper"  # docker-credential-osxkeychain

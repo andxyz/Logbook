@@ -1,0 +1,12 @@
+.git
+.gradle
+.kotlin
+.idea
+*.iml
+build
+out
+.buildx-cache
+.env
+bin
+support
+.docs

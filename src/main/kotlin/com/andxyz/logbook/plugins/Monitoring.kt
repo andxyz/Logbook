@@ -2,6 +2,7 @@ package com.andxyz.logbook.plugins
 
 import io.ktor.server.application.*
 import io.ktor.server.metrics.micrometer.*
+import io.ktor.server.plugins.*
 import io.ktor.server.plugins.callid.*
 import io.ktor.server.plugins.calllogging.*
 import io.ktor.server.request.*
@@ -21,7 +22,22 @@ fun Application.configureMonitoring() {
     }
     install(CallLogging) {
         level = Level.INFO
+        disableDefaultColors()
         callIdMdc("requestId")
+        mdc("http.request.method") { it.request.httpMethod.value }
+        mdc("url.path") { it.request.path() }
+        mdc("url.scheme") { it.request.origin.scheme }
+        mdc("client.address") { it.request.origin.remoteAddress }
+        mdc("user_agent.original") { it.request.userAgent() }
+        mdc("http.response.status_code") { call ->
+            call.response.takeIf { it.isCommitted }?.status()?.value?.toString()
+        }
+        mdc("http.server.request.duration_ms") { call ->
+            call.takeIf { it.response.isCommitted }?.processingTimeMillis()?.toString()
+        }
+        format { call ->
+            "${call.request.httpMethod.value} ${call.request.path()} ${call.response.status()?.value ?: "-"}"
+        }
         filter { it.request.path() != "/health" }
     }
     install(MicrometerMetrics) {
