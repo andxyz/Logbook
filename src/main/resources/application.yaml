@@ -31,3 +31,13 @@ datadog:
   apiKey: "$?APP_DATADOG_API_KEY"
   uri: "$?APP_DATADOG_URI"
   step: "$?APP_DATADOG_STEP"
+
+httpClient:
+  connectTimeout: "$?APP_HTTP_CONNECT_TIMEOUT"
+  requestTimeout: "$?APP_HTTP_REQUEST_TIMEOUT"
+
+circuitBreaker:
+  failureRateThreshold: "$?APP_BREAKER_FAILURE_RATE"
+  slidingWindowSize: "$?APP_BREAKER_WINDOW_SIZE"
+  minimumNumberOfCalls: "$?APP_BREAKER_MIN_CALLS"
+  waitDurationInOpenState: "$?APP_BREAKER_OPEN_WAIT"
