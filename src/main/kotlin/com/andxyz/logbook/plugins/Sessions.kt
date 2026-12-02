@@ -1,5 +1,6 @@
 package com.andxyz.logbook.plugins
 
+import com.andxyz.logbook.config.requiredString
 import com.andxyz.logbook.sessions.JdbcSessionStorage
 import com.andxyz.logbook.sessions.RedisSessionStorage
 import io.ktor.server.application.*
@@ -17,11 +18,11 @@ data class UserSession(val visits: Int = 0)
 
 fun Application.configureSessions() {
     val cfg = environment.config
-    val ttl = Duration.parse(cfg.propertyOrNull("sessions.ttl")?.getString() ?: "30m")
+    val ttl = Duration.parse(cfg.requiredString("sessions.ttl"))
 
-    val storage: SessionStorage = when (val store = cfg.property("sessions.store").getString()) {
+    val storage: SessionStorage = when (val store = cfg.requiredString("sessions.store")) {
         "redis" -> {
-            val (redis, close) = RedisSessionStorage.connect(cfg.property("redis.url").getString(), ttl)
+            val (redis, close) = RedisSessionStorage.connect(cfg.requiredString("redis.url"), ttl)
             monitor.subscribe(ApplicationStopped) { close() }
             redis
         }

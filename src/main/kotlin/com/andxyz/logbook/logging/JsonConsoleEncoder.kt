@@ -12,8 +12,8 @@ class JsonConsoleEncoder : LogstashEncoder() {
     private var colorize = false
 
     override fun start() {
-        val environment = runCatching { KtorEnv.current }.getOrDefault(KtorEnv.PRODUCTION)
-        colorize = environment == KtorEnv.DEVELOPMENT
+        val environment = runCatching { KtorEnv.current }.getOrDefault(KtorEnv.PROD)
+        colorize = environment == KtorEnv.DEV
         addProvider(GlobalCustomFieldsJsonProvider<ILoggingEvent>().apply {
             customFields = """{"deployment.environment.name":"${environment.id}"}"""
         })

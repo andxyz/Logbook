@@ -1,5 +1,7 @@
 package com.andxyz.logbook.plugins
 
+import com.andxyz.logbook.config.requiredBoolean
+import com.andxyz.logbook.config.requiredString
 import io.ktor.server.application.*
 import io.ktor.server.metrics.micrometer.*
 import io.ktor.server.plugins.*
@@ -47,13 +49,13 @@ fun Application.configureMonitoring() {
 
 private fun Application.meterRegistry(): MeterRegistry {
     val cfg = environment.config
-    if (cfg.propertyOrNull("datadog.enabled")?.getString()?.toBoolean() != true) {
+    if (!cfg.requiredBoolean("datadog.enabled")) {
         return SimpleMeterRegistry()
     }
     val props = mapOf(
-        "datadog.apiKey" to cfg.property("datadog.apiKey").getString(),
-        "datadog.uri" to (cfg.propertyOrNull("datadog.uri")?.getString() ?: "https://api.datadoghq.com"),
-        "datadog.step" to (cfg.propertyOrNull("datadog.step")?.getString() ?: "PT1M"),
+        "datadog.apiKey" to cfg.requiredString("datadog.apiKey"),
+        "datadog.uri" to cfg.requiredString("datadog.uri"),
+        "datadog.step" to cfg.requiredString("datadog.step"),
     )
     return DatadogMeterRegistry(DatadogConfig { props[it] }, Clock.SYSTEM)
 }

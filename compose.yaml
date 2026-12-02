@@ -22,8 +22,24 @@ services:
     image: hashicorp/vault:1.21
     environment:
       VAULT_DEV_ROOT_TOKEN_ID: dev-root-token
+      VAULT_ADDR: http://127.0.0.1:8200
     cap_add: [IPC_LOCK]
     ports: ["8200:8200"]
+    healthcheck:
+      test: ["CMD", "vault", "status"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  vault-seed:
+    image: hashicorp/vault:1.21
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: dev-root-token
+    volumes: ["./secrets-dev.json:/seed/secrets-dev.json:ro"]
+    entrypoint: ["vault"]
+    command: ["kv", "put", "secret/logbook/dev", "@/seed/secrets-dev.json"]
+    depends_on:
+      vault: { condition: service_healthy }
 
   app:
     profiles: [app]
@@ -39,11 +55,12 @@ services:
       cache_to:
         - type=local,dest=.buildx-cache,mode=max
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/logbook
-      REDIS_URL: redis://redis:6379
-      VAULT_ADDR: http://vault:8200
-      KTOR_ENV: development
+      APP_KTOR_ENV: dev
+      APP_DB_URL: jdbc:postgresql://postgres:5432/logbook
+      APP_REDIS_URL: redis://redis:6379
+      APP_VAULT_ADDR: http://vault:8200
     ports: ["8080:8080"]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_started }
+      vault-seed: { condition: service_completed_successfully }

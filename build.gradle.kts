@@ -99,7 +99,11 @@ tasks.named<Jar>("shadowJar") {
 
 tasks.named<JavaExec>("run") {
     systemProperty("openapi.outputDir", openApiOutputDir.asFile.absolutePath)
-    environment("KTOR_ENV", "development")
+    val runEnvAllowlist = providers.fileContents(layout.projectDirectory.file("gradle/run-env.allowlist"))
+        .asText.get().lines().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
+    setEnvironment(runEnvAllowlist.mapNotNull { name -> providers.environmentVariable(name).orNull?.let { name to it } }.toMap())
+    if ("APP_KTOR_ENV" !in environment) environment("APP_KTOR_ENV", "dev")
+    if ("APP_VAULT_ADDR" !in environment) environment("APP_VAULT_ADDR", "http://localhost:8200")
 }
 
 testing {
@@ -113,6 +117,7 @@ testing {
                 implementation(platform(libs.testcontainers.bom))
                 implementation(libs.testcontainers.junit.jupiter)
                 implementation(libs.testcontainers.postgresql)
+                implementation(libs.testcontainers.vault)
                 implementation(libs.kotlinx.serialization.json)
             }
             targets.all {
@@ -121,7 +126,7 @@ testing {
                     inputs.file(fatJar)
                     inputs.property(
                         "deploymentEnvironment",
-                        providers.environmentVariable("KTOR_ENV").orElse("all"),
+                        providers.environmentVariable("APP_KTOR_ENV").orElse("all"),
                     )
                     systemProperty("e2e.jar", fatJar.get().asFile.absolutePath)
                     shouldRunAfter(tasks.test)
@@ -139,6 +144,11 @@ tasks.withType<Test> {
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     systemProperty("openapi.outputDir", openApiOutputDir.asFile.absolutePath)
+    environment("APP_VAULT_ENABLED", "true")
+}
+
+tasks.named<Test>("test") {
+    environment("APP_KTOR_ENV", "dev")
 }
 
 tasks.named<Delete>("clean") {

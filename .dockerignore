@@ -10,3 +10,4 @@ out
 bin
 support
 .docs
+secrets-*.json
