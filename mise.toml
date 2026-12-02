@@ -6,8 +6,8 @@ maven = "3.10.2"
 node = "26.7.0"
 
 [tasks.e2e]
-description = "Boot the fat jar as the development environment and assert every log line is JSON"
-env = { KTOR_ENV = "development" }
+description = "Boot the fat jar as the dev environment and assert every log line is JSON"
+env = { APP_KTOR_ENV = "dev" }
 run = "./gradlew e2eTest --rerun"
 
 [tasks.docs]

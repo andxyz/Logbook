@@ -6,27 +6,37 @@ import com.sksamuel.hoplite.fp.getOrElse
 import com.sksamuel.hoplite.sources.EnvironmentVariablesPropertySource
 
 enum class KtorEnv {
-    DEVELOPMENT,
+    DEV,
     STAGING,
-    PRODUCTION;
+    PROD;
 
     val id: String = name.lowercase()
 
+    val configResource: String = "application-$id.yaml"
+
     companion object {
+        const val ENV_VAR = "APP_KTOR_ENV"
+
         @OptIn(ExperimentalHoplite::class)
         val current: KtorEnv by lazy {
+            if (System.getenv(ENV_VAR).isNullOrBlank()) {
+                error(
+                    "$ENV_VAR is not set. Set it to one of ${entries.joinToString { it.id }}. " +
+                        "`./gradlew run` and the compose app service set dev; the Docker image sets prod."
+                )
+            }
             ConfigLoaderBuilder.defaultWithoutPropertySources()
-                .addPropertySource(EnvironmentVariablesPropertySource(prefix = "KTOR_"))
+                .addPropertySource(EnvironmentVariablesPropertySource(prefix = "APP_KTOR_"))
                 .withResolveTypesCaseInsensitive()
                 .withExplicitSealedTypes()
                 .build()
                 .loadConfig<KtorSettings>()
                 .getOrElse { failure ->
-                    error("KTOR_ENV must be one of ${entries.joinToString { it.id }}: ${failure.description()}")
+                    error("$ENV_VAR must be one of ${entries.joinToString { it.id }}: ${failure.description()}")
                 }
                 .env
         }
     }
 }
 
-internal data class KtorSettings(val env: KtorEnv = KtorEnv.DEVELOPMENT)
+internal data class KtorSettings(val env: KtorEnv)

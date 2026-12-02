@@ -15,6 +15,9 @@ import org.junit.jupiter.params.provider.MethodSource
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
+import org.testcontainers.utility.MountableFile
+import org.testcontainers.vault.VaultContainer
+import java.io.File
 import java.net.ServerSocket
 import java.net.URI
 import java.net.http.HttpClient
@@ -31,25 +34,42 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 private val ANSI = Regex("\u001B\\[[0-9;]*m")
+private const val VAULT_TOKEN = "e2e-root-token"
+
+class E2eVault : VaultContainer<E2eVault>("hashicorp/vault:1.21")
 
 @Testcontainers(disabledWithoutDocker = true)
 class JsonLoggingE2ETest {
     companion object {
+        private val devSecrets: Map<String, String> =
+            Json.parseToJsonElement(File("secrets-dev.json").readText()).jsonObject.mapValues { it.value.jsonPrimitive.content }
+
         @Container
         @JvmStatic
-        val postgres = PostgreSQLContainer("postgres:18")
+        val postgres = PostgreSQLContainer("postgres:18").apply {
+            withUsername(devSecrets.getValue("APP_DB_USER"))
+            withPassword(devSecrets.getValue("APP_DB_PASSWORD"))
+        }
+
+        @Container
+        @JvmStatic
+        val vault = E2eVault().apply {
+            withVaultToken(VAULT_TOKEN)
+            withCopyFileToContainer(MountableFile.forHostPath("secrets-dev.json"), "/seed/secrets-dev.json")
+            withInitCommand(*listOf("dev", "staging", "prod").map { "kv put secret/logbook/$it @/seed/secrets-dev.json" }.toTypedArray())
+        }
 
         private const val ESC = '\u001B'
 
         @JvmStatic
         fun environments(): List<String> =
-            System.getenv("KTOR_ENV")?.let(::listOf) ?: listOf("development", "staging", "production")
+            System.getenv("APP_KTOR_ENV")?.let(::listOf) ?: listOf("dev", "staging", "prod")
     }
 
     @ParameterizedTest
     @MethodSource("environments")
     fun `logs are json in every deployment environment`(environment: String) {
-        val app = AppProcess.start(environment, postgres)
+        val app = AppProcess.start(environment, postgres, vault)
         app.use {
             it.awaitHealthy()
             assertEquals(200, it.get("/api/entries"))
@@ -58,11 +78,11 @@ class JsonLoggingE2ETest {
         }
         val stdout = app.stdout
 
-        val events = if (environment == "development") {
-            assertTrue(ESC in stdout, "development logs should be colorized\n$stdout")
+        val events = if (environment == "dev") {
+            assertTrue(ESC in stdout, "dev logs should be colorized\n$stdout")
             val plain = stdout.replace(ANSI, "")
             parseEvents(plain).also { events ->
-                assertTrue(plain.lines().count { line -> line.isNotBlank() } > events.size, "development logs should be pretty-printed")
+                assertTrue(plain.lines().count { line -> line.isNotBlank() } > events.size, "dev logs should be pretty-printed")
             }
         } else {
             assertFalse(ESC in stdout, "$environment logs must not contain ANSI colors\n$stdout")
@@ -95,26 +115,58 @@ class JsonLoggingE2ETest {
     }
 
     @Test
-    fun `missing KTOR_ENV defaults to development`() {
-        val app = AppProcess.start(null, postgres)
-        app.use { it.awaitHealthy() }
+    fun `missing APP_KTOR_ENV refuses to boot and still logs json`() {
+        val app = AppProcess.start(null, postgres, vault)
+        val exitCode = app.use { it.awaitExit() }
+        assertNotEquals(0, exitCode, "app should refuse to boot without KTOR_ENV\n${app.stdout}")
+
+        val events = parseEvents(app.stdout)
+        assertTrue(
+            events.any { it.string("level") == "ERROR" && "APP_KTOR_ENV is not set" in it.toString() },
+            "expected a JSON error about the missing APP_KTOR_ENV\n${app.stdout}",
+        )
+    }
+
+    @Test
+    fun `good boot loads the db credentials from vault`() {
+        val app = AppProcess.start("dev", postgres, vault)
+        app.use {
+            it.awaitHealthy()
+            assertEquals(200, it.get("/api/entries"))
+        }
+        val events = parseEvents(app.stdout.replace(ANSI, ""))
+        val loaded = events.firstOrNull { it.string("message") == "Loaded secrets from Vault" }
+            ?: fail("no 'Loaded secrets from Vault' event\n${app.stdout}")
+        assertEquals("secret/logbook/dev", loaded.string("vault.path"))
+        val sources = events.firstOrNull { it.string("message") == "Resolved secrets" }?.get("secret_sources")?.jsonObject
+            ?: fail("no 'Resolved secrets' event\n${app.stdout}")
+        assertEquals(mapOf("APP_DB_USER" to "vault", "APP_DB_PASSWORD" to "vault"), sources.mapValues { it.value.jsonPrimitive.content })
+    }
+
+    @Test
+    fun `bad vault token refuses to boot and says why`() {
+        val app = AppProcess.start("dev", postgres, vault, vaultToken = "not-the-token")
+        val exitCode = app.use { it.awaitExit() }
+        assertNotEquals(0, exitCode, "app should refuse to boot with a bad Vault token\n${app.stdout}")
 
         val events = parseEvents(app.stdout.replace(ANSI, ""))
-        assertTrue(events.isNotEmpty(), "no log events captured")
-        events.forEach { assertEquals("development", it.string("deployment.environment.name"), "in $it") }
-        assertTrue(events.any { it.string("message") == "Ktor environment development" }, app.stdout)
+        assertTrue(
+            events.any { it.string("level") == "ERROR" && "Vault returned HTTP 403" in it.toString() && "APP_VAULT_TOKEN is invalid" in it.toString() },
+            "expected a JSON error explaining the 403 from Vault\n${app.stdout}",
+        )
+        assertFalse(events.any { it.string("message") == "Loaded secrets from Vault" }, "must not claim success\n${app.stdout}")
     }
 
     @Test
     fun `unknown deployment environment refuses to boot and still logs json`() {
-        val app = AppProcess.start("qa", postgres)
+        val app = AppProcess.start("qa", postgres, vault)
         val exitCode = app.use { it.awaitExit() }
         assertNotEquals(0, exitCode, "app should refuse to boot\n${app.stdout}")
 
         val events = parseEvents(app.stdout)
         assertTrue(
-            events.any { it.string("level") == "ERROR" && "KTOR_ENV must be one of development, staging, production" in it.toString() && "qa" in it.toString() },
-            "expected a JSON error rejecting KTOR_ENV=qa\n${app.stdout}",
+            events.any { it.string("level") == "ERROR" && "APP_KTOR_ENV must be one of dev, staging, prod" in it.toString() && "qa" in it.toString() },
+            "expected a JSON error rejecting APP_KTOR_ENV=qa\n${app.stdout}",
         )
     }
 
@@ -178,7 +230,7 @@ private class AppProcess(private val process: Process, private val port: Int) : 
     }
 
     companion object {
-        fun start(environment: String?, postgres: PostgreSQLContainer): AppProcess {
+        fun start(environment: String?, postgres: PostgreSQLContainer, vault: E2eVault, vaultToken: String = VAULT_TOKEN): AppProcess {
             val port = ServerSocket(0).use { it.localPort }
             val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
             val jar = System.getProperty("e2e.jar") ?: error("e2e.jar system property is not set")
@@ -186,14 +238,14 @@ private class AppProcess(private val process: Process, private val port: Int) : 
                 .redirectError(ProcessBuilder.Redirect.INHERIT)
                 .apply {
                     environment().apply {
-                        if (environment == null) remove("KTOR_ENV") else put("KTOR_ENV", environment)
-                        put("PORT", port.toString())
-                        put("DB_URL", postgres.jdbcUrl)
-                        put("DB_USER", postgres.username)
-                        put("DB_PASSWORD", postgres.password)
-                        put("SESSION_STORE", "jdbc")
-                        put("VAULT_ENABLED", "false")
-                        put("DATADOG_ENABLED", "false")
+                        keys.removeIf { it.startsWith("APP_") && it != "APP_VAULT_ENABLED" }
+                        if (environment != null) put("APP_KTOR_ENV", environment)
+                        put("APP_PORT", port.toString())
+                        put("APP_DB_URL", postgres.jdbcUrl)
+                        put("APP_SESSION_STORE", "jdbc")
+                        put("APP_VAULT_ADDR", vault.httpHostAddress)
+                        put("APP_VAULT_TOKEN", vaultToken)
+                        put("APP_DATADOG_ENABLED", "false")
                     }
                 }
                 .start()

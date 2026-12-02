@@ -13,3 +13,6 @@ out/
 
 # Local docs for the kotlin-docs MCP server, see `mise run docs`
 /.docs/
+
+secrets-*.json
+!secrets-dev.json

@@ -27,7 +27,7 @@ RUN dnf install -y shadow-utils && dnf clean all && rm -rf /var/cache/dnf \
 WORKDIR /app
 
 COPY --from=build /src/build/libs/logbook-all.jar app.jar
-ENV KTOR_ENV=production
+ENV APP_KTOR_ENV=prod
 USER app
 EXPOSE 8080
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
