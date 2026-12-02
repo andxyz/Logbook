@@ -5,16 +5,20 @@ java = "corretto-25.0.5.1.2" # 25 LTS
 maven = "3.10.2"
 node = "26.7.0"
 
+[tasks.dev]
+description = "Run the app in dev mode with auto-reload (Gradle console auto-detects color)"
+run = "./gradlew run --console=auto"
+
 [tasks.e2e]
 description = "Boot the fat jar as the dev environment and assert every log line is JSON"
 env = { APP_KTOR_ENV = "dev" }
-run = "./gradlew e2eTest --rerun"
+run = "./gradlew e2eTest --rerun --console=auto"
 
 [tasks.docs]
 description = "Download Kotlin and Ktor guides plus dependency sources into .docs for the kotlin-docs MCP server"
 run = """
 set -e
-./gradlew dependencySources
+./gradlew dependencySources --console=auto
 fetch() {
   rm -rf ".docs/$1"
   git clone --quiet --depth 1 --filter=blob:none --sparse "$2" ".docs/$1"

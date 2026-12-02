@@ -19,10 +19,10 @@ mise x -- go run bin/osx-setup-docker.go             # prompts yes/no (y/n) per 
 ```sh
 docker compose up -d            # postgres, redis, vault
 docker compose --profile app up -d --build    # deps + app image (linux/arm64 + linux/amd64)
-./gradlew run                   # dev mode with auto-reload
-./gradlew test                  # Testcontainers tests are skipped when Docker is unavailable
-./gradlew e2eTest               # boots the fat jar per environment and checks the logs are JSON
-./gradlew buildFatJar           # build/libs/logbook-all.jar
+./gradlew run --console=auto            # dev mode with auto-reload (or `mise run dev`)
+./gradlew test --console=auto           # Testcontainers tests are skipped when Docker is unavailable
+./gradlew e2eTest --console=auto        # boots the fat jar per environment and checks the logs are JSON
+./gradlew buildFatJar --console=auto    # build/libs/logbook-all.jar
 ```
 
 - API: `http://localhost:8080/api/entries`
