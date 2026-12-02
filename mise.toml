@@ -27,3 +27,7 @@ fetch() {
 fetch kotlin https://github.com/JetBrains/kotlin-web-site.git docs/topics
 fetch ktor https://github.com/ktorio/ktor-documentation.git topics
 """
+
+[tasks.test]
+description = "Run the unit and integration tests"
+run = "./gradlew test --console=auto"

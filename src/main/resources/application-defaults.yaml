@@ -19,3 +19,13 @@ datadog:
   enabled: "$APP_DATADOG_ENABLED:false"
   uri: "$APP_DATADOG_URI:https://api.datadoghq.com"
   step: "$APP_DATADOG_STEP:PT1M"
+
+httpClient:
+  connectTimeout: "$APP_HTTP_CONNECT_TIMEOUT:2s"
+  requestTimeout: "$APP_HTTP_REQUEST_TIMEOUT:5s"
+
+circuitBreaker:
+  failureRateThreshold: "$APP_BREAKER_FAILURE_RATE:50"
+  slidingWindowSize: "$APP_BREAKER_WINDOW_SIZE:20"
+  minimumNumberOfCalls: "$APP_BREAKER_MIN_CALLS:5"
+  waitDurationInOpenState: "$APP_BREAKER_OPEN_WAIT:30s"
