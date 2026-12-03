@@ -2,7 +2,7 @@
 
 - AI should use the "ste80 skill" to simplify git commit msgs
 - However, still follow best practices for git commit messages
-- You are free to separate sections using markdown titles like "## Title here" or "### Title here"
+- You are free to separate sections using Markdown titles like "## Title here" or "### Title here"
 - Put anything a reader could type or search for in backticks: code, class and function names, variables, config keys,
   env vars, file names, paths, commands and literal values (for example `KtorEnv.TEST`, `APP_KTOR_ENV`, `application-test.toml`)
 - It is a well-documented rule in technical writing. The Google developer documentation style guide and Microsoft's writing style guide both say to put code, file names, paths, commands and similar items in code font. Commit messages are technical writing, so the same reasons apply: a reader can tell code from prose at a glance and can copy or search for the exact text.
@@ -34,14 +34,63 @@ To work around these "code comments" rules, if the git commit does not merit thi
 
 ## App Config Rules
 
-- Give each config key a full, descriptive name in the proper file (.yaml .toml .json etc etc)
+- Give each config key a full, descriptive name in the proper file (.yaml .toml .json etc.)
 - Give each Environment Variable (`APP_*`) a short name
 - Start the env var with a short group prefix, such as `DB_`, `HTTP_` or `BREAKER_`
 - Do not use abbreviations that a human reader cannot guess
 
-## MCP servers for Kotlin and TOML
+## MCP servers: `intellij` and `serena`
 
-- Use `serena` to find symbols and references, and to edit Kotlin and TOML code
-- Use `intellij` for inspections, compile errors and Gradle sync. It works only while IntelliJ IDEA is open on this project
-- Still build and run tests with the mise tasks
-- After you add or move many files, run `mise run mcp-setup` to rebuild the Serena index
+### Which server to use
+
+- Prefer `intellij` for Kotlin navigation and refactoring. It uses the same index as the IDE, so its results are exact
+- Use `serena` when `intellij` cannot do the job, or when `intellij` is not connected
+- Do not use grep, sed or a text replace to rename or move a Kotlin symbol
+
+| Job                           | First choice                                              | Fallback                                |
+|-------------------------------|-----------------------------------------------------------|-----------------------------------------|
+| Find a symbol                 | `intellij` `search_symbol`                                | `serena` `lsp.find_symbol`              |
+| Callers and callees           | `intellij` `analyze_calls`                                | `serena` `lsp.find_referencing_symbols` |
+| Type, signature and docs      | `intellij` `get_symbol_info`                              | `serena` `lsp.find_symbol`              |
+| Rename                        | `intellij` `rename_refactoring` with `preview=true` first | `serena` `lsp.rename_symbol`            |
+| Delete a symbol               | `serena` `lsp.safe_delete_symbol`                         | none                                    |
+| File outline                  | `serena` `lsp.get_symbols_overview`                       | none                                    |
+| Replace a whole function body | `serena` `edit.replace_symbol_body`                       | the built-in Edit tool                  |
+| Errors after an edit          | `intellij` `lint_files`                                   | the mise build task                     |
+| Postgres schema and data      | `intellij` database tools                                 | `docker compose exec postgres psql`     |
+| Debugging                     | `intellij` `xdebug_*` and `jvm_debug_*`                   | none                                    |
+| Notes for later sessions      | `serena` `mem.*`                                          | none                                    |
+
+### `intellij`
+
+- It works only while IntelliJ IDEA has this worktree open. Before the first edit, run `get_repositories` and check that
+  the path is this worktree, not the main checkout
+- After edits, run `lint_files` on the changed files and fix the errors before you run tests
+- `build_project` is a quick compile check. Run the real build and tests with the mise tasks
+- Do not use `execute_terminal_command`. Use the Bash tool
+- Line and column numbers start at 1
+
+### `serena`
+
+- Serena runs in REPL mode. Call its tools through `serena_repl`, for example `lsp.find_symbol`
+- Line numbers start at 0. Convert them before you pass them to an `intellij` tool
+- Only one Serena can run on a worktree. See `docs/serena_mcp_plan.md` for the Kotlin language server lock
+- After you add or move many files, run `mise run mcp-setup`. Do not run it while a Claude session in this worktree has
+  Serena connected
+- Store architecture notes with `mem.write_memory`. Do not copy facts there that the code or git history already shows
+
+### Postgres
+
+- Use the `intellij` database tools only for reads: schema lookups and `SELECT` queries
+- Change the schema only with a new Flyway migration in `src/main/resources/db/migration`
+- Never edit an applied migration (`V1__` to the latest)
+
+### When a server is not connected
+
+- If `intellij` is not connected, use the `serena` fallback in the table and tell the user that IntelliJ is not running
+- If a `serena` call fails, for example with "Multiple editing sessions" or a language server that hangs or stopped:
+  1. Run `mise run selfheal_fix_serena`. Do not ask the user first
+  2. If it prints `s.lsp.restart_language_server()`, run that in `serena_repl`, then retry the failed call
+  3. If it says to run `/mcp`, ask the user to reconnect `serena`. Your own tools cannot reconnect it
+  4. If the call fails again, stop and tell the user. Do not repeat these steps in a loop
+- Never stop the Serena process of your own session with `kill`. Only the user can reconnect it with `/mcp`
