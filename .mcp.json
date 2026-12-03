@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "kotlin-docs": {
+    "serena": {
       "command": "mise",
-      "args": ["exec", "--", "npx", "-y", "@modelcontextprotocol/server-filesystem@2.3.0", ".docs"]
+      "args": ["exec", "--", "serena", "start-mcp-server", "--context", "claude-code", "--project-from-cwd"]
     }
   }
 }

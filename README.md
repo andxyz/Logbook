@@ -34,5 +34,5 @@ mise run e2e-all                        # same, once per env: dev, test, staging
 
 ```shell
 mise install
-mise run docs   # download Kotlin, Ktor and dependency docs into .docs for the kotlin-docs MCP server
+mise run mcp-setup   # build the Serena index of the Kotlin and TOML files for the serena MCP server
 ```

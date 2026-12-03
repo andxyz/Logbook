@@ -4,6 +4,11 @@ gradle = "9.9.2"
 java = "corretto-25.0.5.1.2" # 25 LTS
 maven = "3.10.2"
 node = "26.7.0"
+"pipx:serena-agent" = "2.1.0"
+uv = "0.13.12"
+
+[tool_alias]
+uv = "github:astral-sh/uv"
 
 [tasks.dev]
 description = "Run the app in dev mode with auto-reload (Gradle console auto-detects color)"
@@ -23,19 +28,9 @@ description = "Boot the fat jar once per environment (dev, test, staging, prod) 
 env = { APP_KTOR_ENV = "" }
 run = "./gradlew e2eTest --rerun --console=auto"
 
-[tasks.docs]
-description = "Download Kotlin and Ktor guides plus dependency sources into .docs for the kotlin-docs MCP server"
-run = """
-set -e
-./gradlew dependencySources --console=auto
-fetch() {
-  rm -rf ".docs/$1"
-  git clone --quiet --depth 1 --filter=blob:none --sparse "$2" ".docs/$1"
-  git -C ".docs/$1" sparse-checkout set "$3"
-}
-fetch kotlin https://github.com/JetBrains/kotlin-web-site.git docs/topics
-fetch ktor https://github.com/ktorio/ktor-documentation.git topics
-"""
+[tasks.mcp-setup]
+description = "Build the Serena symbol index of the Kotlin and TOML files for the serena MCP server"
+run = "serena project index"
 
 [tasks.docker-clean]
 description = "Free Colima disk: prune stopped containers, dangling images, unused volumes and old build cache, then TRIM the VM disk"
