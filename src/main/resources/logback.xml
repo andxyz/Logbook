@@ -21,4 +21,5 @@
     </root>
     <logger name="io.netty" level="INFO"/>
     <logger name="com.zaxxer.hikari" level="WARN"/>
+    <logger name="io.netty.resolver.dns.DnsServerAddressStreamProviders" level="ERROR"/>
 </configuration>

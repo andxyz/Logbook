@@ -4,7 +4,6 @@ import io.github.jopenlibs.vault.EnvironmentLoader
 import io.github.jopenlibs.vault.Vault
 import io.github.jopenlibs.vault.VaultConfig
 import io.github.jopenlibs.vault.VaultException
-import io.ktor.server.config.*
 import org.slf4j.LoggerFactory
 
 private val log = LoggerFactory.getLogger("com.andxyz.logbook.config.Vault")
@@ -15,9 +14,9 @@ class Secrets internal constructor(private val values: Map<SecretKey, String>) {
     operator fun get(key: SecretKey): String = values.getValue(key)
 }
 
-fun loadSecrets(config: ApplicationConfig, env: KtorEnv, environment: Map<String, String> = System.getenv()): Secrets {
+fun loadSecrets(config: VaultSettings, env: KtorEnv, environment: Map<String, String> = System.getenv()): Secrets {
     val fromEnv = SecretKey.entries.mapNotNull { key -> environment[key.name]?.takeIf { it.isNotBlank() }?.let { key to it } }.toMap()
-    val fromVault = if (config.requiredBoolean("vault.enabled")) {
+    val fromVault = if (config.enabled) {
         readVault(config, env)
     } else {
         log.atWarn().setMessage("Vault disabled by APP_VAULT_ENABLED=false; secrets must come from env").log()
@@ -45,19 +44,20 @@ private object NoAmbientVaultEnv : EnvironmentLoader() {
     override fun loadVariable(name: String): String? = null
 }
 
-private fun readVault(config: ApplicationConfig, env: KtorEnv): Map<String, String> {
-    val address = config.optionalString("vault.address") ?: error(missingVaultAddress(env))
-    val path = config.requiredString("vault.path")
-    val maxRetries = config.requiredInt("vault.maxRetries", min = 0)
+private fun readVault(config: VaultSettings, env: KtorEnv): Map<String, String> {
+    val address = config.address.ifBlank { error(missingVaultAddress(env)) }
+    val path = config.path
+    val maxRetries = config.maxRetries
+    requireSet(config.token.value, "vault.token", "APP_VAULT_TOKEN")
     val vaultConfig = VaultConfig()
         .environmentLoader(NoAmbientVaultEnv)
         .address(address)
-        .token(config.requiredString("vault.token"))
+        .token(config.token.value)
         .engineVersion(2)
-        .openTimeout(config.requiredWholeSeconds("vault.openTimeout"))
-        .readTimeout(config.requiredWholeSeconds("vault.readTimeout"))
+        .openTimeout(config.openTimeout.inWholeSeconds.toInt())
+        .readTimeout(config.readTimeout.inWholeSeconds.toInt())
         .build()
-    val retryInterval = config.requiredDuration("vault.retryInterval")
+    val retryInterval = config.retryInterval
     val response = try {
         Vault.create(vaultConfig)
             .withRetries(maxRetries, retryInterval.inWholeMilliseconds.toInt())

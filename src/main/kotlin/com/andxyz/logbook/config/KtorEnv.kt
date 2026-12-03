@@ -12,7 +12,7 @@ enum class KtorEnv {
 
     val id: String = name.lowercase()
 
-    val configResource: String = "application-$id.yaml"
+    val configResource: String = "application-$id.toml"
 
     companion object {
         const val ENV_VAR = "APP_KTOR_ENV"
@@ -29,6 +29,7 @@ enum class KtorEnv {
                 .addPropertySource(EnvironmentVariablesPropertySource(prefix = "APP_KTOR_"))
                 .withResolveTypesCaseInsensitive()
                 .withExplicitSealedTypes()
+                .withReportPrintFn(::logHopliteWarning)
                 .build()
                 .loadConfig<KtorSettings>()
                 .getOrElse { failure ->
