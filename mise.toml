@@ -5,6 +5,7 @@ java = "corretto-25.0.5.1.2" # 25 LTS
 maven = "3.10.2"
 node = "26.7.0"
 "pipx:serena-agent" = "2.1.0"
+taplo = "0.10.0"
 uv = "0.13.12"
 
 [tool_alias]
