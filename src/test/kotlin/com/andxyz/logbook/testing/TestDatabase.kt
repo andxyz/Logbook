@@ -11,7 +11,7 @@ fun PostgreSQLContainer.migratedDatabase(): Database {
         it.jdbcUrl = jdbcUrl
         it.username = username
         it.password = password
-        it.maximumPoolSize = 3
+        it.maximumPoolSize = 3 // Test-only pool: SchemaTest skips AppConfig and Vault
     })
     migrate(dataSource)
     return Database.connect(dataSource)

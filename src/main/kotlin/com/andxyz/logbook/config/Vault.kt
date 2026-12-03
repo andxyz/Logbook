@@ -90,7 +90,7 @@ private fun missingVaultAddress(env: KtorEnv): String {
     val fix = when (env) {
         KtorEnv.DEV ->
             "Start the local Vault with `docker compose up -d` (it is seeded from secrets-dev.json); " +
-                "`./gradlew run` then sets APP_VAULT_ADDR=http://localhost:8200 and the compose app service sets http://vault:8200."
+                "application-dev.toml defaults APP_VAULT_ADDR to http://localhost:8200 and the compose app service sets http://vault:8200."
         KtorEnv.TEST ->
             "Tests start Vault with Testcontainers (testVault() in the test fixtures); pass its address as vault.address or APP_VAULT_ADDR."
         KtorEnv.STAGING, KtorEnv.PROD ->

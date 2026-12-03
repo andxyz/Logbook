@@ -11,7 +11,7 @@ import kotlin.test.assertFailsWith
 class SessionStoreGuardTest {
     private fun load(env: KtorEnv, store: String) = AppConfig.load(
         env,
-        overrides = mapOf(
+        overrides = mapOf( // staging and prod TOML have no defaults for these on purpose, so the test supplies stand-ins
             "database" to mapOf("url" to "jdbc:postgresql://localhost:5432/logbook"),
             "sessions" to mapOf("store" to store),
             "redis" to mapOf("url" to "redis://localhost:6379"),

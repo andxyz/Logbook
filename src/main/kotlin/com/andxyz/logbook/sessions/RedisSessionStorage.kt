@@ -9,7 +9,7 @@ import kotlin.time.Duration
 class RedisSessionStorage(
     private val connection: StatefulRedisConnection<String, String>,
     private val ttl: Duration,
-    private val prefix: String = "logbook:session:",
+    private val prefix: String = "logbook:session:", // Key format, not per-env config: a new prefix logs out every user
 ) : SessionStorage {
     private val redis = connection.async()
 

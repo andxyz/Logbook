@@ -13,5 +13,6 @@ store = "${APP_SESSION_STORE:-redis}"
 url = "${APP_REDIS_URL:-redis://localhost:6379}"
 
 [vault]
+address = "${APP_VAULT_ADDR:-http://localhost:8200}"
 token = "${APP_VAULT_TOKEN:-dev-root-token}"
 path = "${APP_VAULT_PATH:-secret/logbook/dev}"
