@@ -7,6 +7,7 @@ import com.sksamuel.hoplite.sources.EnvironmentVariablesPropertySource
 
 enum class KtorEnv {
     DEV,
+    TEST,
     STAGING,
     PROD;
 
@@ -22,7 +23,7 @@ enum class KtorEnv {
             if (System.getenv(ENV_VAR).isNullOrBlank()) {
                 error(
                     "$ENV_VAR is not set. Set it to one of ${entries.joinToString { it.id }}. " +
-                        "`./gradlew run` and the compose app service set dev; the Docker image sets prod."
+                        "`./gradlew run` and the compose app service set dev; Gradle test tasks set test; the Docker image sets prod."
                 )
             }
             ConfigLoaderBuilder.defaultWithoutPropertySources()
