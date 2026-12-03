@@ -9,9 +9,18 @@ node = "26.7.0"
 description = "Run the app in dev mode with auto-reload (Gradle console auto-detects color)"
 run = "./gradlew run --console=auto"
 
+[tasks.test]
+description = "Run unit and integration tests as the test environment (Testcontainers tests skip without Docker)"
+run = "./gradlew test --console=auto"
+
 [tasks.e2e]
-description = "Boot the fat jar as the dev environment and assert every log line is JSON"
-env = { APP_KTOR_ENV = "dev" }
+description = "Boot the fat jar as the test environment and assert every log line is JSON"
+env = { APP_KTOR_ENV = "test" }
+run = "./gradlew e2eTest --rerun --console=auto"
+
+[tasks.e2e-all]
+description = "Boot the fat jar once per environment (dev, test, staging, prod) and assert every log line is JSON"
+env = { APP_KTOR_ENV = "" }
 run = "./gradlew e2eTest --rerun --console=auto"
 
 [tasks.docs]

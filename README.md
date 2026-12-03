@@ -20,8 +20,9 @@ mise x -- go run bin/osx-setup-docker.go             # prompts yes/no (y/n) per 
 docker compose up -d            # postgres, redis, vault
 docker compose --profile app up -d --build    # deps + app image (linux/arm64 + linux/amd64)
 ./gradlew run --console=auto            # dev mode with auto-reload (or `mise run dev`)
-./gradlew test --console=auto           # Testcontainers tests are skipped when Docker is unavailable
-./gradlew e2eTest --console=auto        # boots the fat jar per environment and checks the logs are JSON
+mise run test                           # APP_KTOR_ENV=test; Testcontainers tests are skipped when Docker is unavailable
+mise run e2e                            # boots the fat jar as the test env and checks the logs are JSON
+mise run e2e-all                        # same, once per env: dev, test, staging, prod
 ./gradlew buildFatJar --console=auto    # build/libs/logbook-all.jar
 ```
 

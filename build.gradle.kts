@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ktor)
+    `java-test-fixtures`
 }
 
 group = "com.andxyz"
@@ -80,14 +81,17 @@ dependencies {
     implementation(libs.logstash.logback.encoder)
 
     // Test
+    testFixturesApi(platform(libs.testcontainers.bom))
+    testFixturesApi(libs.testcontainers.junit.jupiter)
+    testFixturesApi(libs.testcontainers.postgresql)
+    testFixturesApi(libs.testcontainers.vault)
+    testFixturesImplementation(libs.kotlinx.serialization.json)
+
+    testImplementation(testFixtures(project))
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.kotlin.test.junit5)
     testImplementation(platform(libs.junit.bom))
-    testImplementation(platform(libs.testcontainers.bom))
-    testImplementation(libs.testcontainers.junit.jupiter)
-    testImplementation(libs.testcontainers.postgresql)
-    testImplementation(libs.testcontainers.vault)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
@@ -114,20 +118,18 @@ testing {
                 implementation(libs.kotlin.test.junit5)
                 implementation(platform(libs.junit.bom))
                 implementation(libs.junit.jupiter.params)
-                implementation(platform(libs.testcontainers.bom))
-                implementation(libs.testcontainers.junit.jupiter)
-                implementation(libs.testcontainers.postgresql)
-                implementation(libs.testcontainers.vault)
+                implementation(testFixtures(project()))
                 implementation(libs.kotlinx.serialization.json)
             }
             targets.all {
                 testTask.configure {
                     val fatJar = tasks.named<Jar>("shadowJar").flatMap { it.archiveFile }
                     inputs.file(fatJar)
-                    inputs.property(
-                        "deploymentEnvironment",
-                        providers.environmentVariable("APP_KTOR_ENV").orElse("all"),
-                    )
+                    val e2eEnvironments = providers.environmentVariable("APP_KTOR_ENV")
+                        .filter { it.isNotBlank() }
+                        .orElse("dev,test,staging,prod")
+                    inputs.property("deploymentEnvironment", e2eEnvironments)
+                    systemProperty("e2e.environments", e2eEnvironments.get())
                     systemProperty("e2e.jar", fatJar.get().asFile.absolutePath)
                     shouldRunAfter(tasks.test)
                 }
@@ -144,11 +146,9 @@ tasks.withType<Test> {
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     systemProperty("openapi.outputDir", openApiOutputDir.asFile.absolutePath)
+    setEnvironment(environment.filterKeys { !it.startsWith("APP_") })
+    environment("APP_KTOR_ENV", "test")
     environment("APP_VAULT_ENABLED", "true")
-}
-
-tasks.named<Test>("test") {
-    environment("APP_KTOR_ENV", "dev")
 }
 
 tasks.named<Delete>("clean") {

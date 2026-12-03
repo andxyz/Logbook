@@ -20,8 +20,9 @@ fun configResources(env: KtorEnv): List<String> = listOf("application.yaml", "ap
 
 /** Wired from `ktor.application.modules` in application.yaml. */
 fun Application.module() {
-    log.info("Ktor environment {}", KtorEnv.current.id)
-    val secrets = loadSecrets(environment.config, KtorEnv.current)
+    val env = KtorEnv.from(environment.config)
+    log.info("Ktor environment {}", env.id)
+    val secrets = loadSecrets(environment.config, env)
     configureDatabase(secrets)
 
     configureSerialization()

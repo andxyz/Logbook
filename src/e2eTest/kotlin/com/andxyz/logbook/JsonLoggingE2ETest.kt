@@ -1,5 +1,9 @@
 package com.andxyz.logbook
 
+import com.andxyz.logbook.config.KtorEnv
+import com.andxyz.logbook.testing.TestVault
+import com.andxyz.logbook.testing.testPostgres
+import com.andxyz.logbook.testing.testVault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.DecodeSequenceMode
 import kotlinx.serialization.json.Json
@@ -15,9 +19,6 @@ import org.junit.jupiter.params.provider.MethodSource
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
-import org.testcontainers.utility.MountableFile
-import org.testcontainers.vault.VaultContainer
-import java.io.File
 import java.net.ServerSocket
 import java.net.URI
 import java.net.http.HttpClient
@@ -36,34 +37,22 @@ import kotlin.test.fail
 private val ANSI = Regex("\u001B\\[[0-9;]*m")
 private const val VAULT_TOKEN = "e2e-root-token"
 
-class E2eVault : VaultContainer<E2eVault>("hashicorp/vault:1.21")
-
 @Testcontainers(disabledWithoutDocker = true)
 class JsonLoggingE2ETest {
     companion object {
-        private val devSecrets: Map<String, String> =
-            Json.parseToJsonElement(File("secrets-dev.json").readText()).jsonObject.mapValues { it.value.jsonPrimitive.content }
+        @Container
+        @JvmStatic
+        val postgres = testPostgres()
 
         @Container
         @JvmStatic
-        val postgres = PostgreSQLContainer("postgres:18").apply {
-            withUsername(devSecrets.getValue("APP_DB_USER"))
-            withPassword(devSecrets.getValue("APP_DB_PASSWORD"))
-        }
-
-        @Container
-        @JvmStatic
-        val vault = E2eVault().apply {
-            withVaultToken(VAULT_TOKEN)
-            withCopyFileToContainer(MountableFile.forHostPath("secrets-dev.json"), "/seed/secrets-dev.json")
-            withInitCommand(*listOf("dev", "staging", "prod").map { "kv put secret/logbook/$it @/seed/secrets-dev.json" }.toTypedArray())
-        }
+        val vault = testVault(VAULT_TOKEN, *KtorEnv.entries.toTypedArray())
 
         private const val ESC = '\u001B'
 
         @JvmStatic
         fun environments(): List<String> =
-            System.getenv("APP_KTOR_ENV")?.let(::listOf) ?: listOf("dev", "staging", "prod")
+            (System.getProperty("e2e.environments") ?: error("e2e.environments system property is not set")).split(',').map { it.trim() }
     }
 
     @ParameterizedTest
@@ -129,7 +118,7 @@ class JsonLoggingE2ETest {
 
     @Test
     fun `good boot loads the db credentials from vault`() {
-        val app = AppProcess.start("dev", postgres, vault)
+        val app = AppProcess.start("test", postgres, vault)
         app.use {
             it.awaitHealthy()
             assertEquals(200, it.get("/api/entries"))
@@ -137,7 +126,7 @@ class JsonLoggingE2ETest {
         val events = parseEvents(app.stdout.replace(ANSI, ""))
         val loaded = events.firstOrNull { it.string("message") == "Loaded secrets from Vault" }
             ?: fail("no 'Loaded secrets from Vault' event\n${app.stdout}")
-        assertEquals("secret/logbook/dev", loaded.string("vault.path"))
+        assertEquals("secret/logbook/test", loaded.string("vault.path"))
         val sources = events.firstOrNull { it.string("message") == "Resolved secrets" }?.get("secret_sources")?.jsonObject
             ?: fail("no 'Resolved secrets' event\n${app.stdout}")
         assertEquals(mapOf("APP_DB_USER" to "vault", "APP_DB_PASSWORD" to "vault"), sources.mapValues { it.value.jsonPrimitive.content })
@@ -145,7 +134,7 @@ class JsonLoggingE2ETest {
 
     @Test
     fun `bad vault token refuses to boot and says why`() {
-        val app = AppProcess.start("dev", postgres, vault, vaultToken = "not-the-token")
+        val app = AppProcess.start("test", postgres, vault, vaultToken = "not-the-token")
         val exitCode = app.use { it.awaitExit() }
         assertNotEquals(0, exitCode, "app should refuse to boot with a bad Vault token\n${app.stdout}")
 
@@ -165,7 +154,7 @@ class JsonLoggingE2ETest {
 
         val events = parseEvents(app.stdout)
         assertTrue(
-            events.any { it.string("level") == "ERROR" && "APP_KTOR_ENV must be one of dev, staging, prod" in it.toString() && "qa" in it.toString() },
+            events.any { it.string("level") == "ERROR" && "APP_KTOR_ENV must be one of dev, test, staging, prod" in it.toString() && "qa" in it.toString() },
             "expected a JSON error rejecting APP_KTOR_ENV=qa\n${app.stdout}",
         )
     }
@@ -230,7 +219,7 @@ private class AppProcess(private val process: Process, private val port: Int) : 
     }
 
     companion object {
-        fun start(environment: String?, postgres: PostgreSQLContainer, vault: E2eVault, vaultToken: String = VAULT_TOKEN): AppProcess {
+        fun start(environment: String?, postgres: PostgreSQLContainer, vault: TestVault, vaultToken: String = VAULT_TOKEN): AppProcess {
             val port = ServerSocket(0).use { it.localPort }
             val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
             val jar = System.getProperty("e2e.jar") ?: error("e2e.jar system property is not set")

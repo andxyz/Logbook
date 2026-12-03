@@ -9,7 +9,7 @@ fun ApplicationConfig.optionalString(key: String): String? =
 fun ApplicationConfig.requiredString(key: String): String =
     optionalString(key) ?: error(
         "Missing required config '$key'. Set its APP_* env var (see application.yaml) " +
-            "or give it a default in application-defaults.yaml or ${KtorEnv.current.configResource}"
+            "or give it a default in application-defaults.yaml or ${KtorEnv.fromOrNull(this)?.configResource ?: "application-<env>.yaml"}"
     )
 
 fun ApplicationConfig.requiredBoolean(key: String): Boolean =

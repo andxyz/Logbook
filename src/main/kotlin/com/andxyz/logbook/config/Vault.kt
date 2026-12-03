@@ -91,6 +91,8 @@ private fun missingVaultAddress(env: KtorEnv): String {
         KtorEnv.DEV ->
             "Start the local Vault with `docker compose up -d` (it is seeded from secrets-dev.json); " +
                 "`./gradlew run` then sets APP_VAULT_ADDR=http://localhost:8200 and the compose app service sets http://vault:8200."
+        KtorEnv.TEST ->
+            "Tests start Vault with Testcontainers (testVault() in the test fixtures); pass its address as vault.address or APP_VAULT_ADDR."
         KtorEnv.STAGING, KtorEnv.PROD ->
             "Set APP_VAULT_ADDR (and APP_VAULT_TOKEN) in the ${env.id} deployment environment to the https address " +
                 "of the ${env.id} Vault, or set APP_VAULT_ENABLED=false and have the platform inject " +
@@ -108,6 +110,8 @@ private fun vaultStatusFix(status: Int, path: String, env: KtorEnv): String = wh
 private fun missingSecretsFix(env: KtorEnv): String = when (env) {
     KtorEnv.DEV ->
         "Add ${SecretKey.entries.joinToString()} to secrets-dev.json and re-seed with `docker compose up -d vault-seed`."
+    KtorEnv.TEST ->
+        "Add ${SecretKey.entries.joinToString()} to secrets-test.json; testVault() seeds it into secret/logbook/<env>."
     KtorEnv.STAGING, KtorEnv.PROD ->
         "Write ${SecretKey.entries.joinToString()} to the ${env.id} Vault secret (operator or Terraform, `vault kv patch`), " +
             "or inject them as env vars."
