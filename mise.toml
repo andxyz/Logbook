@@ -71,3 +71,7 @@ colima ssh -- sudo fstrim -v /mnt/lima-colima
 docker system df
 du -sh "${COLIMA_HOME:-$HOME/.colima}/_lima/_disks"
 """
+
+[tasks.git_commit]
+description = "Have Claude write and make a git commit of the staged changes that follows the AGENTS.md commit rules"
+run = "claude -p 'Commit the staged changes. Read AGENTS.md and follow its git commit rules. Use the ste80-humanizer skill on the message. Do not stage, unstage or change files. If nothing is staged, stop and say so.' --allowedTools 'Read' 'Skill' 'Bash(git status:*)' 'Bash(git diff:*)' 'Bash(git log:*)' 'Bash(git show:*)' 'Bash(git commit:*)'"
