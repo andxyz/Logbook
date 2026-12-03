@@ -21,7 +21,7 @@ Goal: every worktree that `wt` creates has an up-to-date Serena language server 
 Add `taplo = "0.10.0"` next to `"pipx:serena-agent"`. Serena's version decides which Kotlin LSP it downloads. To upgrade,
 change one line in `mise.toml` and merge it. Every worktree updates on its next `mise install`.
 
-### 2. Trust the worktree folder once, in your own mise config
+### 2. Trust the worktree folder once, in your own mise and Serena configs
 
 In `~/.config/mise/config.toml`:
 
@@ -31,6 +31,19 @@ trusted_config_paths = ["~/code/work"]
 ```
 
 Do this, not `mise trust` in a hook. A hook that trusts its own config defeats the point of the trust prompt.
+
+Serena has its own trust list. It is global only: Serena reads it from `~/.serena/serena_config.yml`, never from
+`.serena/project.yml`. In `~/.serena/serena_config.yml`:
+
+```yaml
+trusted_project_path_patterns:
+  - "/Users/<you>/code/work/**"
+```
+
+- Use an absolute path. Serena matches each pattern against the project's root path, and `**` matches every worktree
+  below `work`.
+- The default is `[]`, so no project is trusted. For an untrusted project, Serena ignores `activation_command` and
+  `ls_specific_settings` in `.serena/project.yml`, and it does not follow symlinks that point outside the project.
 
 ### 3. Add worktrunk hooks to `.config/wt.toml`
 
@@ -75,3 +88,26 @@ intellij = "idea {{ worktree_path }}"
 2. Check that `.serena/cache/kotlin` appears. To read the background hook's log, run `wt config state logs`.
 3. Check that `claude mcp list` shows `serena` connected in that worktree.
 4. Remove it with `wt remove`.
+
+## One Kotlin language server session per worktree
+
+The Kotlin language server allows one session per workspace path. It keeps a lock in
+`~/Library/Application Support/JetBrains/analyzer/workspaces/<hash>.mv.db`, and the hash comes from the worktree path.
+Serena's per-instance `.serena/cache/kotlin-instance-<pid>` directory does not avoid this lock.
+
+A second Serena on the same worktree fails about 3 seconds after `initialize` with:
+
+```
+LspException: Multiple editing sessions for one workspace are not supported yet
+... Language server startup (ls_id=kotlin) failed ... (caused by cancelled (-32800))
+```
+
+The taplo `failed to fetch catalog` and `workspace/configuration` errors are noise. They also appear when Serena works.
+
+Rules:
+
+- Connect Serena in one Claude session per worktree. A forked or resumed session starts a second Serena while the first
+  session's Serena still runs. Stop the first one, then run `/mcp` and reconnect `serena`.
+- Do not run `mise run mcp-setup` while a Claude session in that worktree has Serena connected. The `post-start` hook is
+  safe, because it runs before any session starts.
+- To find the holder: `lsof "$HOME/Library/Application Support/JetBrains/analyzer/workspaces/"*.mv.db`.
