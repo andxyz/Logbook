@@ -111,8 +111,8 @@ tasks.named<JavaExec>("run") {
     if ("APP_VAULT_ADDR" !in environment) environment("APP_VAULT_ADDR", "http://localhost:8200")
 }
 
-tasks.register<JavaExec>("syncDbComments") {
-    description = "Sync the column comments from the Exposed tables to the database in APP_DB_URL. Run Flyway first"
+tasks.register<JavaExec>("generateCommentMigration") {
+    description = "Write a Flyway migration with the COMMENT ON COLUMN statements that APP_DB_URL lacks. Run Flyway first"
     group = "application"
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass = "com.andxyz.logbook.db.MigrationsKt"

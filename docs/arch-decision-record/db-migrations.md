@@ -23,13 +23,18 @@ Flyway owns every schema change.
 - The Flyway CLI in `mise.toml` and the Flyway library in `gradle/libs.versions.toml` use the same version (13.13.0).
   Change both together.
 
-## Column comments are not in Flyway
+## Column comments come from Kotlin, through Flyway
 
 - Column comments live in the Exposed tables (`.comment("...")` in the `<Entity>.kt` files).
-- The Flyway CLI cannot read Kotlin, so a Kotlin step applies them after Flyway runs: `syncColumnComments()` at app boot,
-  and the Gradle `syncDbComments` task in `mise run db-docs`.
-- That step runs only `COMMENT ON COLUMN` statements. It never changes tables, columns, constraints or indexes.
+- `mise run db-comments` runs `flyway migrate`, then the Gradle `generateCommentMigration` task, then `flyway migrate`
+  again. The Gradle task asks Exposed's `MigrationUtils` for the schema diff and writes only its `COMMENT ON COLUMN`
+  statements as the next `V<n>__update_column_comments.sql`.
+- So Flyway applies the comments like any other migration. The app does not change the schema outside Flyway.
+- `SchemaTest` fails when a `.comment()` changed and the migration is missing.
+- `FlywayVersionTest` fails when the Flyway versions in `mise.toml` and `gradle/libs.versions.toml` differ.
 
 ## Rejected
 
-- `migrateDb` as the way to migrate for developers and tools. It replaced the Flyway CLI that we want to use directly.
+- `migrateDb`, a Gradle task that ran the Flyway library and then synced comments. It hid Flyway from developers and
+  tools, and only offered `migrate`. The Flyway CLI offers every command (`info`, `validate`, `repair`).
+- Syncing comments at app boot. It changed the schema outside Flyway, so `flyway_schema_history` did not show it.

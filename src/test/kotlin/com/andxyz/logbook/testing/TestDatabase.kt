@@ -1,7 +1,6 @@
 package com.andxyz.logbook.testing
 
 import com.andxyz.logbook.db.migrate
-import com.andxyz.logbook.db.syncColumnComments
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -15,5 +14,5 @@ fun PostgreSQLContainer.migratedDatabase(): Database {
         it.maximumPoolSize = 3
     })
     migrate(dataSource)
-    return Database.connect(dataSource).also { syncColumnComments(it) }
+    return Database.connect(dataSource)
 }

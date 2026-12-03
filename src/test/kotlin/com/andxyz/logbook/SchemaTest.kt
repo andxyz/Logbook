@@ -80,7 +80,7 @@ class SchemaTest {
 
     @Test
     fun `column comments come from the Exposed tables`() {
-        assertEquals(emptyList(), columnCommentStatements(db))
+        assertEquals(emptyList(), columnCommentStatements(db), "A .comment() changed. Run `mise run db-comments` and commit the new migration")
         val comment = query(
             "SELECT col_description('txs'::regclass, attnum) FROM pg_attribute WHERE attrelid = 'txs'::regclass AND attname = 'payload'",
         )

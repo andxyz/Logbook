@@ -182,11 +182,12 @@ tx.traits[Odometer]?.km
 ### Column comments and generated docs
 
 - Column comments live in the Exposed tables: `.comment("...")` on each column in the `<Entity>.kt` files.
-- After Flyway runs, `syncColumnComments()` asks Exposed's `MigrationUtils` for the schema diff and runs only its
-  `COMMENT ON COLUMN` statements. Flyway SQL owns everything else.
-- The migrations keep `COMMENT ON TABLE`, `TYPE` and `FUNCTION`. Exposed has no table comments.
-- `mise run db-docs` runs `flyway migrate`, then the Gradle `syncDbComments` task, then `tbls` writes
-  `build-docs/erd/README.md` with every table, the comments and a Mermaid ERD.
+- `mise run db-comments` writes them into the next Flyway migration (`V<n>__update_column_comments.sql`). It asks
+  Exposed's `MigrationUtils` for the schema diff and keeps only the `COMMENT ON COLUMN` statements.
+- `SchemaTest` fails when a `.comment()` changed and nobody ran `mise run db-comments`.
+- The hand-written migrations keep `COMMENT ON TABLE`, `TYPE` and `FUNCTION`. Exposed has no table comments.
+- `mise run db-docs` runs `flyway migrate`, then `tbls` writes `build-docs/erd/README.md` with every table, the
+  comments and a Mermaid ERD.
 - Why Flyway: `docs/arch-decision-record/db-migrations.md`.
 
 ## Seed examples
@@ -212,9 +213,10 @@ The Mr. Lube visit (oil, oil filter, engine air filter, cabin air filter) is one
    - `V3__create_logbooks.sql`
    - `V4__create_txs.sql` (indexes: `(logbook_id, occurred_at DESC)`, GIN on `payload`)
    - `V5__create_tags.sql` (`tags` and `logbooks_tags`)
+   - `V6__update_column_comments.sql`, written by `mise run db-comments`
    - Developers reset local data once: `docker compose down -v`. The old `entries` history is still in their database.
 2. **Change `UserSession`** to hold `userId: Long`.
-3. **Add dependencies.** `exposed-json` for the `jsonb` column and `exposed-migration-jdbc` for the comment sync.
+3. **Add dependencies.** `exposed-json` for the `jsonb` column and `exposed-migration-jdbc` for the comment migrations.
 4. **Add `PublicId`.** A `@JvmInline value class PublicId(val value: Long)` with Crockford base32 encode/decode and a
    kotlinx serializer. Unit-test the round trip for negative values and `Long.MIN_VALUE`/`Long.MAX_VALUE`.
 5. **Write tables and models.** New packages: `users/`, `logbooks/`, `tags/`, `txs/` (with `txs/traits/` and

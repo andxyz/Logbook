@@ -12,9 +12,12 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
+import java.io.File
 import javax.sql.DataSource
 
 val AppTables: List<Table> = listOf(Users, Logbooks, Txs, Tags, LogbooksTags)
+
+const val MIGRATIONS_DIR = "src/main/resources/db/migration"
 
 fun migrate(dataSource: DataSource) {
     Flyway.configure()
@@ -24,19 +27,22 @@ fun migrate(dataSource: DataSource) {
         .migrate()
 }
 
-/** The Exposed tables own the column comments. Flyway owns everything else, so only the comment statements of the diff run. */
+/** The `COMMENT ON COLUMN` statements that bring the database in line with the `.comment()` calls in the Exposed tables. */
 fun columnCommentStatements(db: Database): List<String> = transaction(db) {
     MigrationUtils.statementsRequiredForDatabaseMigration(*AppTables.toTypedArray(), withLogs = false)
         .filter { it.startsWith("COMMENT ON COLUMN") }
 }
 
-fun syncColumnComments(db: Database): Int {
-    val statements = columnCommentStatements(db)
-    if (statements.isNotEmpty()) transaction(db) { statements.forEach { exec(it) } }
-    return statements.size
+/** Writes `statements` as the next `V<n>__update_column_comments.sql` in `dir`, or returns null when there is nothing to write. */
+fun writeCommentMigration(statements: List<String>, dir: File): File? {
+    if (statements.isEmpty()) return null
+    val versions = dir.listFiles().orEmpty().mapNotNull { Regex("""^V(\d+)__.*\.sql$""").find(it.name)?.groupValues?.get(1)?.toInt() }
+    val file = dir.resolve("V${(versions.maxOrNull() ?: 0) + 1}__update_column_comments.sql")
+    file.writeText(statements.joinToString(separator = ";\n", postfix = ";\n"))
+    return file
 }
 
-/** Entry point for `mise run db-docs`: sync the column comments to the database in `APP_DB_URL` after `flyway migrate`. */
+/** Entry point for `mise run db-comments`. Run `flyway migrate` on `APP_DB_URL` first. */
 fun main() {
     fun env(name: String) = System.getenv(name)?.takeIf { it.isNotBlank() } ?: error("$name is not set")
     HikariDataSource(HikariConfig().apply {
@@ -45,6 +51,7 @@ fun main() {
         password = env("APP_DB_PASSWORD")
         maximumPoolSize = 3
     }).use { dataSource ->
-        println("Synced ${syncColumnComments(Database.connect(dataSource))} column comments")
+        val file = writeCommentMigration(columnCommentStatements(Database.connect(dataSource)), File(MIGRATIONS_DIR))
+        println(file?.let { "Wrote $it" } ?: "Column comments are up to date")
     }
 }
