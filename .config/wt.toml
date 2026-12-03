@@ -1,0 +1,2 @@
+[post-remove]
+compose-down = "project=$(printf '%s' {{ worktree_name }} | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-') && docker compose -p \"$project\" --profile app down --volumes --remove-orphans"
