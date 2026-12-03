@@ -3,10 +3,11 @@ package com.andxyz.logbook.plugins
 import com.andxyz.logbook.config.DatabaseSettings
 import com.andxyz.logbook.config.SecretKey
 import com.andxyz.logbook.config.Secrets
+import com.andxyz.logbook.db.migrate
+import com.andxyz.logbook.db.syncColumnComments
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import io.ktor.server.application.*
-import org.flywaydb.core.Flyway
 import org.jetbrains.exposed.v1.jdbc.Database
 import javax.sql.DataSource
 
@@ -18,13 +19,9 @@ fun Application.configureDatabase(config: DatabaseSettings, secrets: Secrets): D
         maximumPoolSize = config.maxPoolSize
     })
 
-    Flyway.configure()
-        .dataSource(dataSource)
-        .locations("classpath:db/migration")
-        .load()
-        .migrate()
-
-    Database.connect(dataSource)
+    migrate(dataSource)
+    val synced = syncColumnComments(Database.connect(dataSource))
+    if (synced > 0) log.info("Synced {} column comments from the Exposed tables", synced)
     monitor.subscribe(ApplicationStopped) { dataSource.close() }
     return dataSource
 }

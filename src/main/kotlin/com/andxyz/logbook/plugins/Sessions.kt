@@ -10,7 +10,7 @@ import io.ktor.server.sessions.*
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class UserSession(val visits: Int = 0)
+data class UserSession(val userId: Long)
 
 fun Application.configureSessions(config: SessionsSettings, redisConfig: RedisSettings) {
     val ttl = config.ttl

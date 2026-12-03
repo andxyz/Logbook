@@ -60,10 +60,12 @@ dependencies {
     implementation(libs.exposed.core)
     implementation(libs.exposed.jdbc)
     implementation(libs.exposed.java.time)
+    implementation(libs.exposed.json)
+    implementation(libs.exposed.migration.jdbc)
     implementation(libs.hikari)
     implementation(libs.flyway.core)
     runtimeOnly(libs.flyway.postgresql)
-    runtimeOnly(libs.postgresql)
+    implementation(libs.postgresql)
 
     // Resilience
     implementation(libs.resilience4j.circuitbreaker)
@@ -107,6 +109,14 @@ tasks.named<JavaExec>("run") {
     setEnvironment(runEnvAllowlist.mapNotNull { name -> providers.environmentVariable(name).orNull?.let { name to it } }.toMap())
     if ("APP_KTOR_ENV" !in environment) environment("APP_KTOR_ENV", "dev")
     if ("APP_VAULT_ADDR" !in environment) environment("APP_VAULT_ADDR", "http://localhost:8200")
+}
+
+tasks.register<JavaExec>("syncDbComments") {
+    description = "Sync the column comments from the Exposed tables to the database in APP_DB_URL. Run Flyway first"
+    group = "application"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "com.andxyz.logbook.db.MigrationsKt"
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
 testing {

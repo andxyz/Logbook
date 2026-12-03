@@ -36,12 +36,13 @@ description = "Build the Serena symbol index of the Kotlin and TOML files for th
 run = "serena project index"
 
 [tasks.db-docs]
-description = "Migrate the compose Postgres with Flyway, then write Markdown docs with a Mermaid ERD to build-docs/erd"
-env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration" }
+description = "Migrate the compose Postgres with Flyway, sync column comments, then write Markdown docs with a Mermaid ERD to build-docs/erd"
+env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", APP_DB_URL = "jdbc:postgresql://localhost:5432/logbook", APP_DB_USER = "logbook", APP_DB_PASSWORD = "logbook" }
 run = """
 set -e
 docker compose up -d --wait postgres
 flyway migrate
+./gradlew syncDbComments --console=auto
 tbls doc --rm-dist
 """
 

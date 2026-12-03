@@ -2,12 +2,9 @@
 
 Goal: the first real domain: `users`, `logbooks`, `txs`, and `tags` for logbooks.
 
-## Open questions
+## Not in this change
 
-1. **Admins.** Admins and automation add tags. How does the app know who is an admin: a `users.role` column, or a group
-   in the Google Workspace domain?
-2. **Picking a `public_url_slug`.** Does a user pick it at first login (required), or later (`NULL` until then)? Can a
-   user change it, which breaks old links? Which slugs are reserved (`admin`, `api`, `login`)?
+- An admin flag or role on `users`
 
 ## ERD
 
@@ -20,7 +17,7 @@ erDiagram
 
     users {
         bigint id PK "identity"
-        text public_url_slug UK "sam-stevens, user-picked"
+        text public_url_slug UK "sam-stevens, random 16 chars until picked"
         text google_subject UK "OIDC sub claim"
         citext email UK "sam@example.com"
         text display_name "Sam"
@@ -67,10 +64,11 @@ erDiagram
 ### IDs: internal `bigint`, public random `bigint`
 
 - `id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY`. All joins and FKs use `id`. The API never shows it.
-- `public_id bigint NOT NULL UNIQUE DEFAULT ('x' || encode(gen_random_bytes(8), 'hex'))::bit(64)::bigint` on `logbooks`
-  and `txs`. It uses the same 8 bytes as `id` and has no link to it, so it does not show row counts or creation time.
-- `users` has no `public_id`. Its public identifier is `public_url_slug`.
-- `gen_random_bytes` needs `CREATE EXTENSION IF NOT EXISTS pgcrypto;`.
+- `public_id bigint NOT NULL UNIQUE DEFAULT random_public_id()` on `logbooks`
+  and `txs`. `random_public_id()` returns `('x' || encode(gen_random_bytes(8), 'hex'))::bit(64)::bigint`. It uses the same 8 bytes as `id` and has no link to it, so it does not show row counts or creation time.
+- `users` has no `public_id`. Users uses `public_url_slug`. A user chooses a url_slug (account_name) after login if they have never set one in the UI. (The app 
+logic defaults it to a random 16char string using kotlin defaults because the db has a not null constraint and uniqueness constraint on public_url_slug)
+`gen_random_bytes` needs `CREATE EXTENSION IF NOT EXISTS pgcrypto;`.
 - A collision is very unlikely (about 1 in a million at 6 million rows). The unique constraint rejects it, and the
   repository retries the insert once.
 - The API sends `public_id` as a Crockford base32 string (13 chars). JavaScript numbers lose precision above 2^53.
@@ -93,15 +91,6 @@ erDiagram
 - No password columns. A `user_identities` table can replace `google_subject` if a second login provider arrives.
 - The login flow and its config are a separate ticket. This change adds only the columns.
 
-### `users.public_url_slug`
-
-- The user picks it, for example `sam-stevens`. It is the user's public identifier in URLs.
-- `public_url_slug text UNIQUE CHECK (public_url_slug ~ '^[a-z0-9]([a-z0-9-]{1,30}[a-z0-9])$')`: 3 to 32 characters,
-  lowercase letters, digits and hyphens, no hyphen at the start or end.
-- Lowercase only, so `Sam` and `sam` cannot both exist.
-- An "is it available?" check helps the user pick. The unique constraint makes the final decision, because two users can
-  pick the same slug at the same moment. The repository turns that constraint error into "slug taken".
-
 ### Tags
 
 - `tags` holds each tag once (`Car`, `House`). `logbooks_tags` links tags to logbooks, many to many.
@@ -121,10 +110,10 @@ erDiagram
   user.
 - A user has many sessions (one per device), not one.
 
-### Tx: one class, composed from traits
+### Tx: one class, a composition of traits
 
 `provided_by` is the only discriminator column. It selects a `TxProvider`, and a provider is a set of traits, not a
-subclass. There is no `provider_class` column and no `kind` column.
+subclass.
 
 ```kotlin
 interface TxTrait<D : Any> {
@@ -164,12 +153,11 @@ tx.traits[Odometer]?.km
 - A provider's trait set lists the traits it may write. Each tx holds only the traits that apply to that visit.
 - On write, the repository rejects a payload key that is not in the provider's trait set.
 - A trait reads a missing key as `null`, so old rows still load after a provider changes its trait set.
-- Traits hold data only. No trait runs code, for example to create a reminder.
+- Traits hold data only. Traits do not run code, for example to create a `reminder`.
 - A tx has no line items. `total_amount` is the whole amount.
 
 ### Reading the trait bag (later)
 
-- No SQL view and no generated columns in this change.
 - A later web app, behind the Google login, gets a master-detail view of txs. A saved query pulls the trait keys and the
   main trait fields (`odometer.km`, `oil_change.spec`, `receipt.invoiceNo`) into columns, with the logbook name in place
   of `logbook_id`.
@@ -178,7 +166,7 @@ tx.traits[Odometer]?.km
 ### Money
 
 - `entry_type tx_entry_type NOT NULL` (`spend` | `fund`) and `total_amount NUMERIC(19,4) NOT NULL CHECK (total_amount >= 0)`.
-  A positive amount plus an entry type is easier to read than a signed amount.
+  A positive amount plus an `entry_type` is easier to read than a signed amount.
 - `currency_code CHAR(3) NOT NULL DEFAULT 'CAD' CHECK (currency_code ~ '^[A-Z]{3}$')`.
 - A free check (tire inflation) is `spend` with `0`.
 - Kotlin: `BigDecimal` with Exposed `decimal("total_amount", 19, 4)`. Never a Kotlin `Double`, and never the Postgres `money` type.
@@ -193,10 +181,13 @@ tx.traits[Odometer]?.km
 
 ### Column comments and generated docs
 
-- Each migration adds `COMMENT ON TABLE` and `COMMENT ON COLUMN` with one line and an example value, as in the ERD above.
-- IntelliJ and `\d+` in psql show them.
-- `mise run db-docs` migrates the compose Postgres with the Flyway CLI, then `tbls` writes `build-docs/erd/README.md`
-  with every table, the comments and a Mermaid ERD.
+- Column comments live in the Exposed tables: `.comment("...")` on each column in the `<Entity>.kt` files.
+- After Flyway runs, `syncColumnComments()` asks Exposed's `MigrationUtils` for the schema diff and runs only its
+  `COMMENT ON COLUMN` statements. Flyway SQL owns everything else.
+- The migrations keep `COMMENT ON TABLE`, `TYPE` and `FUNCTION`. Exposed has no table comments.
+- `mise run db-docs` runs `flyway migrate`, then the Gradle `syncDbComments` task, then `tbls` writes
+  `build-docs/erd/README.md` with every table, the comments and a Mermaid ERD.
+- Why Flyway: `docs/arch-decision-record/db-migrations.md`.
 
 ## Seed examples
 
@@ -215,19 +206,20 @@ The Mr. Lube visit (oil, oil filter, engine air filter, cabin air filter) is one
 ## Implementation steps
 
 1. **Write the Flyway migrations.**
-   - `V1__create_extensions_enums_and_triggers.sql` (`pgcrypto`, `citext`, the enum types, `set_updated_at()`)
+   - `V1__create_extensions_enums_and_triggers.sql` (`pgcrypto`, `citext`, the enum types, `set_updated_at()`,
+     `random_public_id()`)
    - `V2__create_users.sql`
    - `V3__create_logbooks.sql`
    - `V4__create_txs.sql` (indexes: `(logbook_id, occurred_at DESC)`, GIN on `payload`)
    - `V5__create_tags.sql` (`tags` and `logbooks_tags`)
    - Developers reset local data once: `docker compose down -v`. The old `entries` history is still in their database.
 2. **Change `UserSession`** to hold `userId: Long`.
-3. **Add dependencies.** `exposed-json` for the `jsonb` column. Add it to `gradle/libs.versions.toml`.
+3. **Add dependencies.** `exposed-json` for the `jsonb` column and `exposed-migration-jdbc` for the comment sync.
 4. **Add `PublicId`.** A `@JvmInline value class PublicId(val value: Long)` with Crockford base32 encode/decode and a
    kotlinx serializer. Unit-test the round trip for negative values and `Long.MIN_VALUE`/`Long.MAX_VALUE`.
 5. **Write tables and models.** New packages: `users/`, `logbooks/`, `tags/`, `txs/` (with `txs/traits/` and
    `txs/providers/`).
 6. **Tests.** Testcontainers tests for each repository: FK cascade from `logbooks` to `txs`, the `public_id` default, the
-   `updated_at` trigger, unknown trait keys are rejected, a taken `public_url_slug` is rejected, and the enum drift test.
+   `updated_at` trigger, unknown trait keys are rejected, and the enum drift test.
 7. **Docs.** Run `mise run db-docs` and check the ERD.
 8. **API.** Write the new OpenAPI spec after the schema merges. That is a separate ticket.
