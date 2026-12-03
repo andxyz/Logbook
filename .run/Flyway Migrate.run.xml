@@ -1,0 +1,14 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Flyway Migrate" type="FlywayConfigurationType" factoryName="Liquibase Migrate">
+    <option name="DATA_SOURCE" value="15efc5c6-742d-4fad-949e-dea15bd022a8" />
+    <option name="DIRECTORY">
+      <list>
+        <flyway-directory>
+          <option name="moduleName" value="logbook.main" />
+          <option name="path" value="classpath:db/migration" />
+        </flyway-directory>
+      </list>
+    </option>
+    <method v="2" />
+  </configuration>
+</component>
