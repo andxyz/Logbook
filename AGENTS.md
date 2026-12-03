@@ -88,4 +88,9 @@ To work around these "code comments" rules, if the git commit does not merit thi
 ### When a server is not connected
 
 - If `intellij` is not connected, use the `serena` fallback in the table and tell the user that IntelliJ is not running
-- If `serena` fails with "Multiple editing sessions", another session holds the lock. Tell the user. Do not restart it in a loop
+- If a `serena` call fails, for example with "Multiple editing sessions" or a language server that hangs or stopped:
+  1. Run `mise run selfheal_fix_serena`. Do not ask the user first
+  2. If it prints `s.lsp.restart_language_server()`, run that in `serena_repl`, then retry the failed call
+  3. If it says to run `/mcp`, ask the user to reconnect `serena`. Your own tools cannot reconnect it
+  4. If the call fails again, stop and tell the user. Do not repeat these steps in a loop
+- Never stop the Serena process of your own session with `kill`. Only the user can reconnect it with `/mcp`
