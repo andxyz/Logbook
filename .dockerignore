@@ -9,5 +9,4 @@ out
 .env
 bin
 support
-.docs
 secrets-*.json

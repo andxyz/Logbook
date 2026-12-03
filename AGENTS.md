@@ -38,3 +38,10 @@ To work around these "code comments" rules, if the git commit does not merit thi
 - Give each Environment Variable (`APP_*`) a short name
 - Start the env var with a short group prefix, such as `DB_`, `HTTP_` or `BREAKER_`
 - Do not use abbreviations that a human reader cannot guess
+
+## MCP servers for Kotlin and TOML
+
+- Use `serena` to find symbols and references, and to edit Kotlin and TOML code
+- Use `intellij` for inspections, compile errors and Gradle sync. It works only while IntelliJ IDEA is open on this project
+- Still build and run tests with the mise tasks
+- After you add or move many files, run `mise run mcp-setup` to rebuild the Serena index

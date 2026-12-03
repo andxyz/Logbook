@@ -11,9 +11,6 @@ out/
 # OpenAPI docs (Swagger HTML + openapi.json) see plugins/OpenApi.kt
 /build-docs/
 
-# Local docs for the kotlin-docs MCP server, see `mise run docs`
-/.docs/
-
 secrets-*.json
 !secrets-dev.json
 !secrets-test.json
