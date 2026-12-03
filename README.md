@@ -26,7 +26,6 @@ mise run e2e-all                        # same, once per env: dev, test, staging
 ./gradlew buildFatJar --console=auto    # build/libs/logbook-all.jar
 ```
 
-- API: `http://localhost:8080/api/entries`
 - Swagger UI: `http://localhost:8080/swagger`, spec at `/openapi`
 - Config: `src/main/resources/application.toml`, with per-environment overrides in `application-{dev,test,staging,prod}.toml`
 

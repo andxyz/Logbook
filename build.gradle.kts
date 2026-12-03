@@ -39,7 +39,7 @@ dependencies {
     implementation(libs.ktor.server.default.headers)
     implementation(libs.ktor.server.request.validation)
 
-    // Sessions (Redis or JDBC backed)
+    // Sessions (Redis backed)
     implementation(libs.ktor.server.sessions)
     implementation(libs.lettuce.core)
 
