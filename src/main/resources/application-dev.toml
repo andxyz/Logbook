@@ -1,3 +1,5 @@
+ktor_env = "dev"
+
 [http_server]
 watch_paths = ["classes"]
 

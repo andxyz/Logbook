@@ -28,8 +28,13 @@ fun main() {
 fun Application.module() = module(AppConfig.load(KtorEnv.current))
 
 fun Application.module(config: AppConfig) {
-    log.info("Ktor environment {}", KtorEnv.current.id)
-    val secrets = loadSecrets(config.vault, KtorEnv.current)
+    val env = config.ktorEnv
+    log.info("Ktor environment {}", env.id)
+    val processEnv = runCatching { KtorEnv.current }.getOrNull()
+    if (processEnv != env) {
+        log.warn("Config is for {} but {}={}, so log lines carry the wrong environment", env.id, KtorEnv.ENV_VAR, processEnv?.id)
+    }
+    val secrets = loadSecrets(config.vault, env)
     configureDatabase(config.database, secrets)
 
     configureSerialization()

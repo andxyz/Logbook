@@ -16,3 +16,4 @@ out/
 
 secrets-*.json
 !secrets-dev.json
+!secrets-test.json

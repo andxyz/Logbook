@@ -3,6 +3,9 @@
 - AI should use the "ste80 skill" to simplify git commit msgs
 - However, still follow best practices for git commit messages
 - You are free to separate sections using markdown titles like "## Title here" or "### Title here"
+- Put anything a reader could type or search for in backticks: code, class and function names, variables, config keys,
+  env vars, file names, paths, commands and literal values (for example `KtorEnv.TEST`, `APP_KTOR_ENV`, `application-test.toml`)
+- It is a well-documented rule in technical writing. The Google developer documentation style guide and Microsoft's writing style guide both say to put code, file names, paths, commands and similar items in code font. Commit messages are technical writing, so the same reasons apply: a reader can tell code from prose at a glance and can copy or search for the exact text.
 
 ## Code comments
 

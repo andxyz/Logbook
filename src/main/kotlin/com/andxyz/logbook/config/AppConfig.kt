@@ -5,10 +5,12 @@ import com.sksamuel.hoplite.ConfigLoaderBuilder
 import com.sksamuel.hoplite.ExperimentalHoplite
 import com.sksamuel.hoplite.Secret
 import com.sksamuel.hoplite.SnakeCaseParamMapper
+import com.sksamuel.hoplite.sources.MapPropertySource
 import org.slf4j.LoggerFactory
 import kotlin.time.Duration
 
 data class AppConfig(
+    val ktorEnv: KtorEnv,
     val httpServer: HttpServerSettings,
     val database: DatabaseSettings,
     val sessions: SessionsSettings,
@@ -22,12 +24,13 @@ data class AppConfig(
         const val BASE_RESOURCE = "application.toml"
 
         @OptIn(ExperimentalHoplite::class)
-        fun load(env: KtorEnv): AppConfig = try {
+        fun load(env: KtorEnv, overrides: Map<String, Any?> = emptyMap()): AppConfig = try {
             ConfigLoaderBuilder.empty()
                 .addDefaultDecoders()
                 .addDefaultPreprocessors()
                 .addDefaultParsers()
                 .addParameterMapper(SnakeCaseParamMapper)
+                .addPropertySource(MapPropertySource(overrides))
                 .withResolveTypesCaseInsensitive()
                 .withExplicitSealedTypes()
                 .withReportPrintFn(::logHopliteWarning)
@@ -40,6 +43,8 @@ data class AppConfig(
                     "named next to it in $BASE_RESOURCE or ${env.configResource}.\n${e.message}",
                 e,
             )
+        }.also { config ->
+            check(config.ktorEnv == env) { "${env.configResource} sets ktor_env = \"${config.ktorEnv.id}\", expected \"${env.id}\"" }
         }
     }
 }

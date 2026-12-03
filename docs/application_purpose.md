@@ -9,4 +9,4 @@ In the example of a Vehicle Logbook, their car would be a "Toyota Sienna". And a
 
 In the example of a house logbook, their house would be a four-bedroom house. And a maintenance transaction would be updating the furnace. Then there would be a following maintenance transaction for installing new first floor and second floor windows.
 
-In the example of a home office logbook, they would have a basement office. And a maintenance transaction would be buying a new dell ultra sharp monitor. Then there might be a following maintenance transaction for purchasing new Apple laptop. And another following maintenance transaction for purchasing Apple headphones.
+In the example of a home office logbook, they would have a basement office. And a maintenance transaction would be buying a new dell ultra sharp monitor. Then there might be a following maintenance transaction for purchasing a new Apple laptop. And another following maintenance transaction for purchasing Apple headphones.
