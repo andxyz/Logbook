@@ -2,9 +2,10 @@
 flyway = "13.13.0"
 go = "latest"
 gradle = "9.9.2"
-java = "corretto-25.0.5.1.2" # 25 LTS
+java = "corretto-25.0.5.1.2"                                              # 25 LTS
 maven = "3.10.2"
 node = "26.7.0"
+"pipx:pgcli" = { version = "4.7.1", uvx_args = "--with psycopg[binary]" }
 "pipx:serena-agent" = "2.1.0"
 taplo = "0.10.0"
 tbls = "1.97.0"
