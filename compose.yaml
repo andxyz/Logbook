@@ -9,7 +9,7 @@ services:
       POSTGRES_DB: logbook
       POSTGRES_USER: logbook
       POSTGRES_PASSWORD: logbook
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     volumes: ["postgres-data:/var/lib/postgresql"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U logbook -d logbook"]
@@ -18,14 +18,14 @@ services:
       retries: 30
   redis:
     image: redis:8
-    ports: ["6379:6379"]
+    ports: ["127.0.0.1:6379:6379"]
   vault:
     image: hashicorp/vault:1.21
     environment:
       VAULT_DEV_ROOT_TOKEN_ID: dev-root-token
       VAULT_ADDR: http://127.0.0.1:8200
     cap_add: [IPC_LOCK]
-    ports: ["8200:8200"]
+    ports: ["127.0.0.1:8200:8200"]
     healthcheck:
       test: ["CMD", "vault", "status"]
       interval: 2s
@@ -60,7 +60,7 @@ services:
       APP_DB_URL: jdbc:postgresql://postgres:5432/logbook
       APP_REDIS_URL: redis://redis:6379
       APP_VAULT_ADDR: http://vault:8200
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_started }
