@@ -45,6 +45,9 @@ data class AppConfig(
             )
         }.also { config ->
             check(config.ktorEnv == env) { "${env.configResource} sets ktor_env = \"${config.ktorEnv.id}\", expected \"${env.id}\"" }
+            check(config.sessions.store == SessionStore.REDIS || env !in setOf(KtorEnv.STAGING, KtorEnv.PROD)) {
+                "APP_SESSION_STORE=${config.sessions.store.name.lowercase()} is not allowed in ${env.id}. Set APP_SESSION_STORE=redis."
+            }
         }
     }
 }
@@ -62,7 +65,7 @@ data class DatabaseSettings(val url: String, val maxPoolSize: Int) {
     }
 }
 
-enum class SessionStore { REDIS, JDBC, MEMORY }
+enum class SessionStore { REDIS, MEMORY }
 
 data class SessionsSettings(val store: SessionStore, val ttl: Duration) {
     init {

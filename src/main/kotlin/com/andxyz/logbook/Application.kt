@@ -2,7 +2,6 @@ package com.andxyz.logbook
 
 import com.andxyz.logbook.config.AppConfig
 import com.andxyz.logbook.config.loadSecrets
-import com.andxyz.logbook.entries.ExposedEntryRepository
 import com.andxyz.logbook.config.KtorEnv
 import com.andxyz.logbook.plugins.*
 import io.ktor.server.application.*
@@ -42,5 +41,5 @@ fun Application.module(config: AppConfig) {
     configureMonitoring(config.datadog)
     configureSessions(config.sessions, config.redis)
     configureOpenApi()
-    configureRouting(ExposedEntryRepository())
+    configureRouting()
 }

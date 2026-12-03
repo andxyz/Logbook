@@ -7,7 +7,7 @@ url = "${APP_DB_URL:-}"
 max_pool_size = "${APP_DB_MAX_POOL_SIZE:-10}"
 
 [sessions]
-store = "${APP_SESSION_STORE:-}" # redis | jdbc | memory
+store = "${APP_SESSION_STORE:-}" # redis | memory
 ttl = "${APP_SESSION_TTL:-30m}"
 
 [redis]

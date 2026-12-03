@@ -23,10 +23,11 @@ docker compose --profile app up -d --build    # deps + app image (linux/arm64 + 
 mise run test                           # APP_KTOR_ENV=test; Testcontainers tests are skipped when Docker is unavailable
 mise run e2e                            # boots the fat jar as the test env and checks the logs are JSON
 mise run e2e-all                        # same, once per env: dev, test, staging, prod
+mise run db-comments                    # after a .comment() change: writes the next Flyway migration with the comments
+mise run db-docs                        # build-docs/erd/README.md: tables, column comments and a Mermaid ERD
 ./gradlew buildFatJar --console=auto    # build/libs/logbook-all.jar
 ```
 
-- API: `http://localhost:8080/api/entries`
 - Swagger UI: `http://localhost:8080/swagger`, spec at `/openapi`
 - Config: `src/main/resources/application.toml`, with per-environment overrides in `application-{dev,test,staging,prod}.toml`
 

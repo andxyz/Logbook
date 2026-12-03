@@ -4,7 +4,9 @@ import com.andxyz.logbook.config.KtorEnv
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.testcontainers.containers.GenericContainer
 import org.testcontainers.postgresql.PostgreSQLContainer
+import org.testcontainers.utility.DockerImageName
 import org.testcontainers.utility.MountableFile
 import org.testcontainers.vault.VaultContainer
 import java.io.File
@@ -25,6 +27,12 @@ fun testPostgres(): PostgreSQLContainer = PostgreSQLContainer("postgres:18").app
     withUsername(TestSecrets["APP_DB_USER"])
     withPassword(TestSecrets["APP_DB_PASSWORD"])
 }
+
+const val REDIS_PORT = 6379
+
+fun testRedis(): GenericContainer<*> = GenericContainer(DockerImageName.parse("redis:8")).withExposedPorts(REDIS_PORT)
+
+fun GenericContainer<*>.redisUrl(): String = "redis://$host:${getMappedPort(REDIS_PORT)}"
 
 fun testVault(token: String, vararg envs: KtorEnv): TestVault = TestVault().apply {
     require(envs.isNotEmpty()) { "testVault() needs at least one KtorEnv to seed, such as KtorEnv.TEST" }

@@ -1,4 +1,5 @@
 [tools]
+flyway = "13.13.0"
 go = "latest"
 gradle = "9.9.2"
 java = "corretto-25.0.5.1.2" # 25 LTS
@@ -6,6 +7,7 @@ maven = "3.10.2"
 node = "26.7.0"
 "pipx:serena-agent" = "2.1.0"
 taplo = "0.10.0"
+tbls = "1.97.0"
 uv = "0.13.12"
 
 [tool_alias]
@@ -32,6 +34,27 @@ run = "./gradlew e2eTest --rerun --console=auto"
 [tasks.mcp-setup]
 description = "Build the Serena symbol index of the Kotlin and TOML files for the serena MCP server"
 run = "serena project index"
+
+[tasks.db-comments]
+description = "Write the next Flyway migration with the column comments from the Exposed .comment() calls, then apply it"
+env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", APP_DB_URL = "jdbc:postgresql://localhost:5432/logbook", APP_DB_USER = "logbook", APP_DB_PASSWORD = "logbook" }
+run = """
+set -e
+docker compose up -d --wait postgres
+flyway migrate
+./gradlew generateCommentMigration --console=auto
+flyway migrate
+"""
+
+[tasks.db-docs]
+description = "Migrate the compose Postgres with Flyway, then write Markdown docs with a Mermaid ERD to build-docs/erd"
+env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration" }
+run = """
+set -e
+docker compose up -d --wait postgres
+flyway migrate
+tbls doc --rm-dist
+"""
 
 [tasks.docker-clean]
 description = "Free Colima disk: prune stopped containers, dangling images, unused volumes and old build cache, then TRIM the VM disk"

@@ -2,7 +2,9 @@ package com.andxyz.logbook
 
 import com.andxyz.logbook.config.KtorEnv
 import com.andxyz.logbook.testing.TestVault
+import com.andxyz.logbook.testing.redisUrl
 import com.andxyz.logbook.testing.testPostgres
+import com.andxyz.logbook.testing.testRedis
 import com.andxyz.logbook.testing.testVault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.DecodeSequenceMode
@@ -16,6 +18,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import org.testcontainers.containers.GenericContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -46,6 +49,10 @@ class JsonLoggingE2ETest {
 
         @Container
         @JvmStatic
+        val redis = testRedis()
+
+        @Container
+        @JvmStatic
         val vault = testVault(VAULT_TOKEN, *KtorEnv.entries.toTypedArray())
 
         private const val ESC = '\u001B'
@@ -58,12 +65,12 @@ class JsonLoggingE2ETest {
     @ParameterizedTest
     @MethodSource("environments")
     fun `logs are json in every deployment environment`(environment: String) {
-        val app = AppProcess.start(environment, postgres, vault)
+        val app = AppProcess.start(environment, postgres, vault, redis)
         app.use {
             it.awaitHealthy()
-            assertEquals(200, it.get("/api/entries"))
-            assertEquals(404, it.get("/api/entries/999999"))
-            it.awaitOutput("GET /api/entries 200", "GET /api/entries/999999 404")
+            assertEquals(200, it.get("/openapi"))
+            assertEquals(404, it.get("/api/missing"))
+            it.awaitOutput("GET /openapi 200", "GET /api/missing 404")
         }
         val stdout = app.stdout
 
@@ -90,22 +97,22 @@ class JsonLoggingE2ETest {
             assertEquals("logbook", event.string("service.name"))
         }
 
-        val access = events.firstOrNull { it.string("message") == "GET /api/entries 200" }
-            ?: fail("no access log for GET /api/entries\n$stdout")
+        val access = events.firstOrNull { it.string("message") == "GET /openapi 200" }
+            ?: fail("no access log for GET /openapi\n$stdout")
         val status = access["http.response.status_code"] as? JsonPrimitive
         assertTrue(status != null && !status.isString, "status code should be numeric in $access")
         assertEquals("GET", access.string("http.request.method"))
-        assertEquals("/api/entries", access.string("url.path"))
+        assertEquals("/openapi", access.string("url.path"))
         assertTrue(access.string("requestId")?.isNotBlank() == true, "missing requestId in $access")
 
-        val notFound = events.firstOrNull { it.string("url.path") == "/api/entries/999999" && "http.response.status_code" in it }
+        val notFound = events.firstOrNull { it.string("url.path") == "/api/missing" && "http.response.status_code" in it }
             ?: fail("no access log for 404 request\n$stdout")
         assertEquals("404", notFound.string("http.response.status_code"))
     }
 
     @Test
     fun `missing APP_KTOR_ENV refuses to boot and still logs json`() {
-        val app = AppProcess.start(null, postgres, vault)
+        val app = AppProcess.start(null, postgres, vault, redis)
         val exitCode = app.use { it.awaitExit() }
         assertNotEquals(0, exitCode, "app should refuse to boot without KTOR_ENV\n${app.stdout}")
 
@@ -118,10 +125,10 @@ class JsonLoggingE2ETest {
 
     @Test
     fun `good boot loads the db credentials from vault`() {
-        val app = AppProcess.start("test", postgres, vault)
+        val app = AppProcess.start("test", postgres, vault, redis)
         app.use {
             it.awaitHealthy()
-            assertEquals(200, it.get("/api/entries"))
+            assertEquals(200, it.get("/openapi"))
         }
         val events = parseEvents(app.stdout.replace(ANSI, ""))
         val loaded = events.firstOrNull { it.string("message") == "Loaded secrets from Vault" }
@@ -134,7 +141,7 @@ class JsonLoggingE2ETest {
 
     @Test
     fun `bad vault token refuses to boot and says why`() {
-        val app = AppProcess.start("test", postgres, vault, vaultToken = "not-the-token")
+        val app = AppProcess.start("test", postgres, vault, redis, vaultToken = "not-the-token")
         val exitCode = app.use { it.awaitExit() }
         assertNotEquals(0, exitCode, "app should refuse to boot with a bad Vault token\n${app.stdout}")
 
@@ -148,7 +155,7 @@ class JsonLoggingE2ETest {
 
     @Test
     fun `unknown deployment environment refuses to boot and still logs json`() {
-        val app = AppProcess.start("qa", postgres, vault)
+        val app = AppProcess.start("qa", postgres, vault, redis)
         val exitCode = app.use { it.awaitExit() }
         assertNotEquals(0, exitCode, "app should refuse to boot\n${app.stdout}")
 
@@ -219,7 +226,7 @@ private class AppProcess(private val process: Process, private val port: Int) : 
     }
 
     companion object {
-        fun start(environment: String?, postgres: PostgreSQLContainer, vault: TestVault, vaultToken: String = VAULT_TOKEN): AppProcess {
+        fun start(environment: String?, postgres: PostgreSQLContainer, vault: TestVault, redis: GenericContainer<*>, vaultToken: String = VAULT_TOKEN): AppProcess {
             val port = ServerSocket(0).use { it.localPort }
             val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
             val jar = System.getProperty("e2e.jar") ?: error("e2e.jar system property is not set")
@@ -231,7 +238,8 @@ private class AppProcess(private val process: Process, private val port: Int) : 
                         if (environment != null) put("APP_KTOR_ENV", environment)
                         put("APP_PORT", port.toString())
                         put("APP_DB_URL", postgres.jdbcUrl)
-                        put("APP_SESSION_STORE", "jdbc")
+                        put("APP_SESSION_STORE", "redis")
+                        put("APP_REDIS_URL", redis.redisUrl())
                         put("APP_VAULT_ADDR", vault.httpHostAddress)
                         put("APP_VAULT_TOKEN", vaultToken)
                         put("APP_DATADOG_ENABLED", "false")
