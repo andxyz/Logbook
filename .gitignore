@@ -8,7 +8,7 @@ out/
 .env
 .buildx-cache/
 
-# OpenAPI docs (Swagger HTML + openapi.json) see plugins/OpenApi.kt
+# OpenAPI docs (see plugins/OpenApi.kt) and tbls ERD docs (`mise run db-docs`)
 /build-docs/
 
 secrets-*.json
