@@ -1,6 +1,9 @@
 package com.andxyz.logbook.plugins
 
-import com.andxyz.logbook.config.requiredString
+import com.andxyz.logbook.config.RedisSettings
+import com.andxyz.logbook.config.SessionStore
+import com.andxyz.logbook.config.SessionsSettings
+import com.andxyz.logbook.config.requireSet
 import com.andxyz.logbook.sessions.JdbcSessionStorage
 import com.andxyz.logbook.sessions.RedisSessionStorage
 import io.ktor.server.application.*
@@ -10,23 +13,22 @@ import io.ktor.server.sessions.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 @Serializable
 data class UserSession(val visits: Int = 0)
 
-fun Application.configureSessions() {
-    val cfg = environment.config
-    val ttl = Duration.parse(cfg.requiredString("sessions.ttl"))
+fun Application.configureSessions(config: SessionsSettings, redisConfig: RedisSettings) {
+    val ttl = config.ttl
 
-    val storage: SessionStorage = when (val store = cfg.requiredString("sessions.store")) {
-        "redis" -> {
-            val (redis, close) = RedisSessionStorage.connect(cfg.requiredString("redis.url"), ttl)
+    val storage: SessionStorage = when (config.store) {
+        SessionStore.REDIS -> {
+            requireSet(redisConfig.url, "redis.url", "APP_REDIS_URL")
+            val (redis, close) = RedisSessionStorage.connect(redisConfig.url, ttl)
             monitor.subscribe(ApplicationStopped) { close() }
             redis
         }
-        "jdbc" -> JdbcSessionStorage(ttl).also { jdbc ->
+        SessionStore.JDBC -> JdbcSessionStorage(ttl).also { jdbc ->
             launch {
                 while (true) {
                     delay(10.minutes)
@@ -34,8 +36,7 @@ fun Application.configureSessions() {
                 }
             }
         }
-        "memory" -> SessionStorageMemory()
-        else -> error("Unknown sessions.store '$store' (expected redis | jdbc | memory)")
+        SessionStore.MEMORY -> SessionStorageMemory()
     }
 
     install(Sessions) {

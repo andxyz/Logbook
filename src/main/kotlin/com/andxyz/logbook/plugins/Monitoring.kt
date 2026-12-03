@@ -1,7 +1,6 @@
 package com.andxyz.logbook.plugins
 
-import com.andxyz.logbook.config.requiredBoolean
-import com.andxyz.logbook.config.requiredString
+import com.andxyz.logbook.config.DatadogSettings
 import io.ktor.server.application.*
 import io.ktor.server.metrics.micrometer.*
 import io.ktor.server.plugins.*
@@ -16,7 +15,7 @@ import io.micrometer.datadog.DatadogMeterRegistry
 import org.slf4j.event.Level
 import java.util.UUID
 
-fun Application.configureMonitoring() {
+fun Application.configureMonitoring(config: DatadogSettings) {
     install(CallId) {
         retrieveFromHeader("X-Request-Id")
         generate { UUID.randomUUID().toString() }
@@ -43,19 +42,18 @@ fun Application.configureMonitoring() {
         filter { it.request.path() != "/health" }
     }
     install(MicrometerMetrics) {
-        registry = this@configureMonitoring.meterRegistry()
+        registry = meterRegistry(config)
     }
 }
 
-private fun Application.meterRegistry(): MeterRegistry {
-    val cfg = environment.config
-    if (!cfg.requiredBoolean("datadog.enabled")) {
+private fun meterRegistry(config: DatadogSettings): MeterRegistry {
+    if (!config.enabled) {
         return SimpleMeterRegistry()
     }
     val props = mapOf(
-        "datadog.apiKey" to cfg.requiredString("datadog.apiKey"),
-        "datadog.uri" to cfg.requiredString("datadog.uri"),
-        "datadog.step" to cfg.requiredString("datadog.step"),
+        "datadog.apiKey" to config.apiKey.value,
+        "datadog.uri" to config.uri,
+        "datadog.step" to config.step.toIsoString(),
     )
     return DatadogMeterRegistry(DatadogConfig { props[it] }, Clock.SYSTEM)
 }

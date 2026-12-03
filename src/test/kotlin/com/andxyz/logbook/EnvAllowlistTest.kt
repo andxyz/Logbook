@@ -11,8 +11,8 @@ class EnvAllowlistTest {
         .map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }.toSet()
 
     private val usedByApp: Set<String> = buildSet {
-        val placeholder = Regex("""\$\??(APP_[A-Z0-9_]+)""")
-        File("src/main/resources").listFiles { f -> f.name.matches(Regex("""application.*\.ya?ml""")) }!!
+        val placeholder = Regex("""\$\{(APP_[A-Z0-9_]+)""")
+        File("src/main/resources").listFiles { f -> f.name.matches(Regex("""application.*\.toml""")) }!!
             .forEach { file -> placeholder.findAll(file.readText()).forEach { add(it.groupValues[1]) } }
         SecretKey.entries.forEach { add(it.name) }
         add(KtorEnv.ENV_VAR)

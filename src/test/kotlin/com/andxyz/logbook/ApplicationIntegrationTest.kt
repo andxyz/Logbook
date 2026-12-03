@@ -1,10 +1,12 @@
 package com.andxyz.logbook
 
+import com.andxyz.logbook.config.AppConfig
 import com.andxyz.logbook.config.KtorEnv
+import com.andxyz.logbook.config.SessionStore
+import com.sksamuel.hoplite.Secret
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
-import io.ktor.server.config.*
 import io.ktor.server.testing.*
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -45,16 +47,14 @@ class ApplicationIntegrationTest {
 
     @Test
     fun `migrations run and entries round-trip through postgres with credentials from vault`() = testApplication {
-        environment {
-            config = configResources(KtorEnv.DEV).map(::ApplicationConfig).reduce(ApplicationConfig::mergeWith).mergeWith(
-                MapApplicationConfig(
-                    "database.url" to postgres.jdbcUrl,
-                    "sessions.store" to "jdbc",
-                    "vault.address" to vault.httpHostAddress,
-                    "vault.token" to VAULT_TOKEN,
-                )
+        val config = AppConfig.load(KtorEnv.DEV).let {
+            it.copy(
+                database = it.database.copy(url = postgres.jdbcUrl),
+                sessions = it.sessions.copy(store = SessionStore.JDBC),
+                vault = it.vault.copy(address = vault.httpHostAddress, token = Secret(VAULT_TOKEN)),
             )
         }
+        application { module(config) }
 
         val created = client.post("/api/entries") {
             contentType(ContentType.Application.Json)

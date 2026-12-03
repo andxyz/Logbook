@@ -1,0 +1,2 @@
+[vault]
+path = "${APP_VAULT_PATH:-secret/logbook/staging}"

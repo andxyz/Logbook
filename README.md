@@ -27,7 +27,7 @@ docker compose --profile app up -d --build    # deps + app image (linux/arm64 + 
 
 - API: `http://localhost:8080/api/entries`
 - Swagger UI: `http://localhost:8080/swagger`, spec at `/openapi`
-- Config: `src/main/resources/application.yaml`
+- Config: `src/main/resources/application.toml`, with per-environment overrides in `application-{dev,staging,prod}.toml`
 
 ### 3. Local develop mise setup
 

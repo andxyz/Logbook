@@ -1,33 +1,41 @@
 package com.andxyz.logbook
 
+import com.andxyz.logbook.config.AppConfig
 import com.andxyz.logbook.config.loadSecrets
 import com.andxyz.logbook.entries.ExposedEntryRepository
 import com.andxyz.logbook.config.KtorEnv
 import com.andxyz.logbook.plugins.*
 import io.ktor.server.application.*
+import io.ktor.server.engine.*
 import io.ktor.server.netty.*
+import io.ktor.util.logging.*
 import org.slf4j.LoggerFactory
 
-fun main(args: Array<String>) {
+fun main() {
     Thread.setDefaultUncaughtExceptionHandler { _, error ->
         LoggerFactory.getLogger("com.andxyz.logbook.Application").error("Uncaught exception", error)
     }
     val env = KtorEnv.current
-    EngineMain.main(args + configResources(env).map { "-config=$it" } + "-P:ktor.development=${env == KtorEnv.DEV}")
+    val config = AppConfig.load(env)
+    val server = serverConfig(applicationEnvironment { log = KtorSimpleLogger("io.ktor.server.Application") }) {
+        developmentMode = env == KtorEnv.DEV
+        watchPaths = config.httpServer.watchPaths
+        module(Application::module)
+    }
+    embeddedServer(Netty, server) { connector { port = config.httpServer.port } }.start(wait = true)
 }
 
-fun configResources(env: KtorEnv): List<String> = listOf("application.yaml", "application-defaults.yaml", env.configResource)
+fun Application.module() = module(AppConfig.load(KtorEnv.current))
 
-/** Wired from `ktor.application.modules` in application.yaml. */
-fun Application.module() {
+fun Application.module(config: AppConfig) {
     log.info("Ktor environment {}", KtorEnv.current.id)
-    val secrets = loadSecrets(environment.config, KtorEnv.current)
-    configureDatabase(secrets)
+    val secrets = loadSecrets(config.vault, KtorEnv.current)
+    configureDatabase(config.database, secrets)
 
     configureSerialization()
     configureHttp()
-    configureMonitoring()
-    configureSessions()
+    configureMonitoring(config.datadog)
+    configureSessions(config.sessions, config.redis)
     configureOpenApi()
     configureRouting(ExposedEntryRepository())
 }
