@@ -28,6 +28,22 @@ fetch kotlin https://github.com/JetBrains/kotlin-web-site.git docs/topics
 fetch ktor https://github.com/ktorio/ktor-documentation.git topics
 """
 
+[tasks.docker-clean]
+description = "Free Colima disk: prune stopped containers, dangling images, unused volumes and old build cache, then TRIM the VM disk"
+run = """
+set -e
+docker system df
+docker container prune --force
+docker image prune --force
+docker volume prune --force
+docker buildx prune --builder multi --force --max-used-space 2gb
+docker buildx prune --builder colima --force
+rm -rf .buildx-cache
+colima ssh -- sudo fstrim -v /mnt/lima-colima
+docker system df
+du -sh "${COLIMA_HOME:-$HOME/.colima}/_lima/_disks"
+"""
+
 [tasks.test]
 description = "Run the unit and integration tests"
 run = "./gradlew test --console=auto"
