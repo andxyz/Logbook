@@ -1,12 +1,22 @@
+[env]
+HK_MISE = 1
+
 [tools]
 flyway = "13.13.0"
+"github:facebook/ktfmt" = "0.65.1"
 go = "latest"
 gradle = "9.9.2"
-java = "corretto-25.0.5.1.2"                                              # 25 LTS
+hk = "2.15.0"
+java = "corretto-25.0.5.1.2" # 25 LTS
 maven = "3.10.2"
 node = "26.7.0"
+"npm:markdownlint-cli" = "0.50.1"
 "pipx:pgcli" = { version = "4.7.1", uvx_args = "--with psycopg[binary]" }
 "pipx:serena-agent" = "2.1.0"
+"pipx:yamllint" = "1.38.0"
+pkl = "0.33.1"
+shellcheck = "0.12.0"
+shfmt = "3.15.0"
 taplo = "0.10.0"
 tbls = "1.97.0"
 uv = "0.13.12"
@@ -17,6 +27,10 @@ uv = "github:astral-sh/uv"
 [tasks.dev]
 description = "Run the app in dev mode with auto-reload (Gradle console auto-detects color)"
 run = "./gradlew run --console=auto"
+
+[tasks.catchall_compile]
+description = "Compile every Kotlin source set (main, test, testFixtures, e2eTest) without running any tests"
+run = "./gradlew classes testClasses testFixturesClasses e2eTestClasses --console=auto"
 
 [tasks.test]
 description = "Run unit and integration tests as the test environment (Testcontainers tests skip without Docker)"
@@ -31,6 +45,47 @@ run = "./gradlew e2eTest --rerun --console=auto"
 description = "Boot the fat jar once per environment (dev, test, staging, prod) and assert every log line is JSON"
 env = { APP_KTOR_ENV = "" }
 run = "./gradlew e2eTest --rerun --console=auto"
+
+[tasks.catchall_test_no_skips]
+description = "Fail if the last test or e2eTest run skipped a test, for example a Testcontainers test when Docker was not reachable"
+run = """
+set -e
+results=$(ls build/test-results/test/*.xml build/test-results/e2eTest/*.xml 2>/dev/null || true)
+[ -n "$results" ] || { echo "No results in build/test-results. Run mise run test and mise run e2e-all first"; exit 1; }
+skipped=$(grep -lE 'skipped="[1-9]' $results || true)
+[ -z "$skipped" ] || { echo "These test classes skipped tests. Check Docker, then try colima restart:"; echo "$skipped"; exit 1; }
+echo "No skipped tests"
+"""
+
+[tasks.catchall_docker_build]
+description = "Build the app image for linux/arm64 and linux/amd64 with docker compose, the same way as the app profile"
+run = "docker compose --profile app build app"
+
+[tasks.catchall_docker_smoke]
+description = "Start the app image from catchall_docker_build with its compose dependencies, wait for GET /health, then remove the app container"
+run = """
+set -e
+trap 'docker compose --profile app rm --stop --force app' EXIT
+docker compose --profile app up --detach --no-build --wait app
+for _ in $(seq 1 60); do
+  curl --fail --silent http://127.0.0.1:8080/health && echo && exit 0
+  sleep 1
+done
+docker compose --profile app logs app | tail -n 50
+exit 1
+"""
+
+[tasks.test_everything]
+description = "Run every check in order and stop at the first failure: lint, compile, tests, e2e for each environment, skipped tests, image build, image smoke test"
+run = [
+  { task = "lint_only" },
+  { task = "catchall_compile" },
+  { task = "test --rerun" },
+  { task = "e2e-all" },
+  { task = "catchall_test_no_skips" },
+  { task = "catchall_docker_build" },
+  { task = "catchall_docker_smoke" },
+]
 
 [tasks.mcp-setup]
 description = "Build the Serena symbol index of the Kotlin and TOML files for the serena MCP server"
@@ -80,3 +135,13 @@ du -sh "${COLIMA_HOME:-$HOME/.colima}/_lima/_disks"
 [tasks.git_commit]
 description = "Have Claude write and make a git commit of the staged changes that follows the AGENTS.md commit rules"
 run = "claude -p 'Commit the staged changes. Read AGENTS.md and follow its git commit rules. Use the ste80-humanizer skill on the message. Do not stage, unstage or change files. If nothing is staged, stop and say so.' --allowedTools 'Read' 'Skill' 'Bash(git status:*)' 'Bash(git diff:*)' 'Bash(git log:*)' 'Bash(git show:*)' 'Bash(git commit:*)'"
+
+[tasks.lint_only]
+description = "Check every tracked file with hk (ktfmt, taplo, markdownlint, yamllint, gofmt, go vet, shellcheck, shfmt, pkl) without changing it"
+env = { HK_FAIL_FAST = "0" }
+run = "hk check --all"
+
+[tasks.lint_fix]
+description = "Fix every tracked file that hk can fix (ktfmt, taplo fmt, markdownlint --fix, gofmt, shfmt), then report what is left"
+env = { HK_FAIL_FAST = "0" }
+run = "hk fix --all"

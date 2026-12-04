@@ -13,7 +13,9 @@ cwd_of() {
 claude_owner_of() {
   local p="$1"
   while [[ -n "$p" && "$p" -gt 1 ]]; do
-    [[ "$(basename "$(ps -o comm= -p "$p" 2>/dev/null)")" == "claude" ]] && { echo "$p"; return; }
+    [[ "$(basename "$(ps -o comm= -p "$p" 2>/dev/null)")" == "claude" ]] && {
+      echo "$p"; return
+    }
     p="$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ' || true)"
   done
 }
@@ -39,7 +41,8 @@ worktree_pids() {
 
 kill_tree() {
   kill -0 "$1" 2>/dev/null || return 0
-  local pids=("$1" $(descendants_of "$1"))
+  local pids=("$1") child
+  for child in $(descendants_of "$1"); do pids+=("$child"); done
   echo "  stop $1${2:+ ($2)}: $(ps -o command= -p "$1" 2>/dev/null | cut -c1-120)"
   $dry_run && return
   kill -TERM "${pids[@]}" 2>/dev/null || true
@@ -79,7 +82,8 @@ for pid in "${mine[@]:-}"; do
 done
 if [[ -n "$newest" ]]; then
   echo "  keep $newest: the newest Serena of this Claude session"
-  keep+=("$newest" $(descendants_of "$newest"))
+  keep+=("$newest")
+  for child in $(descendants_of "$newest"); do keep+=("$child"); done
 fi
 
 echo "Language servers on this worktree that no kept Serena owns:"

@@ -1,3 +1,11 @@
+
+AI should use the "ste80 skill" to simplify wording when writing technical documentation.
+This includes:
+- git commit msgs
+- README.md
+- Everything under /docs or /support
+- Anywhere else that you use the judgement that this is "Technical" in nature
+
 ## Git commits
 
 - AI should use the "ste80 skill" to simplify git commit msgs
@@ -31,6 +39,17 @@ To work around these "code comments" rules, if the git commit does not merit thi
 - Do not run a one-off `./gradlew` command when a mise task does the same job
 - If no mise task fits, add one to `mise.toml` and then run it
 - Human developers use the same mise tasks as an entrypoint, so keep them working
+- `mise run test_everything` runs every check in order and stops at the first failure. When you add a new kind of check,
+  such as a build, a test suite or a smoke test, add it to `test_everything` in the best place in the order
+- Prefix a new task with `catchall_` when only `test_everything` uses it. Human developers then know it is a one-off test step
+
+## Linting
+
+- Run `mise run lint_only` before you commit. It checks every tracked file and changes nothing
+- Run `mise run lint_fix` to apply the fixes. Then fix by hand what it still reports
+- `hk.pkl` lists the linters. Do not install `hk` as a git hook
+- `ktfmt` formats Kotlin in Google style with a 2-space indent and 140 columns from `.editorconfig`
+- The `intellij` `reformat_file` tool formats Kotlin with the ktfmt IntelliJ plugin and `.idea/ktfmt.xml`, the same as `mise run lint_fix`
 
 ## App Config Rules
 

@@ -1,0 +1,12 @@
+extends: default
+
+rules:
+  braces:
+    max-spaces-inside: 1
+  document-start: disable
+  indentation:
+    indent-sequences: whatever
+  line-length:
+    max: 140
+  truthy:
+    check-keys: false

@@ -14,8 +14,8 @@ import com.andxyz.logbook.txs.NewTx
 import com.andxyz.logbook.txs.TxEntryType
 import com.andxyz.logbook.txs.providers.TxProvidedBy
 import com.andxyz.logbook.txs.traits.CabinAirFilter
-import com.andxyz.logbook.txs.traits.OdometerData
 import com.andxyz.logbook.txs.traits.Odometer
+import com.andxyz.logbook.txs.traits.OdometerData
 import com.andxyz.logbook.txs.traits.OilChange
 import com.andxyz.logbook.txs.traits.OilChangeData
 import com.andxyz.logbook.txs.traits.TraitBag
@@ -25,6 +25,15 @@ import com.andxyz.logbook.users.ExposedUserRepository
 import com.andxyz.logbook.users.NewUser
 import com.andxyz.logbook.users.User
 import com.andxyz.logbook.users.Users
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
@@ -37,167 +46,160 @@ import org.jetbrains.exposed.v1.jdbc.update
 import org.junit.jupiter.api.BeforeEach
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.temporal.ChronoUnit
-import java.util.UUID
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 @Testcontainers(disabledWithoutDocker = true)
 class SchemaTest {
-    companion object {
-        @Container
-        @JvmStatic
-        val postgres = testPostgres()
+  companion object {
+    @Container @JvmStatic val postgres = testPostgres()
 
-        private val db: Database by lazy { postgres.migratedDatabase() }
+    private val db: Database by lazy { postgres.migratedDatabase() }
+  }
+
+  private val users = ExposedUserRepository()
+  private val logbooks = ExposedLogbookRepository()
+  private val tags = ExposedTagRepository()
+  private val txs = ExposedTxRepository()
+
+  @BeforeEach
+  fun useTestDatabase() {
+    TransactionManager.defaultDatabase = db
+  }
+
+  private fun unique() = UUID.randomUUID().toString()
+
+  private suspend fun newUser(slug: String? = null): User {
+    val user = NewUser("google-${unique()}", "${unique()}@example.com", "Sam")
+    return users.create(if (slug == null) user else user.copy(publicUrlSlug = slug))
+  }
+
+  private fun query(sql: String): List<String> =
+    transaction(db) {
+      exec(sql) { rs -> buildList { while (rs.next()) add(rs.getString(1)) } }.orEmpty()
     }
 
-    private val users = ExposedUserRepository()
-    private val logbooks = ExposedLogbookRepository()
-    private val tags = ExposedTagRepository()
-    private val txs = ExposedTxRepository()
+  @Test
+  fun `column comments come from the Exposed tables`() {
+    assertEquals(emptyList(), columnCommentStatements(db), "A .comment() changed. Run `mise run db-comments` and commit the new migration")
+    val comment =
+      query(
+        "SELECT col_description('txs'::regclass, attnum) FROM pg_attribute WHERE attrelid = 'txs'::regclass AND attname = 'payload'",
+      )
+    assertTrue(comment.single().startsWith("Trait bag, e.g."), "txs.payload comment: $comment")
+  }
 
-    @BeforeEach
-    fun useTestDatabase() {
-        TransactionManager.defaultDatabase = db
-    }
+  @Test
+  fun `kotlin enums match the postgres enums`() {
+    assertEquals(TxProvidedBy.entries.map { it.name.lowercase() }, query("SELECT unnest(enum_range(NULL::tx_provided_by))::text"))
+    assertEquals(TxEntryType.entries.map { it.name.lowercase() }, query("SELECT unnest(enum_range(NULL::tx_entry_type))::text"))
+  }
 
-    private fun unique() = UUID.randomUUID().toString()
+  @Test
+  fun `users are found by google subject, which is unique`() = runBlocking {
+    val user = newUser()
+    assertEquals(user, users.findByGoogleSubject(user.googleSubject))
+    assertFailsWith<ExposedSQLException> { users.create(NewUser(user.googleSubject, "other@example.com", "Other")) }
+    Unit
+  }
 
-    private suspend fun newUser(slug: String? = null): User {
-        val user = NewUser("google-${unique()}", "${unique()}@example.com", "Sam")
-        return users.create(if (slug == null) user else user.copy(publicUrlSlug = slug))
-    }
+  @Test
+  fun `users get a random 16-char public url slug until they pick one`() = runBlocking {
+    val first = newUser()
+    val second = newUser()
+    assertTrue(Regex("^[a-z0-9]{16}$").matches(first.publicUrlSlug), first.publicUrlSlug)
+    assertTrue(first.publicUrlSlug != second.publicUrlSlug)
+    val picked = newUser(slug = "sam-${unique()}")
+    assertTrue(picked.publicUrlSlug.startsWith("sam-"))
+    assertFailsWith<ExposedSQLException> { newUser(slug = picked.publicUrlSlug) }
+    Unit
+  }
 
-    private fun query(sql: String): List<String> = transaction(db) {
-        exec(sql) { rs -> buildList { while (rs.next()) add(rs.getString(1)) } }.orEmpty()
-    }
+  @Test
+  fun `updated_at changes on update`() = runBlocking {
+    val user = newUser()
+    transaction(db) { Users.update({ Users.id eq user.id }) { it[displayName] = "Sam Stevens" } }
+    val updated = assertNotNull(users.find(user.id))
+    assertEquals(user.createdAt, updated.createdAt)
+    assertTrue(updated.updatedAt > user.updatedAt, "updated_at should move forward")
+  }
 
-    @Test
-    fun `column comments come from the Exposed tables`() {
-        assertEquals(emptyList(), columnCommentStatements(db), "A .comment() changed. Run `mise run db-comments` and commit the new migration")
-        val comment = query(
-            "SELECT col_description('txs'::regclass, attnum) FROM pg_attribute WHERE attrelid = 'txs'::regclass AND attname = 'payload'",
+  @Test
+  fun `logbooks get a random public id`() = runBlocking {
+    val user = newUser()
+    val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
+    assertEquals(logbook, logbooks.find(logbook.publicId))
+    assertTrue(logbook.publicId.value != logbook.id, "public_id should not be the internal id")
+    assertEquals(listOf(logbook), logbooks.listForUser(user.id))
+  }
+
+  @Test
+  fun `txs round trip their money and traits`() = runBlocking {
+    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
+    val occurredAt = Instant.now().truncatedTo(ChronoUnit.MICROS)
+    val traits =
+      TraitBag.EMPTY.with(OilChange, OilChangeData(spec = "0W-20", filterReplaced = true))
+        .with(CabinAirFilter, Unit)
+        .with(Odometer, OdometerData(km = 85_000))
+    val created =
+      txs.create(
+        NewTx(logbook.id, TxProvidedBy.MR_LUBE, Money(TxEntryType.SPEND, BigDecimal("129.9912")), traits, occurredAt),
+      )
+    val found = assertNotNull(txs.find(created.publicId))
+    assertEquals(created, found)
+    assertEquals(BigDecimal("129.9912"), found.money.totalAmount)
+    assertEquals("CAD", found.money.currencyCode)
+    assertEquals(occurredAt, found.occurredAt)
+    assertEquals(85_000, found.traits[Odometer]?.km)
+    assertEquals(OilChangeData("0W-20", true), found.traits[OilChange])
+    assertTrue(CabinAirFilter in found.traits)
+    assertEquals(null, found.traits[Warranty])
+    val withOilChange = query("SELECT id FROM txs WHERE jsonb_exists(payload, 'oil_change') AND logbook_id = ${logbook.id}")
+    assertEquals(listOf(created.id.toString()), withOilChange)
+  }
+
+  @Test
+  fun `a provider cannot write traits outside its set`() = runBlocking {
+    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
+    val error =
+      assertFailsWith<IllegalArgumentException> {
+        txs.create(
+          NewTx(
+            logbook.id,
+            TxProvidedBy.MR_LUBE,
+            Money(TxEntryType.SPEND, BigDecimal.TEN),
+            TraitBag.EMPTY.with(Warranty, WarrantyData(months = 24)),
+            Instant.now(),
+          ),
         )
-        assertTrue(comment.single().startsWith("Trait bag, e.g."), "txs.payload comment: $comment")
-    }
+      }
+    assertTrue("warranty" in error.message.orEmpty(), error.message)
+  }
 
-    @Test
-    fun `kotlin enums match the postgres enums`() {
-        assertEquals(TxProvidedBy.entries.map { it.name.lowercase() }, query("SELECT unnest(enum_range(NULL::tx_provided_by))::text"))
-        assertEquals(TxEntryType.entries.map { it.name.lowercase() }, query("SELECT unnest(enum_range(NULL::tx_entry_type))::text"))
-    }
+  @Test
+  fun `tags are case-insensitive and can be added once per logbook`() = runBlocking {
+    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
+    val name = "Car-${UUID.randomUUID()}"
+    val tag = tags.create(name)
+    assertFailsWith<ExposedSQLException> { tags.create(name.lowercase()) }
+    tags.tag(logbook.id, tag.id)
+    tags.tag(logbook.id, tag.id)
+    assertEquals(listOf(tag), tags.tagsFor(logbook.id))
+    assertTrue(tags.untag(logbook.id, tag.id))
+    assertEquals(emptyList(), tags.tagsFor(logbook.id))
+  }
 
-    @Test
-    fun `users are found by google subject, which is unique`() = runBlocking {
-        val user = newUser()
-        assertEquals(user, users.findByGoogleSubject(user.googleSubject))
-        assertFailsWith<ExposedSQLException> { users.create(NewUser(user.googleSubject, "other@example.com", "Other")) }
-        Unit
-    }
+  @Test
+  fun `deleting a user deletes their logbooks, txs and tag links`() = runBlocking {
+    val user = newUser()
+    val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
+    val free = Money(TxEntryType.SPEND, BigDecimal.ZERO)
+    val tx = txs.create(NewTx(logbook.id, TxProvidedBy.MANUAL, free, TraitBag.EMPTY, Instant.now()))
+    tags.tag(logbook.id, tags.create("House-${UUID.randomUUID()}").id)
 
-    @Test
-    fun `users get a random 16-char public url slug until they pick one`() = runBlocking {
-        val first = newUser()
-        val second = newUser()
-        assertTrue(Regex("^[a-z0-9]{16}$").matches(first.publicUrlSlug), first.publicUrlSlug)
-        assertTrue(first.publicUrlSlug != second.publicUrlSlug)
-        val picked = newUser(slug = "sam-${unique()}")
-        assertTrue(picked.publicUrlSlug.startsWith("sam-"))
-        assertFailsWith<ExposedSQLException> { newUser(slug = picked.publicUrlSlug) }
-        Unit
-    }
+    transaction(db) { Users.deleteWhere { Users.id eq user.id } }
 
-    @Test
-    fun `updated_at changes on update`() = runBlocking {
-        val user = newUser()
-        transaction(db) { Users.update({ Users.id eq user.id }) { it[displayName] = "Sam Stevens" } }
-        val updated = assertNotNull(users.find(user.id))
-        assertEquals(user.createdAt, updated.createdAt)
-        assertTrue(updated.updatedAt > user.updatedAt, "updated_at should move forward")
-    }
-
-    @Test
-    fun `logbooks get a random public id`() = runBlocking {
-        val user = newUser()
-        val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
-        assertEquals(logbook, logbooks.find(logbook.publicId))
-        assertTrue(logbook.publicId.value != logbook.id, "public_id should not be the internal id")
-        assertEquals(listOf(logbook), logbooks.listForUser(user.id))
-    }
-
-    @Test
-    fun `txs round trip their money and traits`() = runBlocking {
-        val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
-        val occurredAt = Instant.now().truncatedTo(ChronoUnit.MICROS)
-        val traits = TraitBag.EMPTY
-            .with(OilChange, OilChangeData(spec = "0W-20", filterReplaced = true))
-            .with(CabinAirFilter, Unit)
-            .with(Odometer, OdometerData(km = 85_000))
-        val created = txs.create(
-            NewTx(logbook.id, TxProvidedBy.MR_LUBE, Money(TxEntryType.SPEND, BigDecimal("129.9912")), traits, occurredAt),
-        )
-        val found = assertNotNull(txs.find(created.publicId))
-        assertEquals(created, found)
-        assertEquals(BigDecimal("129.9912"), found.money.totalAmount)
-        assertEquals("CAD", found.money.currencyCode)
-        assertEquals(occurredAt, found.occurredAt)
-        assertEquals(85_000, found.traits[Odometer]?.km)
-        assertEquals(OilChangeData("0W-20", true), found.traits[OilChange])
-        assertTrue(CabinAirFilter in found.traits)
-        assertEquals(null, found.traits[Warranty])
-        val withOilChange = query("SELECT id FROM txs WHERE jsonb_exists(payload, 'oil_change') AND logbook_id = ${logbook.id}")
-        assertEquals(listOf(created.id.toString()), withOilChange)
-    }
-
-    @Test
-    fun `a provider cannot write traits outside its set`() = runBlocking {
-        val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
-        val error = assertFailsWith<IllegalArgumentException> {
-            txs.create(
-                NewTx(
-                    logbook.id,
-                    TxProvidedBy.MR_LUBE,
-                    Money(TxEntryType.SPEND, BigDecimal.TEN),
-                    TraitBag.EMPTY.with(Warranty, WarrantyData(months = 24)),
-                    Instant.now(),
-                ),
-            )
-        }
-        assertTrue("warranty" in error.message.orEmpty(), error.message)
-    }
-
-    @Test
-    fun `tags are case-insensitive and can be added once per logbook`() = runBlocking {
-        val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
-        val name = "Car-${UUID.randomUUID()}"
-        val tag = tags.create(name)
-        assertFailsWith<ExposedSQLException> { tags.create(name.lowercase()) }
-        tags.tag(logbook.id, tag.id)
-        tags.tag(logbook.id, tag.id)
-        assertEquals(listOf(tag), tags.tagsFor(logbook.id))
-        assertTrue(tags.untag(logbook.id, tag.id))
-        assertEquals(emptyList(), tags.tagsFor(logbook.id))
-    }
-
-    @Test
-    fun `deleting a user deletes their logbooks, txs and tag links`() = runBlocking {
-        val user = newUser()
-        val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
-        val free = Money(TxEntryType.SPEND, BigDecimal.ZERO)
-        val tx = txs.create(NewTx(logbook.id, TxProvidedBy.MANUAL, free, TraitBag.EMPTY, Instant.now()))
-        tags.tag(logbook.id, tags.create("House-${UUID.randomUUID()}").id)
-
-        transaction(db) { Users.deleteWhere { Users.id eq user.id } }
-
-        assertEquals(null, logbooks.find(logbook.publicId))
-        assertEquals(null, txs.find(tx.publicId))
-        assertEquals(0L, transaction(db) { LogbooksTags.selectAll().where { LogbooksTags.logbookId eq logbook.id }.count() })
-        assertEquals(0L, transaction(db) { Logbooks.selectAll().where { Logbooks.userId eq user.id }.count() })
-    }
+    assertEquals(null, logbooks.find(logbook.publicId))
+    assertEquals(null, txs.find(tx.publicId))
+    assertEquals(0L, transaction(db) { LogbooksTags.selectAll().where { LogbooksTags.logbookId eq logbook.id }.count() })
+    assertEquals(0L, transaction(db) { Logbooks.selectAll().where { Logbooks.userId eq user.id }.count() })
+  }
 }

@@ -1,8 +1,8 @@
 package com.andxyz.logbook
 
 import com.andxyz.logbook.config.AppConfig
-import com.andxyz.logbook.config.loadSecrets
 import com.andxyz.logbook.config.KtorEnv
+import com.andxyz.logbook.config.loadSecrets
 import com.andxyz.logbook.plugins.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
@@ -11,35 +11,36 @@ import io.ktor.util.logging.*
 import org.slf4j.LoggerFactory
 
 fun main() {
-    Thread.setDefaultUncaughtExceptionHandler { _, error ->
-        LoggerFactory.getLogger("com.andxyz.logbook.Application").error("Uncaught exception", error)
+  Thread.setDefaultUncaughtExceptionHandler { _, error ->
+    LoggerFactory.getLogger("com.andxyz.logbook.Application").error("Uncaught exception", error)
+  }
+  val env = KtorEnv.current
+  val config = AppConfig.load(env)
+  val server =
+    serverConfig(applicationEnvironment { log = KtorSimpleLogger("io.ktor.server.Application") }) {
+      developmentMode = env == KtorEnv.DEV
+      watchPaths = config.httpServer.watchPaths
+      module(Application::module)
     }
-    val env = KtorEnv.current
-    val config = AppConfig.load(env)
-    val server = serverConfig(applicationEnvironment { log = KtorSimpleLogger("io.ktor.server.Application") }) {
-        developmentMode = env == KtorEnv.DEV
-        watchPaths = config.httpServer.watchPaths
-        module(Application::module)
-    }
-    embeddedServer(Netty, server) { connector { port = config.httpServer.port } }.start(wait = true)
+  embeddedServer(Netty, server) { connector { port = config.httpServer.port } }.start(wait = true)
 }
 
 fun Application.module() = module(AppConfig.load(KtorEnv.current))
 
 fun Application.module(config: AppConfig) {
-    val env = config.ktorEnv
-    log.info("Ktor environment {}", env.id)
-    val processEnv = runCatching { KtorEnv.current }.getOrNull()
-    if (processEnv != env) {
-        log.warn("Config is for {} but {}={}, so log lines carry the wrong environment", env.id, KtorEnv.ENV_VAR, processEnv?.id)
-    }
-    val secrets = loadSecrets(config.vault, env)
-    configureDatabase(config.database, secrets)
+  val env = config.ktorEnv
+  log.info("Ktor environment {}", env.id)
+  val processEnv = runCatching { KtorEnv.current }.getOrNull()
+  if (processEnv != env) {
+    log.warn("Config is for {} but {}={}, so log lines carry the wrong environment", env.id, KtorEnv.ENV_VAR, processEnv?.id)
+  }
+  val secrets = loadSecrets(config.vault, env)
+  configureDatabase(config.database, secrets)
 
-    configureSerialization()
-    configureHttp()
-    configureMonitoring(config.datadog)
-    configureSessions(config.sessions, config.redis)
-    configureOpenApi(config.openapi)
-    configureRouting()
+  configureSerialization()
+  configureHttp()
+  configureMonitoring(config.datadog)
+  configureSessions(config.sessions, config.redis)
+  configureOpenApi(config.openapi)
+  configureRouting()
 }

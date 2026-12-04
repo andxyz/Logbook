@@ -1,9 +1,9 @@
 A typical logbook will log maintenance tasks for someone "maintaining" something.
 For example, an end-user might have 3 logbooks:
 
- - 1) for their vehicle
- - 2) for their house
- - 3) for their home-office
+- 1) for their vehicle
+- 2) for their house
+- 3) for their home-office
 
 In the example of a Vehicle Logbook, their car would be a "Toyota Sienna". And a maintenace transaction would be new winter tires purchased. There would be a following maintenace transaction for installing those tires at the Toyota Dealership.
 

@@ -66,7 +66,7 @@ erDiagram
 - `id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY`. All joins and FKs use `id`. The API never shows it.
 - `public_id bigint NOT NULL UNIQUE DEFAULT random_public_id()` on `logbooks`
   and `txs`. `random_public_id()` returns `('x' || encode(gen_random_bytes(8), 'hex'))::bit(64)::bigint`. It uses the same 8 bytes as `id` and has no link to it, so it does not show row counts or creation time.
-- `users` has no `public_id`. Users uses `public_url_slug`. A user chooses a url_slug (account_name) after login if they have never set one in the UI. (The app 
+- `users` has no `public_id`. Users uses `public_url_slug`. A user chooses a url_slug (account_name) after login if they have never set one in the UI. (The app
 logic defaults it to a random 16char string using kotlin defaults because the db has a not null constraint and uniqueness constraint on public_url_slug)
 `gen_random_bytes` needs `CREATE EXTENSION IF NOT EXISTS pgcrypto;`.
 - A collision is very unlikely (about 1 in a million at 6 million rows). The unique constraint rejects it, and the

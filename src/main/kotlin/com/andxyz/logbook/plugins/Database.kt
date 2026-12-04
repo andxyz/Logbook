@@ -7,19 +7,22 @@ import com.andxyz.logbook.db.migrate
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import io.ktor.server.application.*
-import org.jetbrains.exposed.v1.jdbc.Database
 import javax.sql.DataSource
+import org.jetbrains.exposed.v1.jdbc.Database
 
 fun Application.configureDatabase(config: DatabaseSettings, secrets: Secrets): DataSource {
-    val dataSource = HikariDataSource(HikariConfig().apply {
+  val dataSource =
+    HikariDataSource(
+      HikariConfig().apply {
         jdbcUrl = config.url
         username = secrets[SecretKey.APP_DB_USER]
         password = secrets[SecretKey.APP_DB_PASSWORD]
         maximumPoolSize = config.maxPoolSize
-    })
+      },
+    )
 
-    migrate(dataSource)
-    Database.connect(dataSource)
-    monitor.subscribe(ApplicationStopped) { dataSource.close() }
-    return dataSource
+  migrate(dataSource)
+  Database.connect(dataSource)
+  monitor.subscribe(ApplicationStopped) { dataSource.close() }
+  return dataSource
 }
