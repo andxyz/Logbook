@@ -1,6 +1,6 @@
 [http_server]
 port = "${APP_PORT:-8080}"
-watch_paths = []
+watch_paths = [  ]
 
 [openapi]
 output_dir = "${APP_OPENAPI_DIR:-build-docs}"

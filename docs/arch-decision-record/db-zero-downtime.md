@@ -86,8 +86,8 @@ because prepare can read both formats. This applies to `txs.payload` trait forma
 ## Sources
 
 - AWS Builders' Library, "Ensuring rollback safety during deployments":
-  https://aws.amazon.com/builders-library/ensuring-rollback-safety-during-deployments
+  <https://aws.amazon.com/builders-library/ensuring-rollback-safety-during-deployments>
 - PayPal Technology Blog, "PostgreSQL at Scale: Database Schema Changes Without Downtime":
-  https://medium.com/paypal-tech/postgresql-at-scale-database-schema-changes-without-downtime-20d3749ed680
-- Square, "Shift: Safe and Easy Database Migrations": https://developer.squareup.com/blog/shift-safe-and-easy-database-migrations/
-- Martin Fowler, "Parallel Change" (expand and contract): https://martinfowler.com/bliki/ParallelChange.html
+  <https://medium.com/paypal-tech/postgresql-at-scale-database-schema-changes-without-downtime-20d3749ed680>
+- Square, "Shift: Safe and Easy Database Migrations": <https://developer.squareup.com/blog/shift-safe-and-easy-database-migrations/>
+- Martin Fowler, "Parallel Change" (expand and contract): <https://martinfowler.com/bliki/ParallelChange.html>

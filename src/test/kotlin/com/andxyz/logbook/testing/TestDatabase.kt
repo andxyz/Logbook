@@ -7,12 +7,15 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import org.testcontainers.postgresql.PostgreSQLContainer
 
 fun PostgreSQLContainer.migratedDatabase(): Database {
-    val dataSource = HikariDataSource(HikariConfig().also {
+  val dataSource =
+    HikariDataSource(
+      HikariConfig().also {
         it.jdbcUrl = jdbcUrl
         it.username = username
         it.password = password
         it.maximumPoolSize = 3 // Test-only pool: SchemaTest skips AppConfig and Vault
-    })
-    migrate(dataSource)
-    return Database.connect(dataSource)
+      },
+    )
+  migrate(dataSource)
+  return Database.connect(dataSource)
 }

@@ -5,7 +5,7 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 
 fun Application.configureRouting() {
-    routing {
-        get("/health") { call.respond(mapOf("status" to "UP")) }
-    }
+  routing {
+    get("/health") { call.respond(mapOf("status" to "UP")) }
+  }
 }

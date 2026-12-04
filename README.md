@@ -4,7 +4,7 @@ The purpose of this application is to provide a way for an end-user to manage "l
 
 see `docs/application_purpose.md` for more information if interested.
 
-### 1. Docker Setup (macOS, Apple Silicon)
+## 1. Docker Setup (macOS, Apple Silicon)
 
 Docker runs on Colima (vz + virtiofs) with a buildx `multi` builder. Config files live in `support/osx_m4/`; see [`support/osx_m4/docker-setup.md`](support/osx_m4/docker-setup.md).
 
@@ -14,7 +14,7 @@ mise x -- go run bin/osx-setup-docker.go --help      # lists steps; --skip a,b s
 mise x -- go run bin/osx-setup-docker.go             # prompts yes/no (y/n) per step
 ```
 
-### 2. Application Runtime: Ktor 3.6 / Kotlin 2.4 web app on Java 25
+## 2. Application Runtime: Ktor 3.6 / Kotlin 2.4 web app on Java 25
 
 ```sh
 docker compose up -d            # postgres, redis, vault
@@ -31,7 +31,7 @@ mise run db-docs                        # build-docs/erd/README.md: tables, colu
 - Swagger UI: `http://localhost:8080/swagger`, spec at `/openapi`
 - Config: `src/main/resources/application.toml`, with per-environment overrides in `application-{dev,test,staging,prod}.toml`
 
-### 3. Local develop mise setup
+## 3. Local develop mise setup
 
 ```shell
 mise install

@@ -1,7 +1,7 @@
 ktor_env = "dev"
 
 [http_server]
-watch_paths = ["classes"]
+watch_paths = [ "classes" ]
 
 [database]
 url = "${APP_DB_URL:-jdbc:postgresql://localhost:5432/logbook}"
