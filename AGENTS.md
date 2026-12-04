@@ -1,3 +1,11 @@
+
+AI should use the "ste80 skill" to simplify wording when writing technical documentation.
+This includes:
+- git commit msgs
+- README.md
+- Everything under /docs or /support
+- Anywhere else that you use the judgement that this is "Technical" in nature
+
 ## Git commits
 
 - AI should use the "ste80 skill" to simplify git commit msgs
