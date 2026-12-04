@@ -40,3 +40,10 @@ mise run selfheal_fix_serena   # stop stale Serena processes that block this wor
 mise run lint_only   # check every tracked file with hk, change nothing
 mise run lint_fix    # apply the hk fixes, then report what is left
 ```
+
+## 4. Install these plugins in IntelliJ IDEA
+
+- [ktfmt](https://plugins.jetbrains.com/plugin/14912-ktfmt): `.idea/ktfmt.xml` sets it to match `mise run lint_fix`
+- [IDE Index MCP Server](https://plugins.jetbrains.com/plugin/29174-ide-index-mcp-server)
+- [mise](https://plugins.jetbrains.com/plugin/24904-mise)
+- [SQLDelight](https://plugins.jetbrains.com/plugin/8191-sqldelight)

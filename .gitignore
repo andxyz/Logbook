@@ -2,7 +2,10 @@
 .gradle/
 build/
 .kotlin/
-.idea/
+!.idea/
+.idea/*
+!.idea/ktfmt.xml
+!.idea/externalDependencies.xml
 *.iml
 out/
 .env

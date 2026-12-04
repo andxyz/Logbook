@@ -38,7 +38,7 @@ To work around these "code comments" rules, if the git commit does not merit thi
 - Run `mise run lint_fix` to apply the fixes. Then fix by hand what it still reports
 - `hk.pkl` lists the linters. Do not install `hk` as a git hook
 - `ktfmt` formats Kotlin in Google style with a 2-space indent and 140 columns from `.editorconfig`
-- Do not use the `intellij` `reformat_file` tool on Kotlin files. IntelliJ formats Kotlin differently from `ktfmt`
+- The `intellij` `reformat_file` tool formats Kotlin with the ktfmt IntelliJ plugin and `.idea/ktfmt.xml`, the same as `mise run lint_fix`
 
 ## App Config Rules
 
