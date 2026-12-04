@@ -37,4 +37,6 @@ mise run db-docs                        # build-docs/erd/README.md: tables, colu
 mise install
 mise run mcp-setup   # build the Serena index of the Kotlin and TOML files for the serena MCP server
 mise run selfheal_fix_serena   # stop stale Serena processes that block this worktree's Serena
+mise run lint_only   # check every tracked file with hk, change nothing
+mise run lint_fix    # apply the hk fixes, then report what is left
 ```

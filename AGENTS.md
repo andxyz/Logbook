@@ -32,6 +32,14 @@ To work around these "code comments" rules, if the git commit does not merit thi
 - If no mise task fits, add one to `mise.toml` and then run it
 - Human developers use the same mise tasks as an entrypoint, so keep them working
 
+## Linting
+
+- Run `mise run lint_only` before you commit. It checks every tracked file and changes nothing
+- Run `mise run lint_fix` to apply the fixes. Then fix by hand what it still reports
+- `hk.pkl` lists the linters. Do not install `hk` as a git hook
+- `ktfmt` formats Kotlin in Google style with a 2-space indent and 140 columns from `.editorconfig`
+- Do not use the `intellij` `reformat_file` tool on Kotlin files. IntelliJ formats Kotlin differently from `ktfmt`
+
 ## App Config Rules
 
 - Give each config key a full, descriptive name in the proper file (.yaml .toml .json etc.)
