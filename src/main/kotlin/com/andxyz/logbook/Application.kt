@@ -40,6 +40,6 @@ fun Application.module(config: AppConfig) {
     configureHttp()
     configureMonitoring(config.datadog)
     configureSessions(config.sessions, config.redis)
-    configureOpenApi()
+    configureOpenApi(config.openapi)
     configureRouting()
 }

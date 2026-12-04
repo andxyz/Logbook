@@ -12,6 +12,7 @@ import kotlin.time.Duration
 data class AppConfig(
     val ktorEnv: KtorEnv,
     val httpServer: HttpServerSettings,
+    val openapi: OpenApiSettings,
     val database: DatabaseSettings,
     val sessions: SessionsSettings,
     val redis: RedisSettings,
@@ -57,6 +58,8 @@ data class HttpServerSettings(val port: Int, val watchPaths: List<String>) {
         require(port in 1..65535) { "http_server.port must be 1..65535 (APP_PORT), was $port" }
     }
 }
+
+data class OpenApiSettings(val outputDir: String)
 
 data class DatabaseSettings(val url: String, val maxPoolSize: Int) {
     init {

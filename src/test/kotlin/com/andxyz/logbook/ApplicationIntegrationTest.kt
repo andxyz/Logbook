@@ -16,7 +16,10 @@ import kotlin.test.assertEquals
 @Testcontainers(disabledWithoutDocker = true)
 class ApplicationIntegrationTest {
     companion object {
-        private const val VAULT_TOKEN = "test-root-token"
+        private val config = AppConfig.load(
+            KtorEnv.TEST,
+            overrides = mapOf("database" to mapOf("url" to "jdbc:postgresql://set-once-postgres-starts")),
+        )
 
         @Container
         @JvmStatic
@@ -24,20 +27,19 @@ class ApplicationIntegrationTest {
 
         @Container
         @JvmStatic
-        val vault = testVault(VAULT_TOKEN, KtorEnv.TEST)
+        val vault = testVault(config.vault.token.value, KtorEnv.TEST)
     }
 
     @Test
     fun `boots against postgres with credentials from vault`() = testApplication {
-        val config = AppConfig.load(
-            KtorEnv.TEST,
-            overrides = mapOf(
-                "database" to mapOf("url" to postgres.jdbcUrl),
-                "sessions" to mapOf("store" to "memory"),
-                "vault" to mapOf("address" to vault.httpHostAddress, "token" to VAULT_TOKEN),
-            ),
-        )
-        application { module(config) }
+        application {
+            module(
+                config.copy( // Testcontainers picks random ports, so these two cannot live in application-test.toml
+                    database = config.database.copy(url = postgres.jdbcUrl),
+                    vault = config.vault.copy(address = vault.httpHostAddress),
+                ),
+            )
+        }
 
         assertEquals(HttpStatusCode.OK, client.get("/health").status)
     }

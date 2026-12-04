@@ -38,7 +38,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 private val ANSI = Regex("\u001B\\[[0-9;]*m")
-private const val VAULT_TOKEN = "e2e-root-token"
+private const val VAULT_TOKEN = "e2e-root-token" // Sent as APP_VAULT_TOKEN like a deploy does; staging and prod TOML have no token
 
 @Testcontainers(disabledWithoutDocker = true)
 class JsonLoggingE2ETest {

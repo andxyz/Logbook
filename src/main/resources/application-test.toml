@@ -1,4 +1,8 @@
 ktor_env = "test"
 
+[sessions]
+store = "${APP_SESSION_STORE:-memory}"
+
 [vault]
+token = "${APP_VAULT_TOKEN:-test-root-token}"
 path = "${APP_VAULT_PATH:-secret/logbook/test}"

@@ -1,18 +1,17 @@
 package com.andxyz.logbook.plugins
 
+import com.andxyz.logbook.config.OpenApiSettings
 import io.ktor.server.application.*
 import io.ktor.server.plugins.openapi.*
 import io.ktor.server.plugins.swagger.*
 import io.ktor.server.routing.*
 import java.io.File
 
-/** Generated Swagger HTML docs land here; Gradle sets it to <root>/build-docs. */
-private const val OPENAPI_OUTPUT_DIR_PROPERTY = "openapi.outputDir"
 private const val OPENAPI_SPEC = "openapi/documentation.json"
 
 /** springdoc equivalent: serves the spec at /openapi and Swagger UI at /swagger. */
-fun Application.configureOpenApi() {
-    val outputDir = System.getProperty(OPENAPI_OUTPUT_DIR_PROPERTY) ?: "build-docs"
+fun Application.configureOpenApi(config: OpenApiSettings) {
+    val outputDir = config.outputDir
     writeSpecCopy(outputDir)
     routing {
         openAPI(path = "openapi", swaggerFile = OPENAPI_SPEC) {

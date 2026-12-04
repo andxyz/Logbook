@@ -103,12 +103,11 @@ tasks.named<Jar>("shadowJar") {
 }
 
 tasks.named<JavaExec>("run") {
-    systemProperty("openapi.outputDir", openApiOutputDir.asFile.absolutePath)
     val runEnvAllowlist = providers.fileContents(layout.projectDirectory.file("gradle/run-env.allowlist"))
         .asText.get().lines().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
     setEnvironment(runEnvAllowlist.mapNotNull { name -> providers.environmentVariable(name).orNull?.let { name to it } }.toMap())
     if ("APP_KTOR_ENV" !in environment) environment("APP_KTOR_ENV", "dev")
-    if ("APP_VAULT_ADDR" !in environment) environment("APP_VAULT_ADDR", "http://localhost:8200")
+    if ("APP_OPENAPI_DIR" !in environment) environment("APP_OPENAPI_DIR", openApiOutputDir.asFile.absolutePath)
 }
 
 tasks.register<JavaExec>("generateCommentMigration") {
@@ -154,9 +153,9 @@ tasks.named("check") {
 tasks.withType<Test> {
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
-    systemProperty("openapi.outputDir", openApiOutputDir.asFile.absolutePath)
     setEnvironment(environment.filterKeys { !it.startsWith("APP_") })
     environment("APP_KTOR_ENV", "test")
+    environment("APP_OPENAPI_DIR", openApiOutputDir.asFile.absolutePath)
     environment("APP_VAULT_ENABLED", "true")
 }
 
