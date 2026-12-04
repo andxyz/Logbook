@@ -1,12 +1,22 @@
+[env]
+HK_MISE = 1
+
 [tools]
 flyway = "13.13.0"
+"github:facebook/ktfmt" = "0.65.1"
 go = "latest"
 gradle = "9.9.2"
+hk = "2.15.0"
 java = "corretto-25.0.5.1.2"                                              # 25 LTS
 maven = "3.10.2"
 node = "26.7.0"
+"npm:markdownlint-cli" = "0.50.1"
 "pipx:pgcli" = { version = "4.7.1", uvx_args = "--with psycopg[binary]" }
 "pipx:serena-agent" = "2.1.0"
+"pipx:yamllint" = "1.38.0"
+pkl = "0.33.1"
+shellcheck = "0.12.0"
+shfmt = "3.15.0"
 taplo = "0.10.0"
 tbls = "1.97.0"
 uv = "0.13.12"
@@ -80,3 +90,13 @@ du -sh "${COLIMA_HOME:-$HOME/.colima}/_lima/_disks"
 [tasks.git_commit]
 description = "Have Claude write and make a git commit of the staged changes that follows the AGENTS.md commit rules"
 run = "claude -p 'Commit the staged changes. Read AGENTS.md and follow its git commit rules. Use the ste80-humanizer skill on the message. Do not stage, unstage or change files. If nothing is staged, stop and say so.' --allowedTools 'Read' 'Skill' 'Bash(git status:*)' 'Bash(git diff:*)' 'Bash(git log:*)' 'Bash(git show:*)' 'Bash(git commit:*)'"
+
+[tasks.lint_only]
+description = "Check every tracked file with hk (ktfmt, taplo, markdownlint, yamllint, gofmt, go vet, shellcheck, shfmt, pkl) without changing it"
+env = { HK_FAIL_FAST = "0" }
+run = "hk check --all"
+
+[tasks.lint_fix]
+description = "Fix every tracked file that hk can fix (ktfmt, taplo fmt, markdownlint --fix, gofmt, shfmt), then report what is left"
+env = { HK_FAIL_FAST = "0" }
+run = "hk fix --all"
