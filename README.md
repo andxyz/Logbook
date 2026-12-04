@@ -23,6 +23,7 @@ docker compose --profile app up -d --build    # deps + app image (linux/arm64 + 
 mise run test                           # APP_KTOR_ENV=test; Testcontainers tests are skipped when Docker is unavailable
 mise run e2e                            # boots the fat jar as the test env and checks the logs are JSON
 mise run e2e-all                        # same, once per env: dev, test, staging, prod
+mise run test_everything                # every check in order: lint, compile, tests, e2e, image build, image smoke test
 mise run db-comments                    # after a .comment() change: writes the next Flyway migration with the comments
 mise run db-docs                        # build-docs/erd/README.md: tables, column comments and a Mermaid ERD
 ./gradlew buildFatJar --console=auto    # build/libs/logbook-all.jar
