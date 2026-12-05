@@ -4,6 +4,7 @@ watch_paths = [  ]
 
 [openapi]
 output_dir = "${APP_OPENAPI_DIR:-build-docs}"
+docs_enabled = "${APP_OPENAPI_DOCS:-false}"
 
 [database]
 url = "${APP_DB_URL:-}"

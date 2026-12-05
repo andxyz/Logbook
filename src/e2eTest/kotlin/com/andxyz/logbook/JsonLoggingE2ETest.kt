@@ -62,9 +62,9 @@ class JsonLoggingE2ETest {
     val app = AppProcess.start(environment, postgres, vault, redis)
     app.use {
       it.awaitHealthy()
-      assertEquals(200, it.get("/openapi"))
+      assertEquals(501, it.get("/v1/providers"))
       assertEquals(404, it.get("/api/missing"))
-      it.awaitOutput("GET /openapi 200", "GET /api/missing 404")
+      it.awaitOutput("GET /v1/providers 501", "GET /api/missing 404")
     }
     val stdout = app.stdout
 
@@ -94,11 +94,12 @@ class JsonLoggingE2ETest {
       assertEquals("logbook", event.string("service.name"))
     }
 
-    val access = events.firstOrNull { it.string("message") == "GET /openapi 200" } ?: fail("no access log for GET /openapi\n$stdout")
+    val access =
+      events.firstOrNull { it.string("message") == "GET /v1/providers 501" } ?: fail("no access log for GET /v1/providers\n$stdout")
     val status = access["http.response.status_code"] as? JsonPrimitive
     assertTrue(status != null && !status.isString, "status code should be numeric in $access")
     assertEquals("GET", access.string("http.request.method"))
-    assertEquals("/openapi", access.string("url.path"))
+    assertEquals("/v1/providers", access.string("url.path"))
     assertTrue(access.string("requestId")?.isNotBlank() == true, "missing requestId in $access")
 
     val notFound =
@@ -125,7 +126,7 @@ class JsonLoggingE2ETest {
     val app = AppProcess.start("test", postgres, vault, redis)
     app.use {
       it.awaitHealthy()
-      assertEquals(200, it.get("/openapi"))
+      assertEquals(501, it.get("/v1/providers"))
     }
     val events = parseEvents(app.stdout.replace(ANSI, ""))
     val loaded =

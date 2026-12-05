@@ -61,7 +61,7 @@ data class HttpServerSettings(val port: Int, val watchPaths: List<String>) {
   }
 }
 
-data class OpenApiSettings(val outputDir: String)
+data class OpenApiSettings(val outputDir: String, val docsEnabled: Boolean)
 
 data class DatabaseSettings(val url: String, val maxPoolSize: Int) {
   init {
