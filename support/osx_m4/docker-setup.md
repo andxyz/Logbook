@@ -111,16 +111,17 @@ The `app` service in `compose.yaml` builds the `Dockerfile` with buildx:
 - **Builder and bake:** Compose builds through the selected buildx builder (`multi`) via bake. `COMPOSE_BAKE=true` in `docker.fish` forces this on older compose versions.
 
 ```sh
-docker compose up -d                               # postgres, redis, vault only
-docker compose --profile app up -d --build         # + the app at http://localhost:8080
-docker compose --profile app build                 # build both platforms into the local image store
+mise run app_services_only                         # postgres, redis, vault only (`docker compose up -d`)
+mise run app_stack                                 # + the app at http://localhost:8080 (`docker compose --profile app up -d --build`)
+mise run app_image_build                           # build both platforms into the local image store (`docker compose --profile app build`)
+mise run app_stop                                  # stop local app and backing services (`docker compose --profile app down`)
 docker buildx bake -f compose.yaml app --print     # inspect the generated bake definition
 docker image inspect logbook:dev --format '{{json .Manifests}}'   # (or `docker buildx imagetools`) check platforms
 ```
 
 ## 5. Testcontainers
 
-`./gradlew test` runs Postgres through Testcontainers. With Colima, Testcontainers needs two settings:
+`mise run test_unit` (`./gradlew test`) runs Postgres through Testcontainers as the `test` environment. With Colima, Testcontainers needs two settings:
 
 - **Docker socket on the host:** Testcontainers doesn't read Docker contexts, so `~/.testcontainers.properties` sets
   `docker.host=unix://$HOME/.colima/default/docker.sock`. Every JVM picks this up, including IntelliJ.
@@ -131,7 +132,7 @@ docker image inspect logbook:dev --format '{{json .Manifests}}'   # (or `docker 
 
 ## 6. Why not mise for this?
 
-`mise.toml` already pins java and maven for the project. mise doesn't handle the Docker CLI plugins or Colima well, so the project tools stay in mise and the container tooling lives in the Brewfile.
+`mise.toml` pins project tools and wraps day-to-day workflows under functional underscore prefixes (`app_`, `docs_`, `test_`) where the prefix answers **"What am I trying to do?"** (e.g., `app_services_only`, `app_stack`, `test_unit`), rather than tool names like `docker_`. One-time host setup stays in the Brewfile because mise doesn't handle the Docker CLI plugins or Colima well.
 
 ## Troubleshooting
 
