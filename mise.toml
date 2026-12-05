@@ -46,6 +46,10 @@ description = "Boot the fat jar once per environment (dev, test, staging, prod) 
 env = { APP_KTOR_ENV = "" }
 run = "./gradlew e2eTest --rerun --console=auto"
 
+[tasks.openapi-lint]
+description = "Lint the OpenAPI spec with Redocly CLI (rules in redocly.yaml)"
+run = "npx --yes @redocly/cli@2.87.0 lint"
+
 [tasks.catchall_test_no_skips]
 description = "Fail if the last test or e2eTest run skipped a test, for example a Testcontainers test when Docker was not reachable"
 run = """
@@ -79,6 +83,7 @@ exit 1
 description = "Run every check in order and stop at the first failure: lint, compile, tests, e2e for each environment, skipped tests, image build, image smoke test"
 run = [
   { task = "lint_only" },
+  { task = "openapi-lint" },
   { task = "catchall_compile" },
   { task = "test --rerun" },
   { task = "e2e-all" },

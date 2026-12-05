@@ -29,7 +29,8 @@ mise run db-docs                        # build-docs/erd/README.md: tables, colu
 ./gradlew buildFatJar --console=auto    # build/libs/logbook-all.jar
 ```
 
-- Swagger UI: `http://localhost:8080/swagger`, spec at `/openapi`
+- Swagger UI: `http://localhost:8080/swagger`, spec at `/openapi`. Both are on only in dev (`APP_OPENAPI_DOCS`)
+- `mise run openapi-lint` checks `src/main/resources/openapi/documentation.yaml` with Redocly CLI
 - Config: `src/main/resources/application.toml`, with per-environment overrides in `application-{dev,test,staging,prod}.toml`
 
 ## 3. Local develop mise setup

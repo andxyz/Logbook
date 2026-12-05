@@ -1,0 +1,1583 @@
+openapi: 3.0.3
+info:
+  title: Logbook API
+  version: 0.1.0
+  description: |
+    The Logbook API. A user keeps logbooks for things they maintain, such as a car or a house. Each logbook holds
+    txs: maintenance records that carry money.
+
+    Every operation under `/v1` is a stub for now and returns 501 `not_implemented`.
+
+    ## Compatibility
+
+    These are not breaking changes, and a client must ignore what it does not know:
+
+    - a new field in a response
+    - a new value of `provided_by`, a new error `code`, a new trait key
+    - a new optional field or query parameter in a request
+
+    ## Requests
+
+    - A request body must be `application/json` and at most 64 KB.
+    - A request with a field that the API does not know is rejected with `field_unknown`.
+    - A timestamp in a request must have an offset (`Z` or `-05:00`). A timestamp in a response is always UTC.
+
+    ## Retries
+
+    - Retry on a network error, a 409 `idempotency_key_in_use`, a 429, a 500, a 502, a 503 and a 504. Send the same
+      `Idempotency-Key` and the same body.
+    - Do not retry anything else.
+    - Wait 500 ms, then 1 s, 2 s and 4 s, each as a random time between 0 and that value. Stop after 4 retries.
+    - When the response has `Retry-After`, wait at least that long.
+servers:
+  - url: https://api.logbook.com
+    description: Production
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: Health
+    description: Liveness check for load balancers.
+  - name: Auth
+    description: Browser redirects that sign a user in and out.
+  - name: Me
+    description: The signed-in user.
+  - name: Logbooks
+    description: One logbook per maintained thing, for example a Toyota Sienna.
+  - name: Txs
+    description: Maintenance records that carry money.
+  - name: Providers
+    description: The businesses that write txs, and the traits a tx can hold.
+security:
+  - cookieAuth: []
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [Health]
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: The app is up.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /v1/auth/google/start:
+    get:
+      operationId: startGoogleLogin
+      tags: [Auth]
+      summary: Start a Google login
+      description: Sends the browser to Google. This is a browser redirect, not a JSON call.
+      security: []
+      parameters:
+        - name: return_to
+          in: query
+          description: The front-end path to open after the login.
+          schema:
+            type: string
+            maxLength: 201
+            pattern: '^/(?!/)[A-Za-z0-9/_-]{0,200}$'
+            example: /andy
+      responses:
+        '302':
+          description: Redirect to Google.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/auth/google/callback:
+    get:
+      operationId: finishGoogleLogin
+      tags: [Auth]
+      summary: Finish a Google login
+      description: |
+        Google sends the browser here. The server finds or creates the user, sets the session cookie and sends the
+        browser to the front-end.
+      security: []
+      parameters:
+        - name: code
+          in: query
+          description: The login code from Google.
+          schema:
+            type: string
+            maxLength: 2048
+        - name: state
+          in: query
+          description: The value that the start step sent to Google.
+          schema:
+            type: string
+            maxLength: 512
+      responses:
+        '302':
+          description: Redirect to the front-end. A failed login redirects with a fixed error code.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [Auth]
+      summary: End the session
+      responses:
+        '204':
+          description: The session has ended and the cookie is cleared.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/me:
+    get:
+      operationId: getMe
+      tags: [Me]
+      summary: Read the signed-in user
+      responses:
+        '200':
+          description: The signed-in user.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    patch:
+      operationId: updateMe
+      tags: [Me]
+      summary: Set the slug or the default logbook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeUpdate'
+      responses:
+        '200':
+          description: The user after the change.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    delete:
+      operationId: deleteMe
+      tags: [Me]
+      summary: Delete the account
+      description: |
+        Deletes the account, its logbooks and its txs. The audit events of the account stay. The request needs a
+        login that is at most 10 minutes old.
+      responses:
+        '204':
+          description: The account is deleted and the cookie is cleared.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/logbooks:
+    get:
+      operationId: listLogbooks
+      tags: [Logbooks]
+      summary: List the user's logbooks
+      description: Newest first.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/StartingAfter'
+        - $ref: '#/components/parameters/EndingBefore'
+      responses:
+        '200':
+          description: One page of logbooks.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogbookList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    post:
+      operationId: createLogbook
+      tags: [Logbooks]
+      summary: Create a logbook
+      description: The first logbook of a user becomes the default.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyOptional'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogbookCreate'
+      responses:
+        '201':
+          description: The new logbook.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Idempotent-Replayed:
+              $ref: '#/components/headers/IdempotentReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Logbook'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/IdempotencyKeyReused'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/logbooks/{logbook_id}:
+    parameters:
+      - $ref: '#/components/parameters/LogbookId'
+    get:
+      operationId: getLogbook
+      tags: [Logbooks]
+      summary: Read one logbook
+      responses:
+        '200':
+          description: The logbook.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Logbook'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    patch:
+      operationId: updateLogbook
+      tags: [Logbooks]
+      summary: Rename a logbook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogbookUpdate'
+      responses:
+        '200':
+          description: The logbook after the change.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Logbook'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    delete:
+      operationId: deleteLogbook
+      tags: [Logbooks]
+      summary: Delete a logbook and its txs
+      description: A second delete returns 404.
+      responses:
+        '200':
+          description: The logbook is deleted.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedLogbook'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/logbooks/{logbook_id}/txs:
+    parameters:
+      - $ref: '#/components/parameters/LogbookId'
+    get:
+      operationId: listLogbookTxs
+      tags: [Txs]
+      summary: List the txs of a logbook
+      description: Newest `occurred_at` first. A soft-deleted tx is not in the list.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/StartingAfter'
+        - $ref: '#/components/parameters/EndingBefore'
+        - $ref: '#/components/parameters/ExternalIdFilter'
+      responses:
+        '200':
+          description: One page of txs.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    post:
+      operationId: createTx
+      tags: [Txs]
+      summary: Create a tx
+      description: |
+        Needs an `Idempotency-Key`. A retry with the same key and the same body returns the stored response and
+        creates no second tx.
+
+        A normal session gets these defaults: `entry_type` is `spend`, `currency` is `CAD`, `occurred_at` is now.
+        A kiosk session gets no defaults. It must send `entry_type`, `currency`, `occurred_at` and `external_id`.
+
+        The session sets `provided_by`. The request body cannot.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TxCreate'
+            examples:
+              smallest:
+                summary: The smallest request from a normal session
+                value:
+                  amount: '89.99'
+              kiosk:
+                summary: A full request from a kiosk
+                value:
+                  entry_type: spend
+                  amount: '89.99'
+                  currency: CAD
+                  occurred_at: '2026-12-01T15:30:00-05:00'
+                  external_id: ML-44812
+                  title: Oil change
+                  body: Synthetic oil. Rear wiper blade is worn.
+                  traits:
+                    oil_change:
+                      spec: 0W-20
+                      filter_replaced: true
+                    engine_air_filter: {}
+                    odometer:
+                      km: 85000
+                  meta:
+                    bay: 3
+                    technician: T-118
+      responses:
+        '201':
+          description: The new tx, or the stored response of an earlier request with the same key.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Idempotent-Replayed:
+              $ref: '#/components/headers/IdempotentReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tx'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
+        '415':
+          $ref: '#/components/responses/MediaTypeUnsupported'
+        '422':
+          $ref: '#/components/responses/IdempotencyKeyReused'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /v1/txs/{tx_id}:
+    parameters:
+      - $ref: '#/components/parameters/TxId'
+    get:
+      operationId: getTx
+      tags: [Txs]
+      summary: Read one tx
+      description: The current version of the tx. A soft-deleted tx returns 404.
+      responses:
+        '200':
+          description: The tx.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tx'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    patch:
+      operationId: updateTx
+      tags: [Txs]
+      summary: Edit a tx
+      description: |
+        The edit does not overwrite. The tx keeps its ID, the earlier version is kept, and `version` goes up by 1.
+        The new version always has `provided_by: manual`.
+
+        - A field that is not sent stays as it is.
+        - `title` or `body` set to `null` is cleared.
+        - A key inside `traits` replaces that whole trait. A key set to `null` removes that trait.
+        - `meta` replaces the whole object.
+        - An edit that changes nothing makes no new version.
+
+        Only a normal session of the owner can edit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TxUpdate'
+      responses:
+        '200':
+          description: The tx after the edit.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tx'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    delete:
+      operationId: deleteTx
+      tags: [Txs]
+      summary: Soft-delete a tx
+      description: |
+        The tx leaves every list and returns 404 from then on. Its `external_id` stays reserved. A second delete
+        returns 404. Only a normal session of the owner can delete.
+      responses:
+        '200':
+          description: The tx is deleted.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedTx'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/txs/{tx_id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/TxId'
+    get:
+      operationId: listTxVersions
+      tags: [Txs]
+      summary: List the earlier versions of a tx
+      description: Newest first. The current version is not in this list.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The earlier versions.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxVersionList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/providers:
+    get:
+      operationId: listProviders
+      tags: [Providers]
+      summary: List the providers
+      description: Each provider has the trait keys that it may write.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/StartingAfter'
+        - $ref: '#/components/parameters/EndingBefore'
+      responses:
+        '200':
+          description: One page of providers.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/traits:
+    get:
+      operationId: listTraits
+      tags: [Providers]
+      summary: List the traits
+      description: Each trait has a key and the schema of its data.
+      responses:
+        '200':
+          description: Every trait.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraitList'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: __Host-LOGBOOK_SESSION
+      description: The session cookie that a login sets.
+  parameters:
+    LogbookId:
+      name: logbook_id
+      in: path
+      required: true
+      description: The ID of a logbook.
+      schema:
+        $ref: '#/components/schemas/LogbookId'
+    TxId:
+      name: tx_id
+      in: path
+      required: true
+      description: The ID of a tx.
+      schema:
+        $ref: '#/components/schemas/TxId'
+    Limit:
+      name: limit
+      in: query
+      description: The largest number of items in the page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    StartingAfter:
+      name: starting_after
+      in: query
+      description: The ID of the last item of the page before. The response is the next page. Do not send it with `ending_before`.
+      schema:
+        type: string
+        maxLength: 64
+    EndingBefore:
+      name: ending_before
+      in: query
+      description: The ID of the first item of the page after. The response is the previous page. Do not send it with `starting_after`.
+      schema:
+        type: string
+        maxLength: 64
+    ExternalIdFilter:
+      name: external_id
+      in: query
+      description: Only the txs with this `external_id`.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+    IdempotencyKeyRequired:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: A value that the client makes once per create, for example a UUID. Printable ASCII. Keys are kept for 24 hours.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+        example: 0b8c6c55-5d0e-4c4e-9a1f-2f5b0d3c7e11
+    IdempotencyKeyOptional:
+      name: Idempotency-Key
+      in: header
+      description: A value that the client makes once per create, for example a UUID. Printable ASCII. Keys are kept for 24 hours.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+        example: 0b8c6c55-5d0e-4c4e-9a1f-2f5b0d3c7e11
+  headers:
+    XRequestId:
+      description: The ID of this request. It is the `request_id` of an error body.
+      schema:
+        type: string
+        maxLength: 64
+    RetryAfter:
+      description: The number of seconds to wait before a retry.
+      schema:
+        type: integer
+        minimum: 0
+    IdempotentReplayed:
+      description: Present and `true` when the response is the stored response of an earlier request with the same key.
+      schema:
+        type: boolean
+    Location:
+      description: The address that the browser goes to next.
+      schema:
+        type: string
+        format: uri
+        maxLength: 2048
+  responses:
+    BadRequest:
+      description: |
+        The request is wrong. Codes: `body_invalid`, `validation_failed`, `id_invalid`, `idempotency_key_required`,
+        `idempotency_key_invalid`. A `validation_failed` body lists every bad field in `errors`.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://api.logbook.com/problems/validation_failed
+            title: The request has invalid fields
+            status: 400
+            detail: 2 fields are invalid
+            code: validation_failed
+            request_id: 0d4f6c1e-7a52-4c1b-9d3e-2b8a5f0c9e11
+            errors:
+              - code: amount_too_precise
+                detail: amount has more than 4 decimals
+                pointer: '#/amount'
+              - code: trait_not_allowed
+                detail: mr_lube may not write tire_purchase
+                pointer: '#/traits/tire_purchase'
+    Unauthenticated:
+      description: No session, or the session has ended. Code `unauthenticated`.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: |
+        The session may not do this. Codes: `session_scope` for a kiosk session, `origin_not_allowed` for a write
+        from another origin, `reauthentication_required` for an account delete without a recent login.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: No such resource for this user. Code `not_found`. A resource of another user also returns this.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: |
+        Codes: `slug_taken`, `tx_already_exists` and `idempotency_key_in_use`. A `tx_already_exists` body has
+        `existing_tx`. An `idempotency_key_in_use` response has `Retry-After`.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://api.logbook.com/problems/tx_already_exists
+            title: A tx with that external_id exists
+            status: 409
+            code: tx_already_exists
+            request_id: 0d4f6c1e-7a52-4c1b-9d3e-2b8a5f0c9e11
+            existing_tx: tx_7Q2M9X4K1B8ZP
+    BodyTooLarge:
+      description: The body is over 64 KB. Code `body_too_large`.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    MediaTypeUnsupported:
+      description: The body is not `application/json`. Code `media_type_unsupported`.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    IdempotencyKeyReused:
+      description: The `Idempotency-Key` was used before with a different body. Code `idempotency_key_reused`.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    RateLimited:
+      description: Too many requests. Code `rate_limited`.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotImplemented:
+      description: The operation is a stub for now. Code `not_implemented`.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://api.logbook.com/problems/not_implemented
+            title: The operation is not implemented yet
+            status: 501
+            code: not_implemented
+            request_id: 0d4f6c1e-7a52-4c1b-9d3e-2b8a5f0c9e11
+    Unavailable:
+      description: The server cannot answer now. Code `unavailable`. Retry later.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          maxLength: 16
+          example: UP
+    UserId:
+      type: string
+      description: An opaque ID. Send it back exactly as the API sent it.
+      maxLength: 64
+      pattern: '^usr_[0-9A-Z]+$'
+      example: usr_5T2H8K0QW3N7C
+    LogbookId:
+      type: string
+      description: An opaque ID. Send it back exactly as the API sent it.
+      maxLength: 64
+      pattern: '^lb_[0-9A-Z]+$'
+      example: lb_3ZK8M1QW7T4HC
+    TxId:
+      type: string
+      description: An opaque ID. Send it back exactly as the API sent it.
+      maxLength: 64
+      pattern: '^tx_[0-9A-Z]+$'
+      example: tx_7Q2M9X4K1B8ZP
+    ProviderId:
+      type: string
+      description: An opaque ID. Send it back exactly as the API sent it.
+      maxLength: 64
+      pattern: '^prv_[0-9A-Z]+$'
+      example: prv_1B6D4R9XK2M0A
+    Slug:
+      type: string
+      description: The account name in front-end URLs, for example `app.logbook.com/andy`.
+      minLength: 3
+      maxLength: 30
+      pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+      example: andy
+    ProviderKey:
+      type: string
+      description: |
+        The `key` of the provider that wrote the record. `manual` is a record that the user wrote. Known values:
+        `manual`, `toyota_dealership`, `mr_lube`. More values appear when a business registers.
+      maxLength: 64
+      example: mr_lube
+    EntryType:
+      type: string
+      description: '`spend` is money paid out. `fund` is money received, for example a refund.'
+      enum: [spend, fund]
+    Amount:
+      type: string
+      description: A decimal string, never a JSON number. Not negative, and at most 4 decimals.
+      maxLength: 32
+      example: '89.99'
+    Currency:
+      type: string
+      description: An ISO 4217 code in capital letters.
+      minLength: 3
+      maxLength: 3
+      pattern: '^[A-Z]{3}$'
+      example: CAD
+    Meta:
+      type: object
+      description: |
+        Any JSON object that the caller wants to keep with the tx, at most 4,096 bytes as JSON. The API stores it
+        and returns it unchanged. The API never reads it.
+      additionalProperties: true
+      example:
+        bay: 3
+        technician: T-118
+    User:
+      type: object
+      required: [id, object, public_url_slug, slug_chosen_at, email, display_name, default_logbook, created_at, updated_at]
+      properties:
+        id:
+          $ref: '#/components/schemas/UserId'
+        object:
+          type: string
+          enum: [user]
+        public_url_slug:
+          $ref: '#/components/schemas/Slug'
+        slug_chosen_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: '`null` until the user picks a slug. Until then the slug is a random default.'
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          example: sam@example.com
+        display_name:
+          type: string
+          maxLength: 200
+          example: Sam
+        default_logbook:
+          type: string
+          nullable: true
+          maxLength: 64
+          description: The ID of the user's default logbook, or `null`.
+          example: lb_3ZK8M1QW7T4HC
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    MeUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        public_url_slug:
+          $ref: '#/components/schemas/Slug'
+        default_logbook:
+          type: string
+          nullable: true
+          maxLength: 64
+          description: The ID of one of the user's own logbooks, or `null` for no default.
+          example: lb_3ZK8M1QW7T4HC
+    Logbook:
+      type: object
+      required: [id, object, name, is_default, created_at, updated_at]
+      properties:
+        id:
+          $ref: '#/components/schemas/LogbookId'
+        object:
+          type: string
+          enum: [logbook]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Toyota Sienna
+        is_default:
+          type: boolean
+          description: Read-only here. `PATCH /v1/me` changes the default.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    LogbookCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Toyota Sienna
+    LogbookUpdate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Toyota Sienna
+    LogbookList:
+      type: object
+      required: [object, data, has_more]
+      properties:
+        object:
+          type: string
+          enum: [list]
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Logbook'
+        has_more:
+          type: boolean
+    DeletedLogbook:
+      type: object
+      required: [id, object, deleted]
+      properties:
+        id:
+          $ref: '#/components/schemas/LogbookId'
+        object:
+          type: string
+          enum: [logbook]
+        deleted:
+          type: boolean
+          enum: [true]
+    Tx:
+      type: object
+      required:
+        - id
+        - object
+        - logbook
+        - provided_by
+        - original_provided_by
+        - version
+        - entry_type
+        - amount
+        - currency
+        - occurred_at
+        - external_id
+        - title
+        - body
+        - traits
+        - meta
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: '#/components/schemas/TxId'
+        object:
+          type: string
+          enum: [tx]
+        logbook:
+          $ref: '#/components/schemas/LogbookId'
+        provided_by:
+          $ref: '#/components/schemas/ProviderKey'
+        original_provided_by:
+          $ref: '#/components/schemas/ProviderKey'
+        version:
+          type: integer
+          minimum: 1
+          description: 1 for a new tx. Each edit adds 1.
+          example: 1
+        entry_type:
+          $ref: '#/components/schemas/EntryType'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        occurred_at:
+          type: string
+          format: date-time
+          description: When the work was done.
+          example: '2026-12-01T20:30:00Z'
+        external_id:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 255
+          description: The provider's own number for the record. It is the duplicate check.
+          example: ML-44812
+        title:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 200
+          example: Oil change
+        body:
+          type: string
+          nullable: true
+          maxLength: 5000
+          example: Synthetic oil. Rear wiper blade is worn.
+        traits:
+          $ref: '#/components/schemas/Traits'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TxCreate:
+      type: object
+      additionalProperties: false
+      required: [amount]
+      properties:
+        entry_type:
+          $ref: '#/components/schemas/EntryType'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        occurred_at:
+          type: string
+          format: date-time
+          description: When the work was done. It must have an offset.
+          example: '2026-12-01T15:30:00-05:00'
+        external_id:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: The provider's own number for the record. A second tx with the same value is rejected.
+          example: ML-44812
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Oil change
+        body:
+          type: string
+          maxLength: 5000
+          example: Synthetic oil. Rear wiper blade is worn.
+        traits:
+          $ref: '#/components/schemas/Traits'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    TxUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        entry_type:
+          $ref: '#/components/schemas/EntryType'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        occurred_at:
+          type: string
+          format: date-time
+          description: When the work was done. It must have an offset.
+        title:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          nullable: true
+          maxLength: 5000
+        traits:
+          type: object
+          description: Each key is a trait key. Its value is the new data of that trait, or `null` to remove the trait.
+          additionalProperties: true
+        meta:
+          $ref: '#/components/schemas/Meta'
+    TxList:
+      type: object
+      required: [object, data, has_more]
+      properties:
+        object:
+          type: string
+          enum: [list]
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Tx'
+        has_more:
+          type: boolean
+    DeletedTx:
+      type: object
+      required: [id, object, deleted]
+      properties:
+        id:
+          $ref: '#/components/schemas/TxId'
+        object:
+          type: string
+          enum: [tx]
+        deleted:
+          type: boolean
+          enum: [true]
+    TxVersion:
+      type: object
+      description: One earlier version of a tx.
+      required: [object, version, provided_by, entry_type, amount, currency, occurred_at, title, body, traits, meta, created_at]
+      properties:
+        object:
+          type: string
+          enum: [tx_version]
+        version:
+          type: integer
+          minimum: 1
+        provided_by:
+          $ref: '#/components/schemas/ProviderKey'
+        entry_type:
+          $ref: '#/components/schemas/EntryType'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        occurred_at:
+          type: string
+          format: date-time
+        title:
+          type: string
+          nullable: true
+          maxLength: 200
+        body:
+          type: string
+          nullable: true
+          maxLength: 5000
+        traits:
+          $ref: '#/components/schemas/Traits'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        created_at:
+          type: string
+          format: date-time
+          description: When this version was written.
+    TxVersionList:
+      type: object
+      required: [object, data, has_more]
+      properties:
+        object:
+          type: string
+          enum: [list]
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/TxVersion'
+        has_more:
+          type: boolean
+    Provider:
+      type: object
+      required: [id, object, key, name, trait_keys]
+      properties:
+        id:
+          $ref: '#/components/schemas/ProviderId'
+        object:
+          type: string
+          enum: [provider]
+        key:
+          $ref: '#/components/schemas/ProviderKey'
+        name:
+          type: string
+          maxLength: 200
+          example: Mr. Lube
+        trait_keys:
+          type: array
+          description: The trait keys that this provider may write.
+          maxItems: 200
+          items:
+            type: string
+            maxLength: 64
+          example: [oil_change, engine_air_filter, cabin_air_filter, odometer, receipt, next_service]
+    ProviderList:
+      type: object
+      required: [object, data, has_more]
+      properties:
+        object:
+          type: string
+          enum: [list]
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Provider'
+        has_more:
+          type: boolean
+    Trait:
+      type: object
+      required: [object, key, schema]
+      properties:
+        object:
+          type: string
+          enum: [trait]
+        key:
+          type: string
+          maxLength: 64
+          example: odometer
+        schema:
+          type: object
+          description: The schema of the trait's data, as an OpenAPI 3.0 schema object.
+          additionalProperties: true
+    TraitList:
+      type: object
+      required: [object, data, has_more]
+      properties:
+        object:
+          type: string
+          enum: [list]
+        data:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/Trait'
+        has_more:
+          type: boolean
+    Traits:
+      type: object
+      description: |
+        The structured data of a tx. Each key is a trait key. A tx holds only the traits that apply to it, and the
+        provider's trait set limits the keys. A response can have a trait key that this list does not know yet.
+      properties:
+        odometer:
+          $ref: '#/components/schemas/OdometerTrait'
+        receipt:
+          $ref: '#/components/schemas/ReceiptTrait'
+        warranty:
+          $ref: '#/components/schemas/WarrantyTrait'
+        next_service:
+          $ref: '#/components/schemas/NextServiceTrait'
+        oil_change:
+          $ref: '#/components/schemas/OilChangeTrait'
+        engine_air_filter:
+          $ref: '#/components/schemas/EmptyTrait'
+        cabin_air_filter:
+          $ref: '#/components/schemas/EmptyTrait'
+        tire_purchase:
+          $ref: '#/components/schemas/TirePurchaseTrait'
+        tire_change:
+          $ref: '#/components/schemas/TireChangeTrait'
+        transmission_fluid_change:
+          $ref: '#/components/schemas/TransmissionFluidChangeTrait'
+        tire_pressure:
+          $ref: '#/components/schemas/TirePressureTrait'
+    EmptyTrait:
+      type: object
+      description: A trait with no data. The key alone says that the work was done.
+    OdometerTrait:
+      type: object
+      required: [km]
+      properties:
+        km:
+          type: integer
+          minimum: 0
+          example: 85000
+    ReceiptTrait:
+      type: object
+      required: [invoice_no]
+      properties:
+        invoice_no:
+          type: string
+          maxLength: 100
+          example: ML-44812
+    WarrantyTrait:
+      type: object
+      required: [months]
+      properties:
+        months:
+          type: integer
+          minimum: 0
+          example: 24
+    NextServiceTrait:
+      type: object
+      properties:
+        km:
+          type: integer
+          minimum: 0
+          example: 93000
+        date:
+          type: string
+          maxLength: 100
+          example: '2027-06-01'
+    OilChangeTrait:
+      type: object
+      required: [spec, filter_replaced]
+      properties:
+        spec:
+          type: string
+          maxLength: 100
+          example: 0W-20
+        filter_replaced:
+          type: boolean
+    TirePurchaseTrait:
+      type: object
+      required: [size, quantity]
+      properties:
+        size:
+          type: string
+          maxLength: 100
+          example: 235/60R17
+        quantity:
+          type: integer
+          minimum: 1
+          example: 4
+    TireChangeTrait:
+      type: object
+      required: [season]
+      properties:
+        season:
+          type: string
+          maxLength: 100
+          example: winter
+    TransmissionFluidChangeTrait:
+      type: object
+      required: [spec]
+      properties:
+        spec:
+          type: string
+          maxLength: 100
+          example: WS
+    TirePressureTrait:
+      type: object
+      required: [fl, fr, rl, rr]
+      properties:
+        fl:
+          type: integer
+          minimum: 0
+          example: 35
+        fr:
+          type: integer
+          minimum: 0
+          example: 35
+        rl:
+          type: integer
+          minimum: 0
+          example: 35
+        rr:
+          type: integer
+          minimum: 0
+          example: 35
+    Problem:
+      type: object
+      description: An RFC 9457 problem. `code` is the stable value to match in client code.
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri
+          maxLength: 200
+          description: '`https://api.logbook.com/problems/<code>`. It never changes for a code.'
+        title:
+          type: string
+          maxLength: 200
+          description: The same text for every problem of one type.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+          maxLength: 1000
+          description: Text about this one request.
+        code:
+          type: string
+          maxLength: 64
+          description: |
+            Known values: `body_invalid`, `validation_failed`, `id_invalid`, `idempotency_key_required`,
+            `idempotency_key_invalid`, `unauthenticated`, `session_scope`, `origin_not_allowed`,
+            `reauthentication_required`, `not_found`, `method_not_allowed`, `slug_taken`, `tx_already_exists`,
+            `idempotency_key_in_use`, `body_too_large`, `media_type_unsupported`, `idempotency_key_reused`,
+            `rate_limited`, `internal_error`, `not_implemented`, `unavailable`.
+          example: validation_failed
+        request_id:
+          type: string
+          maxLength: 64
+          description: The ID of the request. It is also the `X-Request-Id` response header.
+        errors:
+          type: array
+          description: Every bad field. Present on `validation_failed`.
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ProblemFieldError'
+        existing_tx:
+          type: string
+          maxLength: 64
+          description: The ID of the tx that already has the `external_id`. Present on `tx_already_exists`.
+        deleted:
+          type: boolean
+          description: '`true` on `tx_already_exists` when the owner deleted that tx. A read of its ID returns 404.'
+    ProblemFieldError:
+      type: object
+      required: [code, detail, pointer]
+      properties:
+        code:
+          type: string
+          maxLength: 64
+          description: |
+            Known values: `field_required`, `field_unknown`, `field_read_only`, `too_long`, `amount_invalid`,
+            `amount_too_precise`, `currency_invalid`, `entry_type_invalid`, `occurred_at_invalid`, `trait_unknown`,
+            `trait_not_allowed`, `trait_invalid`, `meta_too_large`, `name_invalid`, `slug_invalid`, `slug_reserved`,
+            `limit_invalid`, `cursor_invalid`.
+          example: amount_too_precise
+        detail:
+          type: string
+          maxLength: 1000
+        pointer:
+          type: string
+          maxLength: 500
+          description: A JSON Pointer to the field in the request body.
+          example: '#/amount'

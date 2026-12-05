@@ -3,6 +3,9 @@ ktor_env = "dev"
 [http_server]
 watch_paths = [ "classes" ]
 
+[openapi]
+docs_enabled = "${APP_OPENAPI_DOCS:-true}"
+
 [database]
 url = "${APP_DB_URL:-jdbc:postgresql://localhost:5432/logbook}"
 

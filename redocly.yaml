@@ -1,0 +1,10 @@
+apis:
+  logbook:
+    root: src/main/resources/openapi/documentation.yaml
+
+extends:
+  - recommended
+
+rules:
+  info-license: "off"  # a private API with no public license
+  no-server-example.com: "off"  # the localhost server is for local development
