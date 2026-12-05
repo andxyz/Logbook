@@ -24,24 +24,70 @@ uv = "0.13.12"
 [tool_alias]
 uv = "github:astral-sh/uv"
 
-[tasks.dev]
+[tasks.app_build]
+description = "Build the runnable fat jar (build/libs/logbook-all.jar)"
+run = "./gradlew buildFatJar --console=auto"
+
+[tasks.app_clean]
+description = "Remove build and generated OpenAPI doc outputs"
+run = "./gradlew clean --console=auto"
+
+[tasks.app_db_migrate]
+description = "Migrate the Compose Postgres database with Flyway"
+env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration" }
+run = """
+set -e
+docker compose up -d --wait postgres
+flyway migrate
+"""
+
+[tasks.app_db_shell]
+description = "Open a pgcli shell on the local Compose Postgres database"
+env = { PGPASSWORD = "logbook" }
+run = "pgcli -h 127.0.0.1 -p 5432 -U logbook -d logbook"
+
+[tasks.app_dev]
 description = "Run the app in dev mode with auto-reload (Gradle console auto-detects color)"
 run = "./gradlew run --console=auto"
+
+[tasks.app_health]
+description = "Check the local app /health endpoint"
+run = "curl -fsS http://127.0.0.1:8080/health"
+
+[tasks.app_image_build]
+description = "Build the multi-platform container image without starting services"
+run = "docker compose --profile app build"
+
+[tasks.app_logs]
+description = "Follow logs from the local Compose stack"
+run = "docker compose --profile app logs -f"
+
+[tasks.app_services_only]
+description = "Start local backing services only (postgres, redis, vault)"
+run = "docker compose up -d"
+
+[tasks.app_stack]
+description = "Build and start the full app stack (backing services + app container)"
+run = "docker compose --profile app up -d --build"
+
+[tasks.app_stop]
+description = "Stop the local Compose app and backing services"
+run = "docker compose --profile app down"
 
 [tasks.catchall_compile]
 description = "Compile every Kotlin source set (main, test, testFixtures, e2eTest) without running any tests"
 run = "./gradlew classes testClasses testFixturesClasses e2eTestClasses --console=auto"
 
-[tasks.test]
+[tasks.test_unit]
 description = "Run unit and integration tests as the test environment (Testcontainers tests skip without Docker)"
 run = "./gradlew test --console=auto"
 
-[tasks.e2e]
+[tasks.test_e2e]
 description = "Boot the fat jar as the test environment and assert every log line is JSON"
 env = { APP_KTOR_ENV = "test" }
 run = "./gradlew e2eTest --rerun --console=auto"
 
-[tasks.e2e-all]
+[tasks.test_e2e_all]
 description = "Boot the fat jar once per environment (dev, test, staging, prod) and assert every log line is JSON"
 env = { APP_KTOR_ENV = "" }
 run = "./gradlew e2eTest --rerun --console=auto"
@@ -55,7 +101,7 @@ description = "Fail if the last test or e2eTest run skipped a test, for example 
 run = """
 set -e
 results=$(ls build/test-results/test/*.xml build/test-results/e2eTest/*.xml 2>/dev/null || true)
-[ -n "$results" ] || { echo "No results in build/test-results. Run mise run test and mise run e2e-all first"; exit 1; }
+[ -n "$results" ] || { echo "No results in build/test-results. Run mise run test_unit and mise run test_e2e_all first"; exit 1; }
 skipped=$(grep -lE 'skipped="[1-9]' $results || true)
 [ -z "$skipped" ] || { echo "These test classes skipped tests. Check Docker, then try colima restart:"; echo "$skipped"; exit 1; }
 echo "No skipped tests"
@@ -85,8 +131,8 @@ run = [
   { task = "lint_only" },
   { task = "openapi-lint" },
   { task = "catchall_compile" },
-  { task = "test --rerun" },
-  { task = "e2e-all" },
+  { task = "test_unit --rerun" },
+  { task = "test_e2e_all" },
   { task = "catchall_test_no_skips" },
   { task = "catchall_docker_build" },
   { task = "catchall_docker_smoke" },

@@ -39,6 +39,8 @@ To work around these "code comments" rules, if the git commit does not merit thi
 - Do not run a one-off `./gradlew` command when a mise task does the same job
 - If no mise task fits, add one to `mise.toml` and then run it
 - Human developers use the same mise tasks as an entrypoint, so keep them working
+- Name tasks with underscore prefixes (`app_`, `docs_`, `test_`) where the prefix answers "What am I trying to do?" rather than naming the underlying tool
+- Any task involving tests must start with `test_` (except `catchall_` steps used only by `test_everything`)
 - `mise run test_everything` runs every check in order and stops at the first failure. When you add a new kind of check,
   such as a build, a test suite or a smoke test, add it to `test_everything` in the best place in the order
 - Prefix a new task with `catchall_` when only `test_everything` uses it. Human developers then know it is a one-off test step
