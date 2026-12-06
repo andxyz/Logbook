@@ -66,6 +66,9 @@ because prepare can read both formats. This applies to `txs.payload` trait forma
   migration that cannot get its lock fails fast and does not queue every query behind it.
 - Create indexes with `CREATE INDEX CONCURRENTLY`. It cannot run in a transaction, so put it in its own migration with
   `executeInTransaction=false` in a `.sql.conf` file next to it.
+- Flyway must run with `flyway.postgresql.transactional.lock=false`. Flyway holds its lock in a transaction, and
+  `CREATE INDEX CONCURRENTLY` waits for every open transaction to end. With the lock on, the migration never ends.
+  `migrate()` in `Migrations.kt` and the mise tasks that run `flyway` set it.
 - Add a foreign key or `CHECK` as `NOT VALID`, then `VALIDATE CONSTRAINT` in a later migration.
 - Add `NOT NULL` in steps: a `CHECK (col IS NOT NULL) NOT VALID`, then validate it, then `SET NOT NULL`.
 - Backfill large tables in batches from a job, not in one `UPDATE` inside a migration.

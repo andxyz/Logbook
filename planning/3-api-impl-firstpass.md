@@ -39,17 +39,17 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 
 ## Status
 
-| Step | Commit                                             | Hash |
-|------|----------------------------------------------------|------|
-| 0    | Add this plan                                      |      |
-| 1    | Flyway lock setting for index migrations           |      |
-| 2    | `logbooks.is_default` and the list index           |      |
-| 3    | Prefixed `lb_` IDs with a strict parse             |      |
-| 4    | Problem errors and strict request parsing          |      |
-| 5    | Dev login and the session auth check               |      |
-| 6    | `POST /v1/logbooks`                                |      |
-| 7    | `GET /v1/logbooks`                                 |      |
-| 8    | `PATCH /v1/logbooks/{logbook_id}`                  |      |
+| Step | Commit                                             | Hash      |
+|------|----------------------------------------------------|-----------|
+| 0    | Add this plan                                      | `80941a1` |
+| 1    | Flyway lock setting for index migrations           |           |
+| 2    | `logbooks.is_default` and the list index           |           |
+| 3    | Prefixed `lb_` IDs with a strict parse             |           |
+| 4    | Problem errors and strict request parsing          |           |
+| 5    | Dev login and the session auth check               |           |
+| 6    | `POST /v1/logbooks`                                |           |
+| 7    | `GET /v1/logbooks`                                 |           |
+| 8    | `PATCH /v1/logbooks/{logbook_id}`                  |           |
 
 ## The commits
 

@@ -19,8 +19,15 @@ val AppTables: List<Table> = listOf(Users, Logbooks, Txs, Tags, LogbooksTags)
 
 const val MIGRATIONS_DIR = "src/main/resources/db/migration"
 
+const val POSTGRES_TRANSACTIONAL_LOCK = "flyway.postgresql.transactional.lock"
+
 fun migrate(dataSource: DataSource) {
-  Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").load().migrate()
+  Flyway.configure()
+    .configuration(mapOf(POSTGRES_TRANSACTIONAL_LOCK to "false")) // else CREATE INDEX CONCURRENTLY waits for Flyway's lock
+    .dataSource(dataSource)
+    .locations("classpath:db/migration")
+    .load()
+    .migrate()
 }
 
 /** The `COMMENT ON COLUMN` statements that bring the database in line with the `.comment()` calls in the Exposed tables. */

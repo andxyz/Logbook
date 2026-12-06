@@ -36,7 +36,7 @@ run = "./gradlew clean --console=auto"
 
 [tasks.app_db_migrate]
 description = "Applies new Flyway migrations to the local Compose Postgres"
-env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration" }
+env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false" }
 run = """
 set -e
 docker compose up -d --wait postgres
@@ -156,7 +156,7 @@ run = "bin/selfheal_fix_serena.sh"
 [tasks.app_db_comments]
 description = "Migrates, then generates db comments from Exposed .comment() calls"
 # Writes the comments as the next Flyway migration, then applies it. SchemaTest fails after a .comment() change until it is committed
-env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", APP_DB_URL = "jdbc:postgresql://localhost:5432/logbook", APP_DB_USER = "logbook", APP_DB_PASSWORD = "logbook" }
+env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false", APP_DB_URL = "jdbc:postgresql://localhost:5432/logbook", APP_DB_USER = "logbook", APP_DB_PASSWORD = "logbook" }
 run = """
 set -e
 docker compose up -d --wait postgres
@@ -168,7 +168,7 @@ flyway migrate
 [tasks.docs_erd]
 description = "Generates ERD documentation in build-docs/erd"
 # Migrates the Compose Postgres with Flyway first. Then tbls writes Markdown docs with a Mermaid ERD
-env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration" }
+env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false" }
 run = """
 set -e
 docker compose up -d --wait postgres
