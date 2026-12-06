@@ -2,7 +2,7 @@
 
 ## The steps in short
 
-1. Write this plan down first, and tick off each step with its commit as it lands.
+1. Write this plan down first, and tick off each step as it lands.
 2. Make each commit one small, working change: code, tests, spec update and a clean `mise run lint_only`.
 3. Fix the migration tooling before adding any index, so new indexes follow the zero-downtime ADR.
 4. Add only the schema that these endpoints need: `logbooks.is_default` and the index for the logbook list.
@@ -39,17 +39,55 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 
 ## Status
 
-| Step | Commit                                             | Hash      |
-|------|----------------------------------------------------|-----------|
-| 0    | Add this plan                                      | `80941a1` |
-| 1    | Flyway lock setting for index migrations           | `7163169` |
-| 2    | `logbooks.is_default` and the list index           | `1006708` |
-| 3    | Prefixed `lb_` IDs with a strict parse             | `f3737ec` |
-| 4    | Problem errors and strict request parsing          | `9e77eca` |
-| 5    | Dev login and the session auth check               | `1995f43` |
-| 6    | `POST /v1/logbooks`                                | `49ec871` |
-| 7    | `GET /v1/logbooks`                                 | `ca5b5f9` |
-| 8    | `PATCH /v1/logbooks/{logbook_id}`                  |           |
+- [x] 0. Add this plan
+- [x] 1. Flyway lock setting for index migrations
+- [x] 2. `logbooks.is_default` and the list index
+- [x] 3. Prefixed `lb_` IDs with a strict parse
+- [x] 4. Problem errors and strict request parsing
+- [x] 5. Dev login and the session auth check
+- [x] 6. `POST /v1/logbooks`
+- [x] 7. `GET /v1/logbooks`
+- [x] 8. `PATCH /v1/logbooks/{logbook_id}`
+
+## Result
+
+The first pass is done. A signed-in user can create, list and rename logbooks. The commits are on the branch and are
+not pushed yet.
+
+### Changes from the first draft
+
+The step text below shows the final design. It changed from the first draft in four places:
+
+- Step 2: `V8` and `V9` each build one index, so a failed build cannot leave a migration half done.
+- Step 5: dev login takes the query parameter `?user=`, not a JSON body.
+- Step 7: an error in a query parameter has the `pointer` `?limit` or `?starting_after`. The spec text for `pointer`
+  says so.
+- Step 6: a name that is only spaces is `name_invalid`.
+
+### Checks that passed
+
+A developer ran `mise run app_services_only` and `mise run test_everything` in a terminal on 2026-12-06. Every step
+passed, including `catchall_image_smoke`. The test results show 56 unit tests and 8 e2e tests passed, and none were
+skipped.
+
+### Checks still to run
+
+- The manual curl check. Run `mise run app_dev`, then the curl commands in "Checks for each commit". The HTTP tests in
+  `LogbookApiTest` make the same calls, through the same plugins as `Application.module` but without Vault.
+- `intellij` `lint_files` did not run. `catchall_compile` and `ktfmt` did the same job.
+
+### Known problem: `go-vet` in a shell where Homebrew Go comes first
+
+`lint_only` runs `go vet` on `bin/osx-setup-docker.go`. In a shell where `/opt/homebrew/bin` comes before the mise
+Go in `PATH`, `go` is Homebrew's `go1.27.4`, but mise sets `GOROOT` to its own `go1.26.5`. `go vet` then fails with
+`compile: version "go1.26.5" does not match go tool version "go1.27.4"`. On 2026-12-06 this happened once, and later
+runs passed. The code is not at fault: `go vet` passes with the mise Go.
+
+### Next
+
+The rest of the logbook endpoints are `GET` and `DELETE` on one logbook. `planning/99-future-plans.md` puts the
+outbox table (item 7) and the Google login (items 8 to 12) before the logbook endpoints (item 14). This pass used the
+dev login and skipped the outbox, so the next pass must choose which of those to build first.
 
 ## The commits
 
