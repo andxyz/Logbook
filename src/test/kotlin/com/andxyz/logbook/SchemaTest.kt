@@ -132,7 +132,8 @@ class SchemaTest {
   fun `logbooks get a random public id`() = runBlocking {
     val user = newUser()
     val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
-    assertEquals(logbook, logbooks.find(logbook.publicId))
+    assertEquals(logbook, logbooks.findForUser(user.id, logbook.publicId))
+    assertEquals(null, logbooks.findForUser(newUser().id, logbook.publicId))
     assertTrue(logbook.publicId.value != logbook.id, "public_id should not be the internal id")
     assertEquals(listOf(logbook), logbooks.listForUser(user.id, limit = 10)?.items)
   }
@@ -217,7 +218,7 @@ class SchemaTest {
 
     transaction(db) { Users.deleteWhere { Users.id eq user.id } }
 
-    assertEquals(null, logbooks.find(logbook.publicId))
+    assertEquals(null, logbooks.findForUser(user.id, logbook.publicId))
     assertEquals(null, txs.find(tx.publicId))
     assertEquals(0L, transaction(db) { LogbooksTags.selectAll().where { LogbooksTags.logbookId eq logbook.id }.count() })
     assertEquals(0L, transaction(db) { Logbooks.selectAll().where { Logbooks.userId eq user.id }.count() })

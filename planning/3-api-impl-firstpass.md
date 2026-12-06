@@ -48,7 +48,7 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 | 4    | Problem errors and strict request parsing          | `9e77eca` |
 | 5    | Dev login and the session auth check               | `1995f43` |
 | 6    | `POST /v1/logbooks`                                | `49ec871` |
-| 7    | `GET /v1/logbooks`                                 |           |
+| 7    | `GET /v1/logbooks`                                 | `ca5b5f9` |
 | 8    | `PATCH /v1/logbooks/{logbook_id}`                  |           |
 
 ## The commits

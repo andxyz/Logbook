@@ -348,8 +348,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
     delete:
       operationId: deleteLogbook
       tags: [Logbooks]

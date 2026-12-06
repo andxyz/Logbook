@@ -10,17 +10,23 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.notExists
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.insertReturning
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
+import org.jetbrains.exposed.v1.jdbc.update
 
 interface LogbookRepository {
   suspend fun create(logbook: NewLogbook): Logbook
 
-  suspend fun find(publicId: PublicId): Logbook?
+  /** Takes the owner, so a lookup that skips the owner check cannot be written. Another user's logbook is null. */
+  suspend fun findForUser(userId: Long, publicId: PublicId): Logbook?
+
+  /** Null when the user has no such logbook. A rename to the same name writes nothing. */
+  suspend fun rename(userId: Long, publicId: PublicId, name: String): Logbook?
 
   /** Newest first. Null when the cursor is not one of the user's logbooks. */
   suspend fun listForUser(userId: Long, limit: Int, cursor: PageCursor? = null): Page<Logbook>?
@@ -41,9 +47,16 @@ class ExposedLogbookRepository : LogbookRepository {
       }
     }
 
-  override suspend fun find(publicId: PublicId): Logbook? = suspendTransaction {
-    Logbooks.selectAll().where { Logbooks.publicId eq publicId.value }.singleOrNull()?.let(::toLogbook)
+  override suspend fun findForUser(userId: Long, publicId: PublicId): Logbook? = suspendTransaction {
+    Logbooks.selectAll().where { owned(userId, publicId) }.singleOrNull()?.let(::toLogbook)
   }
+
+  override suspend fun rename(userId: Long, publicId: PublicId, name: String): Logbook? = suspendTransaction {
+    Logbooks.update({ owned(userId, publicId) and (Logbooks.name neq name) }) { it[Logbooks.name] = name }
+    Logbooks.selectAll().where { owned(userId, publicId) }.singleOrNull()?.let(::toLogbook)
+  }
+
+  private fun owned(userId: Long, publicId: PublicId) = (Logbooks.userId eq userId) and (Logbooks.publicId eq publicId.value)
 
   override suspend fun listForUser(userId: Long, limit: Int, cursor: PageCursor?): Page<Logbook>? = suspendTransaction {
     val owned = Logbooks.userId eq userId

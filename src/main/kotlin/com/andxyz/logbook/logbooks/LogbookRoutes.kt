@@ -3,9 +3,12 @@ package com.andxyz.logbook.logbooks
 import com.andxyz.logbook.api.RequestBody
 import com.andxyz.logbook.api.cursorNotInList
 import com.andxyz.logbook.api.listParams
+import com.andxyz.logbook.api.pathId
 import com.andxyz.logbook.api.receiveRequestBody
 import com.andxyz.logbook.api.toListResponse
 import com.andxyz.logbook.db.IdPrefix
+import com.andxyz.logbook.plugins.ProblemException
+import com.andxyz.logbook.plugins.ProblemType
 import com.andxyz.logbook.plugins.userId
 import io.ktor.http.*
 import io.ktor.server.response.*
@@ -42,6 +45,15 @@ fun Route.logbookRoutes(logbooks: LogbookRepository) {
       body.throwIfInvalid()
       val logbook = logbooks.create(NewLogbook(call.userId, checkNotNull(name)))
       call.respond(HttpStatusCode.Created, logbook.toResponse())
+    }
+    patch("/{logbook_id}") {
+      val id = call.pathId("logbook_id", IdPrefix.LOGBOOK)
+      val body = call.receiveRequestBody()
+      body.allowFields(writable = setOf("name"), readOnly = setOf("id", "object", "is_default", "created_at", "updated_at"))
+      val name = body.logbookName()
+      body.throwIfInvalid()
+      val logbook = logbooks.rename(call.userId, id, checkNotNull(name)) ?: throw ProblemException(ProblemType.NOT_FOUND)
+      call.respond(logbook.toResponse())
     }
   }
 }

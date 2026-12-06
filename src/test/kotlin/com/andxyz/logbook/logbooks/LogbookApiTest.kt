@@ -1,5 +1,7 @@
 package com.andxyz.logbook.logbooks
 
+import com.andxyz.logbook.db.IdPrefix
+import com.andxyz.logbook.db.PublicId
 import com.andxyz.logbook.plugins.AppJson
 import com.andxyz.logbook.testing.apiTestModule
 import com.andxyz.logbook.testing.cookieClient
@@ -13,6 +15,7 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
+import java.time.Instant
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -196,6 +199,78 @@ class LogbookApiTest {
     assertEquals("cursor_invalid" to "?starting_after", errorFor("?starting_after=tx_${samId.removePrefix("lb_")}"))
     assertEquals("cursor_invalid" to "?ending_before", errorFor("?starting_after=$samId&ending_before=$samId"))
     assertEquals(ListPage(emptyList(), emptyList(), hasMore = false), sam.listLogbooks("?limit=100&starting_after=$samId"))
+  }
+
+  private suspend fun HttpClient.renameLogbook(id: String, body: String): HttpResponse =
+    patch("/v1/logbooks/$id") {
+      contentType(ContentType.Application.Json)
+      setBody(body)
+    }
+
+  @Test
+  fun `rename changes the name and moves updated_at`() = testApplication {
+    application { apiTestModule() }
+    val client = signedIn()
+    val created = client.createLogbook("""{"name":"Toyota Sienna"}""").json()
+
+    val response = client.renameLogbook(created.text("id"), """{"name":"Honda Odyssey"}""")
+    assertEquals(HttpStatusCode.OK, response.status)
+    val renamed = response.json()
+    assertEquals(created.keys, renamed.keys)
+    assertEquals("Honda Odyssey", renamed.text("name"))
+    assertEquals(created.text("id"), renamed.text("id"))
+    assertEquals(created.text("created_at"), renamed.text("created_at"))
+    assertEquals(true, renamed.getValue("is_default").jsonPrimitive.boolean)
+    assertTrue(Instant.parse(renamed.text("updated_at")) > Instant.parse(created.text("updated_at")))
+    assertEquals(listOf("Honda Odyssey"), client.listLogbooks().names)
+  }
+
+  @Test
+  fun `a rename to the same name writes nothing`() = testApplication {
+    application { apiTestModule() }
+    val client = signedIn()
+    val created = client.createLogbook("""{"name":"Toyota Sienna"}""").json()
+
+    val response = client.renameLogbook(created.text("id"), """{"name":"Toyota Sienna"}""")
+    assertEquals(HttpStatusCode.OK, response.status)
+    assertEquals(created, response.json())
+  }
+
+  @Test
+  fun `rename finds only the caller's own logbook`() = testApplication {
+    application { apiTestModule() }
+    val sam = signedIn()
+    val alice = signedIn()
+    val samsId = sam.createLogbook("""{"name":"Toyota Sienna"}""").json().text("id")
+
+    listOf(samsId, PublicId(42).toApiId(IdPrefix.LOGBOOK)).forEach { id ->
+      val response = alice.renameLogbook(id, """{"name":"Mine now"}""")
+      assertEquals(HttpStatusCode.NotFound, response.status, id)
+      assertEquals("not_found", response.json().text("code"))
+    }
+    assertEquals(listOf("Toyota Sienna"), sam.listLogbooks().names)
+    assertEquals(HttpStatusCode.Unauthorized, client.renameLogbook(samsId, """{"name":"x"}""").status)
+  }
+
+  @Test
+  fun `rename rejects a bad id and a bad body`() = testApplication {
+    application { apiTestModule() }
+    val client = signedIn()
+    val id = client.createLogbook("""{"name":"Toyota Sienna"}""").json().text("id")
+
+    listOf(id.lowercase(), "tx_" + id.removePrefix("lb_"), "lb_nope").forEach { badId ->
+      val response = client.renameLogbook(badId, """{"name":"x"}""")
+      assertEquals(HttpStatusCode.BadRequest, response.status, badId)
+      assertEquals("id_invalid", response.json().text("code"), badId)
+    }
+
+    val response = client.renameLogbook(id, """{"is_default":false,"colour":"red"}""")
+    assertEquals(HttpStatusCode.BadRequest, response.status)
+    val errors = response.json().getValue("errors").jsonArray.map { it.jsonObject.text("code") to it.jsonObject.text("pointer") }
+    assertEquals(
+      listOf("field_read_only" to "#/is_default", "field_unknown" to "#/colour", "field_required" to "#/name"),
+      errors,
+    )
   }
 
   @Test
