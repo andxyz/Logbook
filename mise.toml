@@ -3,6 +3,7 @@ HK_MISE = 1
 
 [tools]
 flyway = "13.13.0"
+"github:chrishrb/go-grip" = "0.11.0"
 "github:facebook/ktfmt" = "0.65.1"
 go = "latest"
 gradle = "9.9.2"

@@ -26,7 +26,7 @@ Do these first. They change names and shapes that every later handler uses.
 
 - Rename the fields in `Traits.kt` from camelCase to `snake_case`: `filterReplaced` becomes `filter_replaced`.
 - Do this before any production data exists. After that, a rename needs a data migration of `txs.payload`.
-- `docs/erd-plan.md` says a trait key is stable for ever, so this is also the last cheap moment to fix unclear
+- `planning/0-erd-plan.md` says a trait key is stable for ever, so this is also the last cheap moment to fix unclear
   names. Proposed names, to confirm:
   - `receipt.invoice_no` becomes `invoice_number`
   - `oil_change.spec` becomes `viscosity`

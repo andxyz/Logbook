@@ -2,10 +2,6 @@
 
 Goal: the first real domain: `users`, `logbooks`, `txs`, and `tags` for logbooks.
 
-## Not in this change
-
-- An admin flag or role on `users`
-
 ## ERD
 
 ```mermaid
