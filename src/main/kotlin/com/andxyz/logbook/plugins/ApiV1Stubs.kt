@@ -1,6 +1,5 @@
 package com.andxyz.logbook.plugins
 
-import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.routing.*
 
@@ -38,5 +37,4 @@ fun Route.apiV1Stubs() { // one stub per operation in openapi/documentation.yaml
   get("/traits") { call.notImplemented() }
 }
 
-private suspend fun ApplicationCall.notImplemented() =
-  respondProblem(HttpStatusCode.NotImplemented, "not_implemented", "The operation is not implemented yet")
+private suspend fun ApplicationCall.notImplemented() = respondProblem(ProblemType.NOT_IMPLEMENTED)

@@ -44,7 +44,7 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 | 0    | Add this plan                                      | `80941a1` |
 | 1    | Flyway lock setting for index migrations           | `7163169` |
 | 2    | `logbooks.is_default` and the list index           | `1006708` |
-| 3    | Prefixed `lb_` IDs with a strict parse             |           |
+| 3    | Prefixed `lb_` IDs with a strict parse             | `f3737ec` |
 | 4    | Problem errors and strict request parsing          |           |
 | 5    | Dev login and the session auth check               |           |
 | 6    | `POST /v1/logbooks`                                |           |
