@@ -1,5 +1,8 @@
 ktor_env = "test"
 
+[auth]
+dev_login_enabled = "${APP_AUTH_DEV_LOGIN:-true}"
+
 [sessions]
 store = "${APP_SESSION_STORE:-memory}"
 

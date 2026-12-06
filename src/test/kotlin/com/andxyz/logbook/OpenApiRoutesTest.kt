@@ -3,12 +3,16 @@ package com.andxyz.logbook
 import com.andxyz.logbook.config.AppConfig
 import com.andxyz.logbook.config.KtorEnv
 import com.andxyz.logbook.config.OpenApiSettings
+import com.andxyz.logbook.config.SessionStore
+import com.andxyz.logbook.config.SessionsSettings
 import com.andxyz.logbook.plugins.AppJson
+import com.andxyz.logbook.plugins.configureAuthentication
 import com.andxyz.logbook.plugins.configureHttp
 import com.andxyz.logbook.plugins.configureMonitoring
 import com.andxyz.logbook.plugins.configureOpenApi
 import com.andxyz.logbook.plugins.configureRouting
 import com.andxyz.logbook.plugins.configureSerialization
+import com.andxyz.logbook.plugins.configureSessions
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -20,6 +24,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.io.TempDir
@@ -39,6 +44,8 @@ class OpenApiRoutesTest {
     configureSerialization()
     configureHttp()
     configureMonitoring(config.datadog)
+    configureSessions(SessionsSettings(SessionStore.MEMORY, 30.minutes), config.redis)
+    configureAuthentication()
     configureOpenApi(OpenApiSettings(outputDir.path, docsEnabled))
     configureRouting()
   }
@@ -53,7 +60,7 @@ class OpenApiRoutesTest {
           .getAllRoutes()
           .mapNotNull { route ->
             val method = (route.selector as? HttpMethodRouteSelector)?.method ?: return@mapNotNull null
-            "${method.value} ${route.parent}"
+            "${method.value} ${route.path()}"
           }
           .toSet()
     }
@@ -106,6 +113,19 @@ class OpenApiRoutesTest {
     val enabled = KtorEnv.entries.associateWith { load(it).openapi.docsEnabled }
     assertEquals(KtorEnv.entries.associateWith { it == KtorEnv.DEV }, enabled)
   }
+
+  private fun RoutingNode.path(): String = // from the path selectors only, so an authenticate { } block does not change the path
+    generateSequence(this) { it.parent }
+      .toList()
+      .asReversed()
+      .mapNotNull {
+        when (val selector = it.selector) {
+          is PathSegmentConstantRouteSelector -> selector.value
+          is PathSegmentParameterRouteSelector -> "{${selector.name}}"
+          else -> null
+        }
+      }
+      .joinToString("/", prefix = "/")
 
   private companion object {
     const val SPEC = "openapi/documentation.yaml"

@@ -45,7 +45,7 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 | 1    | Flyway lock setting for index migrations           | `7163169` |
 | 2    | `logbooks.is_default` and the list index           | `1006708` |
 | 3    | Prefixed `lb_` IDs with a strict parse             | `f3737ec` |
-| 4    | Problem errors and strict request parsing          |           |
+| 4    | Problem errors and strict request parsing          | `9e77eca` |
 | 5    | Dev login and the session auth check               |           |
 | 6    | `POST /v1/logbooks`                                |           |
 | 7    | `GET /v1/logbooks`                                 |           |
@@ -99,10 +99,10 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 - `plugins/Authentication.kt`: a `session<UserSession>("session")` provider. The challenge sends 401
   `unauthenticated` as a problem. A handler reads the user ID from the principal.
 - Config: `[auth] dev_login_enabled = "${APP_AUTH_DEV_LOGIN:-false}"`. It is `true` only in `application-dev.toml`
-  and `application-test.toml`. Add the setting to `AppConfig` and the env var to any allowlist that
-  `EnvAllowlistTest` reads.
-- `POST /dev/login` exists only when the key is on. The optional body `{ "user": "alice" }` picks a dev user, and the
-  default is `dev`. The route finds the user by the `google_subject` `dev:<user>`, or creates the user. It sets
+  and `application-test.toml`. Add the setting to `AppConfig` and the env var to
+  `gradle/run-env.allowlist`. `AppConfig.load` stops in staging and prod when the key is on.
+- `POST /dev/login` exists only when the key is on. The optional query parameter `?user=alice` picks a dev user, and
+  the default is `dev`. The route finds the user by the `google_subject` `dev:<user>`, or creates the user. It sets
   `UserSession(userId)` and returns 204. Two dev users let a test check that one user cannot see the other's logbook.
 - `/dev/login` is not under `/v1` and is not in the spec. `OpenApiRoutesTest` must still pass:
   - its test module does not turn on dev login
@@ -178,7 +178,7 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 - `intellij` `lint_files` on the changed Kotlin files
 - After step 8: `mise run test_everything`
 - A manual check against `mise run app_dev`:
-  - `curl -c jar -X POST localhost:8080/dev/login`
+  - `curl -c jar -X POST 'localhost:8080/dev/login?user=sam'`
   - `curl -b jar -H 'Content-Type: application/json' -d '{"name":"Toyota Sienna"}' localhost:8080/v1/logbooks`
   - `curl -b jar localhost:8080/v1/logbooks`
   - a `PATCH` on the new ID

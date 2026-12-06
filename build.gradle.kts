@@ -42,6 +42,7 @@ dependencies {
 
   // Sessions (Redis backed)
   implementation(libs.ktor.server.sessions)
+  implementation(libs.ktor.server.auth)
   implementation(libs.lettuce.core)
 
   // OpenAPI / Swagger UI

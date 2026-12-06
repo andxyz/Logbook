@@ -14,6 +14,9 @@ max_pool_size = "${APP_DB_MAX_POOL_SIZE:-10}"
 store = "${APP_SESSION_STORE:-}" # redis | memory
 ttl = "${APP_SESSION_TTL:-30m}"
 
+[auth]
+dev_login_enabled = "${APP_AUTH_DEV_LOGIN:-false}"
+
 [redis]
 url = "${APP_REDIS_URL:-}"
 
