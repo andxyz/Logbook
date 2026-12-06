@@ -3,9 +3,9 @@
 Goal: a first OpenAPI spec for `users`, `logbooks` and `txs`. This ticket writes the spec and stub routes. It does not
 write the real handlers.
 
-- Later work is in `planning/99_future_plans.md`.
+- Later work is in `planning/99-future-plans.md`.
 - The idempotency design and its sources are in `planning/idempotency-keys.md`.
-- The expert review and the owner's answers are in `planning/2_api_review.md`.
+- The expert review and the owner's answers are in `planning/2-api-review.md`.
 
 ## Design rules
 
@@ -648,7 +648,7 @@ user's logbook, and each logbook delete had to search the whole `users` table.
 5. A config key `openapi.docs_enabled = "${APP_OPENAPI_DOCS:-false}"`. It is `true` only in `application-dev.toml`.
    When it is `false`, the app does not serve `/openapi` or `/swagger`. The Swagger page loads its script from
    `unpkg.com`, and a script on the API's own address can act with a signed-in user's cookie.
-6. A `mise run openapi-lint` task that runs Redocly CLI at an exact version through `npx`. The rules are in
-   `redocly.yaml`, and the three intended exceptions are in `.redocly.lint-ignore.yaml`. Redocly is not in the
-   `[tools]` of `mise.toml` yet: on 2026-12-04 `mise install` could not reach the signature service to verify the
-   package, and a tool that fails to install stops every mise task.
+6. A `redocly` step in `hk.pkl`, so `mise run lint_only` runs Redocly CLI at an exact version through `npx`. The
+   rules are in `redocly.yaml`, and the three intended exceptions are in `.redocly.lint-ignore.yaml`. Redocly is not
+   in the `[tools]` of `mise.toml` yet: on 2026-12-04 `mise install` could not reach the signature service to verify
+   the package, and a tool that fails to install stops every mise task.

@@ -44,6 +44,9 @@ To work around these "code comments" rules, if the git commit does not merit thi
 - `mise run test_everything` runs every check in order and stops at the first failure. When you add a new kind of check,
   such as a build, a test suite or a smoke test, add it to `test_everything` in the best place in the order
 - Prefix a new task with `catchall_` when only `test_everything` uses it. Human developers then know it is a one-off test step
+- `selfheal_` tasks unblock an AI agent that is stuck, for example `selfheal_fix_serena`
+- `cleanup_` tasks are mostly for human developers, for example `cleanup_disk` frees Colima disk space
+- `ez_` tasks are for human developers only. Do not run an `ez_` task, and do not suggest one to the user
 
 ## Linting
 
@@ -95,9 +98,9 @@ To work around these "code comments" rules, if the git commit does not merit thi
 
 - Serena runs in REPL mode. Call its tools through `serena_repl`, for example `lsp.find_symbol`
 - Line numbers start at 0. Convert them before you pass them to an `intellij` tool
-- Only one Serena can run on a worktree. See `docs/serena_mcp_plan.md` for the Kotlin language server lock
-- After you add or move many files, run `mise run mcp-setup`. Do not run it while a Claude session in this worktree has
-  Serena connected
+- Only one Serena can run on a worktree. See `docs/serena-mcp-plan.md` for the Kotlin language server lock
+- After you add or move many files, run `mise run setup_serena_index`. Do not run it while a Claude session in this
+  worktree has Serena connected
 - Store architecture notes with `mem.write_memory`. Do not copy facts there that the code or git history already shows
 
 ### Postgres

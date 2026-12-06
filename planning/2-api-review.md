@@ -1,6 +1,6 @@
 # Review of the API plans
 
-Four reviewers read `1_planning_api.md`, `idempotency-keys.md` and `99_future_plans.md`, each from one specialty.
+Four reviewers read `1-planning-api.md`, `idempotency-keys.md` and `99-future-plans.md`, each from one specialty.
 They worked alone and did not see each other's reports. This document merges their findings.
 
 | Short name | Specialty                                                                  |
@@ -140,7 +140,7 @@ Fix:
 Raised by API. Verified in `V4__create_txs.sql` and `Traits.kt`.
 
 - The smallest request, `{ "amount": "89.99" }`, creates a record with no meaning. No free-text field exists.
-- All 11 traits are about vehicles. "New furnace" and "Dell monitor" from `application_purpose.md` cannot be recorded.
+- All 11 traits are about vehicles. "New furnace" and "Dell monitor" from `application-purpose.md` cannot be recorded.
 - A browser session writes as `manual`, and `manual` may not write the `receipt` or `warranty` traits.
 
 Fix: add a top-level `description`, 1 to 500 characters, and a `txs.description` column.
@@ -415,7 +415,7 @@ Each of these was named by at least two reviewers as something to keep:
 2. Is a provider's record meant to be proof for other people, such as a car buyer? If yes, the owner must not edit it.
 3. What is the audit trail for? Name the bad act it must prove and who would ask for the proof. The answer sets how
    much to keep and for how long.
-4. Who may sign up? `erd_plan.md` says one Google Workspace domain. The product description suggests the public.
+4. Who may sign up? `erd-plan.md` says one Google Workspace domain. The product description suggests the public.
 5. Does `amount` include tax? Is "I do not know the cost" a real case?
 6. Is version 1 only CAD? If yes, limit `currency` to `CAD` now. Widening it later is not a breaking change.
 7. Is `description` required on a tx, or optional? Optional can become required only with a breaking change.
@@ -548,14 +548,14 @@ Answer:
 
 ### Question 6
 
-> Question 6 of 12. Who may sign up for Logbook? The existing design doc (erd_plan.md) limits login to one Google
+> Question 6 of 12. Who may sign up for Logbook? The existing design doc (erd-plan.md) limits login to one Google
 > Workspace domain, but car owners at a Mr. Lube kiosk would be members of the public.
 
 Options offered:
 
 - **Anyone with a Google account:** Any Google account can sign up, including personal Gmail. This fits kiosks and
-  car owners. Rate limits and slug rules become more urgent, and the one-domain check in erd_plan.md is dropped.
-- **One Workspace domain for now:** Only accounts from one company's Google Workspace can sign in, as erd_plan.md
+  car owners. Rate limits and slug rules become more urgent, and the one-domain check in erd-plan.md is dropped.
+- **One Workspace domain for now:** Only accounts from one company's Google Workspace can sign in, as erd-plan.md
   says. Good for a private first version. The public kiosk flow cannot work until this is opened.
 - **A list of allowed domains:** Sign-in is limited to a configured list of Google Workspace domains. A middle step:
   several organizations, but not the general public.

@@ -11,7 +11,7 @@ out/
 .env
 .buildx-cache/
 
-# OpenAPI docs (see plugins/OpenApi.kt) and tbls ERD docs (`mise run db-docs`)
+# OpenAPI docs (see plugins/OpenApi.kt) and tbls ERD docs (`mise run docs_erd`)
 /build-docs/
 
 secrets-*.json

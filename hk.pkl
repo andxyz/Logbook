@@ -38,6 +38,10 @@ local linters = new Mapping<String, Step> {
         glob = "**/*.pkl"
         check = "pkl eval {{files}} >/dev/null"
     }
+    ["redocly"] {
+        glob = List("src/main/resources/openapi/**/*.yaml", "redocly.yaml")
+        check = "npx --yes @redocly/cli@2.87.0 lint"
+    }
 }
 
 hooks {

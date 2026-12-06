@@ -6,11 +6,11 @@ mise-install = "mise install --quiet"
 
 # To run mcps things. serena. idea. So that it updates the kotlin mcp things
 [post-start]
-serena-index = "mise run mcp-setup"
+serena-index = "mise run setup_serena_index"
 intellij = "idea {{ worktree_path }}"
 
 [post-merge]
-refresh-tools = "mise install --quiet && mise run mcp-setup"
+refresh-tools = "mise install --quiet && mise run setup_serena_index"
 
 [post-remove]
 compose-down = "project=$(printf '%s' {{ worktree_name }} | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-') && docker compose -p \"$project\" --profile app down --volumes --remove-orphans"

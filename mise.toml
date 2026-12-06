@@ -25,15 +25,16 @@ uv = "0.13.12"
 uv = "github:astral-sh/uv"
 
 [tasks.app_build]
-description = "Build the runnable fat jar (build/libs/logbook-all.jar)"
+description = "Builds the fat jar to run the app with plain java -jar"
+# Output: build/libs/logbook-all.jar. The container image does not use it: the Dockerfile builds its own fat jar
 run = "./gradlew buildFatJar --console=auto"
 
 [tasks.app_clean]
-description = "Remove build and generated OpenAPI doc outputs"
+description = "Removes build outputs and generated OpenAPI docs for a fresh build"
 run = "./gradlew clean --console=auto"
 
 [tasks.app_db_migrate]
-description = "Migrate the Compose Postgres database with Flyway"
+description = "Applies new Flyway migrations to the local Compose Postgres"
 env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration" }
 run = """
 set -e
@@ -42,62 +43,63 @@ flyway migrate
 """
 
 [tasks.app_db_shell]
-description = "Open a pgcli shell on the local Compose Postgres database"
+description = "Opens a pgcli shell on the local Compose Postgres"
 env = { PGPASSWORD = "logbook" }
 run = "pgcli -h 127.0.0.1 -p 5432 -U logbook -d logbook"
 
 [tasks.app_dev]
-description = "Run the app in dev mode with auto-reload (Gradle console auto-detects color)"
+description = "Runs the app on the host with auto-reload for fast local edits"
+# --console=auto lets Gradle detect color support
 run = "./gradlew run --console=auto"
 
 [tasks.app_health]
-description = "Check the local app /health endpoint"
+description = "Checks that the local app is up through its /health endpoint"
 run = "curl -fsS http://127.0.0.1:8080/health"
 
 [tasks.app_image_build]
-description = "Build the multi-platform container image without starting services"
+description = "Builds the multi-platform app image without starting services"
 run = "docker compose --profile app build"
 
 [tasks.app_logs]
-description = "Follow logs from the local Compose stack"
+description = "Follows the logs of the local Compose stack"
 run = "docker compose --profile app logs -f"
 
 [tasks.app_services_only]
-description = "Start local backing services only (postgres, redis, vault)"
+description = "Starts only the backing services, so app_dev can run on the host"
+# Services: postgres, redis, vault
 run = "docker compose up -d"
 
 [tasks.app_stack]
-description = "Build and start the full app stack (backing services + app container)"
+description = "Builds and starts the backing services and the app container"
 run = "docker compose --profile app up -d --build"
 
 [tasks.app_stop]
-description = "Stop the local Compose app and backing services"
+description = "Stops the local app container and backing services"
 run = "docker compose --profile app down"
 
 [tasks.catchall_compile]
-description = "Compile every Kotlin source set (main, test, testFixtures, e2eTest) without running any tests"
+description = "Catchall task for test_everything: finds compile errors before any test runs"
+# Compiles every Kotlin source set (main, test, testFixtures, e2eTest) without running any tests
 run = "./gradlew classes testClasses testFixturesClasses e2eTestClasses --console=auto"
 
 [tasks.test_unit]
-description = "Run unit and integration tests as the test environment (Testcontainers tests skip without Docker)"
+description = "Runs unit and integration tests as the test environment"
+# Testcontainers tests skip without Docker
 run = "./gradlew test --console=auto"
 
 [tasks.test_e2e]
-description = "Boot the fat jar as the test environment and assert every log line is JSON"
+description = "Boots the fat jar as the test environment and checks every log line is JSON"
 env = { APP_KTOR_ENV = "test" }
 run = "./gradlew e2eTest --rerun --console=auto"
 
 [tasks.test_e2e_all]
-description = "Boot the fat jar once per environment (dev, test, staging, prod) and assert every log line is JSON"
+description = "Runs test_e2e once for each environment: dev, test, staging, prod"
 env = { APP_KTOR_ENV = "" }
 run = "./gradlew e2eTest --rerun --console=auto"
 
-[tasks.openapi-lint]
-description = "Lint the OpenAPI spec with Redocly CLI (rules in redocly.yaml)"
-run = "npx --yes @redocly/cli@2.87.0 lint"
-
 [tasks.catchall_test_no_skips]
-description = "Fail if the last test or e2eTest run skipped a test, for example a Testcontainers test when Docker was not reachable"
+description = "Catchall task for test_everything: fails if the last test run skipped tests"
+# Reads the test and e2eTest results. A Testcontainers test skips when Docker is not reachable
 run = """
 set -e
 results=$(ls build/test-results/test/*.xml build/test-results/e2eTest/*.xml 2>/dev/null || true)
@@ -107,12 +109,14 @@ skipped=$(grep -lE 'skipped="[1-9]' $results || true)
 echo "No skipped tests"
 """
 
-[tasks.catchall_docker_build]
-description = "Build the app image for linux/arm64 and linux/amd64 with docker compose, the same way as the app profile"
+[tasks.catchall_image_build]
+description = "Catchall task for test_everything: builds the multi-platform app image"
+# Builds for linux/arm64 and linux/amd64 with docker compose, the same way as the app profile
 run = "docker compose --profile app build app"
 
-[tasks.catchall_docker_smoke]
-description = "Start the app image from catchall_docker_build with its compose dependencies, wait for GET /health, then remove the app container"
+[tasks.catchall_image_smoke]
+description = "Catchall task for test_everything: checks the built image answers /health"
+# Starts the app image from catchall_image_build with its compose dependencies, waits for GET /health, then removes the app container
 run = """
 set -e
 trap 'docker compose --profile app rm --stop --force app' EXIT
@@ -126,28 +130,31 @@ exit 1
 """
 
 [tasks.test_everything]
-description = "Run every check in order and stop at the first failure: lint, compile, tests, e2e for each environment, skipped tests, image build, image smoke test"
+description = "Runs every check in order and stops at the first failure"
+# Order: lint, compile, tests, e2e for each environment, skipped tests, image build, image smoke test
 run = [
   { task = "lint_only" },
-  { task = "openapi-lint" },
   { task = "catchall_compile" },
   { task = "test_unit --rerun" },
   { task = "test_e2e_all" },
   { task = "catchall_test_no_skips" },
-  { task = "catchall_docker_build" },
-  { task = "catchall_docker_smoke" },
+  { task = "catchall_image_build" },
+  { task = "catchall_image_smoke" },
 ]
 
-[tasks.mcp-setup]
-description = "Build the Serena symbol index of the Kotlin and TOML files for the serena MCP server"
+[tasks.setup_serena_index]
+description = "Setup task to build the Serena symbol index for the serena MCP server"
+# Indexes the Kotlin and TOML files
 run = "serena project index"
 
 [tasks.selfheal_fix_serena]
-description = "Stop stale Serena and language server processes that block this worktree's Serena, then rebuild a missing index"
+description = "Selfheal task to unblock Serena when stale processes hold this worktree"
+# Stops stale Serena and language server processes that block this worktree's Serena, then rebuilds a missing index
 run = "bin/selfheal_fix_serena.sh"
 
-[tasks.db-comments]
-description = "Write the next Flyway migration with the column comments from the Exposed .comment() calls, then apply it"
+[tasks.app_db_comments]
+description = "Migrates, then generates db comments from Exposed .comment() calls"
+# Writes the comments as the next Flyway migration, then applies it. SchemaTest fails after a .comment() change until it is committed
 env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", APP_DB_URL = "jdbc:postgresql://localhost:5432/logbook", APP_DB_USER = "logbook", APP_DB_PASSWORD = "logbook" }
 run = """
 set -e
@@ -157,8 +164,9 @@ flyway migrate
 flyway migrate
 """
 
-[tasks.db-docs]
-description = "Migrate the compose Postgres with Flyway, then write Markdown docs with a Mermaid ERD to build-docs/erd"
+[tasks.docs_erd]
+description = "Generates ERD documentation in build-docs/erd"
+# Migrates the Compose Postgres with Flyway first. Then tbls writes Markdown docs with a Mermaid ERD
 env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration" }
 run = """
 set -e
@@ -167,8 +175,9 @@ flyway migrate
 tbls doc --rm-dist
 """
 
-[tasks.docker-clean]
-description = "Free Colima disk: prune stopped containers, dangling images, unused volumes and old build cache, then TRIM the VM disk"
+[tasks.cleanup_disk]
+description = "Cleanup task to free Colima disk space"
+# Prunes stopped containers, dangling images, unused volumes and old build cache, then TRIMs the VM disk
 run = """
 set -e
 docker system df
@@ -183,16 +192,19 @@ docker system df
 du -sh "${COLIMA_HOME:-$HOME/.colima}/_lima/_disks"
 """
 
-[tasks.git_commit]
-description = "Have Claude write and make a git commit of the staged changes that follows the AGENTS.md commit rules"
+[tasks.ez_git_commit]
+description = "Ez task for humans: Claude commits the staged changes per AGENTS.md"
+# For a human who comes back after a long time and does not want to reload all the context. AI agents do not run ez_ tasks
 run = "claude -p 'Commit the staged changes. Read AGENTS.md and follow its git commit rules. Use the ste80-humanizer skill on the message. Do not stage, unstage or change files. If nothing is staged, stop and say so.' --allowedTools 'Read' 'Skill' 'Bash(git status:*)' 'Bash(git diff:*)' 'Bash(git log:*)' 'Bash(git show:*)' 'Bash(git commit:*)'"
 
 [tasks.lint_only]
-description = "Check every tracked file with hk (ktfmt, taplo, markdownlint, yamllint, gofmt, go vet, shellcheck, shfmt, pkl) without changing it"
+description = "Checks every tracked file before a commit, without changes"
+# Linters in hk.pkl: ktfmt, taplo, markdownlint, yamllint, gofmt, go vet, shellcheck, shfmt, pkl, redocly
 env = { HK_FAIL_FAST = "0" }
 run = "hk check --all"
 
 [tasks.lint_fix]
-description = "Fix every tracked file that hk can fix (ktfmt, taplo fmt, markdownlint --fix, gofmt, shfmt), then report what is left"
+description = "Fixes what hk can fix, then reports what is left"
+# Fixers: ktfmt, taplo fmt, markdownlint --fix, gofmt, shfmt
 env = { HK_FAIL_FAST = "0" }
 run = "hk fix --all"
