@@ -134,7 +134,7 @@ class SchemaTest {
     val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
     assertEquals(logbook, logbooks.find(logbook.publicId))
     assertTrue(logbook.publicId.value != logbook.id, "public_id should not be the internal id")
-    assertEquals(listOf(logbook), logbooks.listForUser(user.id))
+    assertEquals(listOf(logbook), logbooks.listForUser(user.id, limit = 10)?.items)
   }
 
   @Test

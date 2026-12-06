@@ -1,7 +1,10 @@
 package com.andxyz.logbook.logbooks
 
 import com.andxyz.logbook.api.RequestBody
+import com.andxyz.logbook.api.cursorNotInList
+import com.andxyz.logbook.api.listParams
 import com.andxyz.logbook.api.receiveRequestBody
+import com.andxyz.logbook.api.toListResponse
 import com.andxyz.logbook.db.IdPrefix
 import com.andxyz.logbook.plugins.userId
 import io.ktor.http.*
@@ -27,6 +30,11 @@ fun Logbook.toResponse() =
 
 fun Route.logbookRoutes(logbooks: LogbookRepository) {
   route("/logbooks") {
+    get {
+      val params = call.listParams(IdPrefix.LOGBOOK)
+      val page = logbooks.listForUser(call.userId, params.limit, params.cursor) ?: cursorNotInList(checkNotNull(params.cursor))
+      call.respond(page.toListResponse { it.toResponse() })
+    }
     post {
       val body = call.receiveRequestBody()
       body.allowFields(writable = setOf("name"))

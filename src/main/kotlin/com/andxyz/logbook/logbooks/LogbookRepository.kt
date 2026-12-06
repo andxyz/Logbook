@@ -1,12 +1,17 @@
 package com.andxyz.logbook.logbooks
 
+import com.andxyz.logbook.db.Page
+import com.andxyz.logbook.db.PageCursor
 import com.andxyz.logbook.db.PublicId
 import com.andxyz.logbook.db.retryOnUniqueViolation
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greater
+import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.notExists
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.insertReturning
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -17,7 +22,8 @@ interface LogbookRepository {
 
   suspend fun find(publicId: PublicId): Logbook?
 
-  suspend fun listForUser(userId: Long): List<Logbook>
+  /** Newest first. Null when the cursor is not one of the user's logbooks. */
+  suspend fun listForUser(userId: Long, limit: Int, cursor: PageCursor? = null): Page<Logbook>?
 }
 
 class ExposedLogbookRepository : LogbookRepository {
@@ -39,8 +45,27 @@ class ExposedLogbookRepository : LogbookRepository {
     Logbooks.selectAll().where { Logbooks.publicId eq publicId.value }.singleOrNull()?.let(::toLogbook)
   }
 
-  override suspend fun listForUser(userId: Long): List<Logbook> = suspendTransaction {
-    Logbooks.selectAll().where { Logbooks.userId eq userId }.orderBy(Logbooks.createdAt, SortOrder.ASC).map(::toLogbook)
+  override suspend fun listForUser(userId: Long, limit: Int, cursor: PageCursor?): Page<Logbook>? = suspendTransaction {
+    val owned = Logbooks.userId eq userId
+    val after = cursor?.direction != PageCursor.Direction.ENDING_BEFORE
+    val past = cursor?.let { cursor ->
+      val row =
+        Logbooks.select(Logbooks.createdAt, Logbooks.id).where { owned and (Logbooks.publicId eq cursor.id.value) }.singleOrNull()
+          ?: return@suspendTransaction null
+      val at = row[Logbooks.createdAt]
+      val id = row[Logbooks.id]
+      if (after) (Logbooks.createdAt less at) or ((Logbooks.createdAt eq at) and (Logbooks.id less id.value))
+      else (Logbooks.createdAt greater at) or ((Logbooks.createdAt eq at) and (Logbooks.id greater id.value))
+    }
+    val order = if (after) SortOrder.DESC else SortOrder.ASC
+    val rows =
+      Logbooks.selectAll()
+        .where { if (past == null) owned else owned and past }
+        .orderBy(Logbooks.createdAt to order, Logbooks.id to order)
+        .limit(limit + 1)
+        .map(::toLogbook)
+    val page = rows.take(limit)
+    Page(if (after) page else page.asReversed(), hasMore = rows.size > limit)
   }
 
   private fun toLogbook(row: ResultRow) =

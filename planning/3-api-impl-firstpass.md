@@ -47,7 +47,7 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 | 3    | Prefixed `lb_` IDs with a strict parse             | `f3737ec` |
 | 4    | Problem errors and strict request parsing          | `9e77eca` |
 | 5    | Dev login and the session auth check               | `1995f43` |
-| 6    | `POST /v1/logbooks`                                |           |
+| 6    | `POST /v1/logbooks`                                | `49ec871` |
 | 7    | `GET /v1/logbooks`                                 |           |
 | 8    | `PATCH /v1/logbooks/{logbook_id}`                  |           |
 
@@ -133,6 +133,7 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 - Order: `created_at DESC, id DESC`. The repository reads `limit + 1` rows to know `has_more`.
 - The cursor row is read through the owner. A cursor from another user's list, a bad cursor, or both cursors at once
   is 400 `cursor_invalid`. A bad `limit` is `limit_invalid`.
+- The `pointer` of a query parameter error is `?limit` or `?starting_after`. The spec text for `pointer` says so.
 - `ending_before` reads in the opposite order and turns the page round, so the page is still newest first.
 - The response is `{ "object": "list", "data": [...], "has_more": ... }`.
 - Remove the `501` from `listLogbooks` in the spec.
@@ -159,7 +160,7 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 - `src/main/kotlin/com/andxyz/logbook/db/PublicId.kt`, `db/Migrations.kt`
 - `src/main/kotlin/com/andxyz/logbook/config/AppConfig.kt` and the `application-*.toml` files
 - `src/main/resources/db/migration/V7__...` to `V9__...`
-- `src/main/resources/openapi/documentation.yaml`: only the removed `501` responses
+- `src/main/resources/openapi/documentation.yaml`: the removed `501` responses and the `pointer` text
 - `src/test/kotlin/com/andxyz/logbook/`: `OpenApiRoutesTest.kt`, `SchemaTest.kt`, `db/PublicIdTest.kt`, a new
   `logbooks/LogbookApiTest.kt`
 

@@ -28,6 +28,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.BeforeEach
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -111,6 +112,90 @@ class LogbookApiTest {
       errorsFor("""{"is_default":true,"nmae":"Toyota Sienna"}"""),
     )
     assertEquals(HttpStatusCode.Created, client.createLogbook("""{"name":"${"x".repeat(100)}"}""").status)
+  }
+
+  private data class ListPage(val names: List<String>, val ids: List<String>, val hasMore: Boolean)
+
+  private suspend fun HttpClient.listLogbooks(query: String = ""): ListPage {
+    val response = get("/v1/logbooks$query")
+    assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+    val list = response.json()
+    assertEquals("list", list.text("object"))
+    val data = list.getValue("data").jsonArray.map { it.jsonObject }
+    return ListPage(data.map { it.text("name") }, data.map { it.text("id") }, list.getValue("has_more").jsonPrimitive.boolean)
+  }
+
+  private suspend fun HttpClient.createLogbooks(vararg names: String) = names.forEach {
+    assertEquals(HttpStatusCode.Created, createLogbook("""{"name":"$it"}""").status)
+  }
+
+  private suspend fun pagesForwardAndBack(client: HttpClient) {
+    val first = client.listLogbooks("?limit=2")
+    assertEquals(ListPage(listOf("L5", "L4"), first.ids, hasMore = true), first)
+    val second = client.listLogbooks("?limit=2&starting_after=${first.ids.last()}")
+    assertEquals(ListPage(listOf("L3", "L2"), second.ids, hasMore = true), second)
+    val third = client.listLogbooks("?limit=2&starting_after=${second.ids.last()}")
+    assertEquals(ListPage(listOf("L1"), third.ids, hasMore = false), third)
+
+    assertEquals(second, client.listLogbooks("?limit=2&ending_before=${third.ids.first()}"))
+    assertEquals(first.copy(hasMore = false), client.listLogbooks("?limit=2&ending_before=${second.ids.first()}"))
+    assertEquals(listOf("L5", "L4", "L3", "L2", "L1"), client.listLogbooks().names)
+  }
+
+  @Test
+  fun `the list pages forward and back, newest first`() = testApplication {
+    application { apiTestModule() }
+    val client = signedIn()
+    assertEquals(ListPage(emptyList(), emptyList(), hasMore = false), client.listLogbooks())
+    client.createLogbooks("L1", "L2", "L3", "L4", "L5")
+    pagesForwardAndBack(client)
+  }
+
+  @Test
+  fun `logbooks with the same created_at keep their order across pages`() = testApplication {
+    application { apiTestModule() }
+    val name = newUserName()
+    val client = signedIn(name)
+    client.createLogbooks("L1", "L2", "L3", "L4", "L5")
+    val user = checkNotNull(ExposedUserRepository().findByGoogleSubject("dev:$name"))
+    transaction(db) { exec("UPDATE logbooks SET created_at = '2026-12-01T00:00:00Z' WHERE user_id = ${user.id}") }
+    pagesForwardAndBack(client)
+  }
+
+  @Test
+  fun `the list shows only the caller's logbooks`() = testApplication {
+    application { apiTestModule() }
+    val sam = signedIn()
+    val alice = signedIn()
+    sam.createLogbooks("Sam 1", "Sam 2")
+    alice.createLogbooks("Alice 1")
+    assertEquals(listOf("Sam 2", "Sam 1"), sam.listLogbooks().names)
+    assertEquals(listOf("Alice 1"), alice.listLogbooks().names)
+  }
+
+  @Test
+  fun `the list rejects a bad limit or cursor`() = testApplication {
+    application { apiTestModule() }
+    val sam = signedIn()
+    val alice = signedIn()
+    sam.createLogbooks("Sam 1")
+    alice.createLogbooks("Alice 1")
+    val samId = sam.listLogbooks().ids.single()
+    val aliceId = alice.listLogbooks().ids.single()
+
+    suspend fun errorFor(query: String): Pair<String, String> {
+      val response = sam.get("/v1/logbooks$query")
+      assertEquals(HttpStatusCode.BadRequest, response.status, query)
+      val error = response.json().getValue("errors").jsonArray.single().jsonObject
+      return error.text("code") to error.text("pointer")
+    }
+
+    listOf("0", "101", "ten", "").forEach { assertEquals("limit_invalid" to "?limit", errorFor("?limit=$it")) }
+    assertEquals("cursor_invalid" to "?starting_after", errorFor("?starting_after=$aliceId"))
+    assertEquals("cursor_invalid" to "?ending_before", errorFor("?ending_before=${samId.lowercase()}"))
+    assertEquals("cursor_invalid" to "?starting_after", errorFor("?starting_after=tx_${samId.removePrefix("lb_")}"))
+    assertEquals("cursor_invalid" to "?ending_before", errorFor("?starting_after=$samId&ending_before=$samId"))
+    assertEquals(ListPage(emptyList(), emptyList(), hasMore = false), sam.listLogbooks("?limit=100&starting_after=$samId"))
   }
 
   @Test
