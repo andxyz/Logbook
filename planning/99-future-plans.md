@@ -2,9 +2,9 @@
 
 These items are not in the OpenAPI spec ticket.
 
-- The design for each one is in `planning/1_planning_api.md`.
+- The design for each one is in `planning/1-planning-api.md`.
 - The idempotency design is in `planning/idempotency-keys.md`.
-- The expert review that many of these items come from is in `planning/2_api_review.md`.
+- The expert review that many of these items come from is in `planning/2-api-review.md`.
 
 The order is the order to build them in. Each item needs the items above it.
 
@@ -26,7 +26,7 @@ Do these first. They change names and shapes that every later handler uses.
 
 - Rename the fields in `Traits.kt` from camelCase to `snake_case`: `filterReplaced` becomes `filter_replaced`.
 - Do this before any production data exists. After that, a rename needs a data migration of `txs.payload`.
-- `docs/erd_plan.md` says a trait key is stable for ever, so this is also the last cheap moment to fix unclear
+- `docs/erd-plan.md` says a trait key is stable for ever, so this is also the last cheap moment to fix unclear
   names. Proposed names, to confirm:
   - `receipt.invoice_no` becomes `invoice_number`
   - `oil_change.spec` becomes `viscosity`
@@ -46,7 +46,7 @@ Do these first. They change names and shapes that every later handler uses.
 
 ### 4. Errors and request parsing
 
-- One `StatusPages` setup turns every failure into `application/problem+json` in the shape of `1_planning_api.md`,
+- One `StatusPages` setup turns every failure into `application/problem+json` in the shape of `1-planning-api.md`,
   section "Errors".
 - A validation failure lists every bad field in `errors`.
 - Requests are parsed with a strict parser that rejects an unknown field. `AppJson` has `ignoreUnknownKeys = true`
@@ -89,7 +89,7 @@ Run `mise run app_db_comments` after the Exposed tables get their `.comment()` c
 
 It comes before login, because a login creates a user and writes the first event.
 
-- The `outbox_events` table, its guard trigger and its partial index. The SQL is in `1_planning_api.md`, section
+- The `outbox_events` table, its guard trigger and its partial index. The SQL is in `1-planning-api.md`, section
   "Outbox: tracing and audit".
 - One helper that a repository calls inside its transaction, after the change. The event and the change commit
   together.
@@ -116,7 +116,7 @@ No endpoint works without a session, so login comes before the resource handlers
 - The callback finds the user by `google_subject`, never by email, or creates the user with a random slug.
 - `users.email` is unique and is written again on each login. A Workspace address that passes to a new person then
   fails that person's first login. Decide the rule here.
-- `return_to` is checked against the pattern in `1_planning_api.md` and stored with the `state`.
+- `return_to` is checked against the pattern in `1-planning-api.md` and stored with the `state`.
 - A failed login redirects to the front-end with a fixed error code. It never shows Google's error text.
 - Each login writes a `user_logged_in` event, and each logout a `user_logged_out` event.
 
@@ -147,7 +147,7 @@ No endpoint works without a session, so login comes before the resource handlers
 ### 11. `/v1/me` and the slug rules
 
 - `GET /v1/me` and `PATCH /v1/me`.
-- The reserved slug list and the format rule from `1_planning_api.md`.
+- The reserved slug list and the format rule from `1-planning-api.md`.
 - `PATCH /v1/me` with `default_logbook` clears the old default and sets the new one in one transaction. The logbook
   must be the caller's own.
 - A slug that a user gives up stays held for that user for a time, so a stranger cannot take over old links.

@@ -14,7 +14,7 @@ This document describes our design and compares it with two articles by Brandur 
 - [Implementing Stripe-like Idempotency Keys in Postgres](https://brandur.org/idempotency-keys), October 2017. It
   shows a full server design for a request that also charges a card.
 
-The API contract is in `planning/1_planning_api.md`. The build order is in `planning/99_future_plans.md`, items 7, 16
+The API contract is in `planning/1-planning-api.md`. The build order is in `planning/99-future-plans.md`, items 7, 16
 and 17.
 
 ## Short answer
@@ -351,7 +351,7 @@ Three notes on this table:
 
 ## What the expert review changed
 
-The review is in `planning/2_api_review.md`. The Postgres reviewer ran each of these on PostgreSQL 18.
+The review is in `planning/2-api-review.md`. The Postgres reviewer ran each of these on PostgreSQL 18.
 
 | # | Found                                                                                   | Change                                                        |
 |---|-----------------------------------------------------------------------------------------|---------------------------------------------------------------|

@@ -153,8 +153,8 @@ description = "Selfheal task to unblock Serena when stale processes hold this wo
 run = "bin/selfheal_fix_serena.sh"
 
 [tasks.app_db_comments]
-description = "Generates db comments: a Flyway migration from Exposed .comment() calls"
-# Applies the new migration after it writes it. SchemaTest fails after a .comment() change until the new migration is committed
+description = "Migrates, then generates db comments from Exposed .comment() calls"
+# Writes the comments as the next Flyway migration, then applies it. SchemaTest fails after a .comment() change until it is committed
 env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", APP_DB_URL = "jdbc:postgresql://localhost:5432/logbook", APP_DB_USER = "logbook", APP_DB_PASSWORD = "logbook" }
 run = """
 set -e

@@ -2,7 +2,7 @@
 
 The purpose of this application is to provide a way for an end-user to manage "logbooks"
 
-see `docs/application_purpose.md` for more information if interested.
+see `docs/application-purpose.md` for more information if interested.
 
 ## 1. Docker Setup (macOS, Apple Silicon)
 
@@ -48,7 +48,7 @@ mise run lint_fix              # apply the hk fixes, then report what is left
 mise tasks                     # list all tasks
 ```
 
-Tasks in `mise.toml` use underscore prefixes (`app_`, `docs_`, `test_`) where the prefix answers **"What am I trying to do?"** (the user's goal, not the underlying tool such as `docker_` or `gradle_`), so shell autocomplete groups tasks functionally. See [`docs/mise_tasks.md`](docs/mise_tasks.md) for the full list.
+Tasks in `mise.toml` use underscore prefixes (`app_`, `docs_`, `test_`) where the prefix answers **"What am I trying to do?"** (the user's goal, not the underlying tool such as `docker_` or `gradle_`), so shell autocomplete groups tasks functionally. See [`docs/mise-tasks.md`](docs/mise-tasks.md) for the full list.
 
 ## 4. Install these plugins in IntelliJ IDEA
 

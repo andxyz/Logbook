@@ -19,7 +19,7 @@ answers **"What am I trying to do?"**. It names the goal, not the tool (no `dock
 |---|---|
 | `app_build` | Builds the fat jar to run the app with plain `java -jar` |
 | `app_clean` | Removes build outputs and generated OpenAPI docs for a fresh build |
-| `app_db_comments` | Generates db comments: a Flyway migration from Exposed `.comment()` calls |
+| `app_db_comments` | Migrates, then generates db comments from Exposed `.comment()` calls |
 | `app_db_migrate` | Applies new Flyway migrations to the local Compose Postgres |
 | `app_db_shell` | Opens a `pgcli` shell on the local Compose Postgres |
 | `app_dev` | Runs the app on the host with auto-reload for fast local edits |

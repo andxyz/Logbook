@@ -98,7 +98,7 @@ To work around these "code comments" rules, if the git commit does not merit thi
 
 - Serena runs in REPL mode. Call its tools through `serena_repl`, for example `lsp.find_symbol`
 - Line numbers start at 0. Convert them before you pass them to an `intellij` tool
-- Only one Serena can run on a worktree. See `docs/serena_mcp_plan.md` for the Kotlin language server lock
+- Only one Serena can run on a worktree. See `docs/serena-mcp-plan.md` for the Kotlin language server lock
 - After you add or move many files, run `mise run setup_serena_index`. Do not run it while a Claude session in this
   worktree has Serena connected
 - Store architecture notes with `mem.write_memory`. Do not copy facts there that the code or git history already shows
