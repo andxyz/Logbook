@@ -8,6 +8,7 @@ flyway = "13.13.0"
 go = "latest"
 gradle = "9.9.2"
 hk = "2.15.0"
+hurl = "8.1.0"
 java = "corretto-25.0.5.1.2" # 25 LTS
 maven = "3.10.2"
 node = "26.7.0"
@@ -98,6 +99,15 @@ description = "Runs test_e2e once for each environment: dev, test, staging, prod
 env = { APP_KTOR_ENV = "" }
 run = "./gradlew e2eTest --rerun --console=auto"
 
+[tasks.test_hurl]
+description = "Runs the Hurl API tests against the app on 127.0.0.1:8080"
+# Start the app first, for example with mise run app_dev. Each run signs in as new dev users and leaves their logbooks
+run = """
+set -e
+for _ in $(seq 1 60); do curl --fail --silent --output /dev/null http://127.0.0.1:8080/health && break; sleep 1; done
+hurl --test --variable host=http://127.0.0.1:8080 --variable user="hurl-$(date +%s)" src/e2eTest/hurl/*.hurl
+"""
+
 [tasks.catchall_test_no_skips]
 description = "Catchall task for test_everything: fails if the last test run skipped tests"
 # Reads the test and e2eTest results. A Testcontainers test skips when Docker is not reachable
@@ -116,14 +126,18 @@ description = "Catchall task for test_everything: builds the multi-platform app 
 run = "docker compose --profile app build app"
 
 [tasks.catchall_image_smoke]
-description = "Catchall task for test_everything: checks the built image answers /health"
-# Starts the app image from catchall_image_build with its compose dependencies, waits for GET /health, then removes the app container
+description = "Catchall task for test_everything: checks the built image answers /health and passes test_hurl"
+# Starts the app image from catchall_image_build, waits for GET /health, runs test_hurl, then removes the app container
 run = """
 set -e
 trap 'docker compose --profile app rm --stop --force app' EXIT
 docker compose --profile app up --detach --no-build --wait app
 for _ in $(seq 1 60); do
-  curl --fail --silent http://127.0.0.1:8080/health && echo && exit 0
+  if curl --fail --silent http://127.0.0.1:8080/health; then
+    echo
+    mise run test_hurl
+    exit 0
+  fi
   sleep 1
 done
 docker compose --profile app logs app | tail -n 50

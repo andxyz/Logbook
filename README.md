@@ -18,7 +18,8 @@ mise run app_dev                        # dev mode with auto-reload
 mise run app_db_migrate                 # run Flyway migrations against compose Postgres
 mise run app_db_shell                   # pgcli in docker-compose Postgres
 mise run test_e2e_all                   # once per env: dev, test, staging, prod
-mise run test_everything                # every check in order: lint, compile, tests, e2e, image build, image smoke
+mise run test_hurl                      # Hurl API tests in src/e2eTest/hurl against the app on 127.0.0.1:8080
+mise run test_everything                # every check in order: lint, compile, tests, e2e, image build, image smoke + Hurl
 ```
 
 - Health: `http://localhost:8080/health` (`mise run app_health`)

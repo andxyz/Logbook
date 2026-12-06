@@ -70,11 +70,19 @@ A developer ran `mise run app_services_only` and `mise run test_everything` in a
 passed, including `catchall_image_smoke`. The test results show 56 unit tests and 8 e2e tests passed, and none were
 skipped.
 
-### Checks still to run
+### Hurl tests
 
-- The manual curl check. Run `mise run app_dev`, then the curl commands in "Checks for each commit". The HTTP tests in
-  `LogbookApiTest` make the same calls, through the same plugins as `Application.module` but without Vault.
-- `intellij` `lint_files` did not run. `catchall_compile` and `ktfmt` did the same job.
+The manual curl check became the `test_hurl` task, so it runs the same way each time:
+
+- `src/e2eTest/hurl/*.hurl` make 24 requests against a running app on `127.0.0.1:8080`, with the session cookie
+  that `POST /dev/login` sets.
+- Each run signs in as new dev users named `hurl-<epoch seconds>`, so each run starts with no logbooks. The users
+  and their logbooks stay in the dev database.
+- `catchall_image_smoke` runs `test_hurl` against the app image, so `test_everything` runs the Hurl tests too. The
+  image runs with `APP_KTOR_ENV=dev`, where dev login is on.
+- On 2026-12-06 `test_hurl` passed against `mise run app_dev` and in `catchall_image_smoke`. A copy with one assert
+  turned round failed, so the asserts do check the responses.
+- `intellij` `lint_files` did not run in this pass. `catchall_compile` and `ktfmt` did the same job.
 
 ### Known problem: `go-vet` in a shell where Homebrew Go comes first
 
@@ -216,9 +224,5 @@ dev login and skipped the outbox, so the next pass must choose which of those to
 - `mise run test_unit`
 - `intellij` `lint_files` on the changed Kotlin files
 - After step 8: `mise run test_everything`
-- A manual check against `mise run app_dev`:
-  - `curl -c jar -X POST 'localhost:8080/dev/login?user=sam'`
-  - `curl -b jar -H 'Content-Type: application/json' -d '{"name":"Toyota Sienna"}' localhost:8080/v1/logbooks`
-  - `curl -b jar localhost:8080/v1/logbooks`
-  - a `PATCH` on the new ID
-  - the same calls with no cookie give 401
+- `mise run test_hurl` against `mise run app_dev`. It runs the Hurl files in `src/e2eTest/hurl`: the calls that a
+  front-end makes, from dev login to create, list and rename, with the error cases and a second user
