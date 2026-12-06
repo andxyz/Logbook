@@ -4,6 +4,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class PublicIdTest {
   @Test
@@ -27,5 +28,34 @@ class PublicIdTest {
     assertFailsWith<IllegalArgumentException> { PublicId.decode("SHORT") }
     assertFailsWith<IllegalArgumentException> { PublicId.decode("000000000000U") }
     assertFailsWith<IllegalArgumentException> { PublicId.decode("G000000000000") }
+  }
+
+  @Test
+  fun `an api id has the prefix of its resource`() {
+    val id = PublicId(Random.nextLong())
+    IdPrefix.entries.forEach { prefix ->
+      val text = id.toApiId(prefix)
+      assertEquals(prefix.text + id.encode(), text)
+      assertEquals(id, PublicId.parseApiId(prefix, text))
+    }
+    assertEquals("lb_0000000000001", PublicId(1).toApiId(IdPrefix.LOGBOOK))
+  }
+
+  @Test
+  fun `parseApiId accepts only the exact form that the api sends`() {
+    val text = PublicId(1).toApiId(IdPrefix.LOGBOOK)
+    listOf(
+        PublicId(1).toApiId(IdPrefix.TX),
+        text.removePrefix("lb_"),
+        "LB_0000000000001",
+        "lb_000000000000l",
+        "lb_000000000000I",
+        "lb_O000000000001",
+        "lb_0000000000001 ",
+        "lb_00000000000001",
+        "lb_G000000000000",
+        "",
+      )
+      .forEach { assertNull(PublicId.parseApiId(IdPrefix.LOGBOOK, it), it) }
   }
 }

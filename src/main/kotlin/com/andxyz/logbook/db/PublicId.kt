@@ -22,6 +22,8 @@ value class PublicId(val value: Long) {
 
   override fun toString(): String = encode()
 
+  fun toApiId(prefix: IdPrefix): String = prefix.text + encode()
+
   companion object {
     private const val ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
     const val LENGTH = 13
@@ -44,7 +46,22 @@ value class PublicId(val value: Long) {
       }
       return PublicId(bits.toLong())
     }
+
+    /** Accepts only the exact text that [toApiId] makes, so one resource never has two IDs in the API. */
+    fun parseApiId(prefix: IdPrefix, text: String): PublicId? {
+      if (!text.startsWith(prefix.text)) return null
+      val body = text.substring(prefix.text.length)
+      val id = runCatching { decode(body) }.getOrNull() ?: return null
+      return id.takeIf { it.encode() == body }
+    }
   }
+}
+
+enum class IdPrefix(val text: String) {
+  USER("usr_"),
+  LOGBOOK("lb_"),
+  TX("tx_"),
+  PROVIDER("prv_"),
 }
 
 object PublicIdSerializer : KSerializer<PublicId> {

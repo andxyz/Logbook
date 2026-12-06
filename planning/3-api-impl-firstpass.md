@@ -43,7 +43,7 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 |------|----------------------------------------------------|-----------|
 | 0    | Add this plan                                      | `80941a1` |
 | 1    | Flyway lock setting for index migrations           | `7163169` |
-| 2    | `logbooks.is_default` and the list index           |           |
+| 2    | `logbooks.is_default` and the list index           | `1006708` |
 | 3    | Prefixed `lb_` IDs with a strict parse             |           |
 | 4    | Problem errors and strict request parsing          |           |
 | 5    | Dev login and the session auth check               |           |
@@ -76,7 +76,7 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 - Extend `db/PublicId.kt` with a prefix per resource: `usr_`, `lb_`, `tx_`, `prv_`. Only `lb_` is used in this pass.
 - A strict parse for API input: the text must have the right prefix and be the exact form that `encode()` makes.
   Lower case, `O`, `I` and `L` fail. Today `PublicId.decode` accepts them, and the database code can keep that.
-- A bad ID in a path is 400 `id_invalid`.
+- `PublicId.parseApiId` returns `null` for a bad ID. Step 4 turns that into 400 `id_invalid`.
 - `PublicIdTest` covers the prefix, the wrong prefix and each non-canonical spelling.
 
 ### 4. Problem errors and strict request parsing
