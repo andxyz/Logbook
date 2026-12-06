@@ -1,11 +1,14 @@
 package com.andxyz.logbook.logbooks
 
 import com.andxyz.logbook.db.PublicId
-import com.andxyz.logbook.db.retryOnPublicIdCollision
+import com.andxyz.logbook.db.retryOnUniqueViolation
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.notExists
 import org.jetbrains.exposed.v1.jdbc.insertReturning
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
 
@@ -19,11 +22,13 @@ interface LogbookRepository {
 
 class ExposedLogbookRepository : LogbookRepository {
   override suspend fun create(logbook: NewLogbook): Logbook =
-    retryOnPublicIdCollision("logbooks_public_id_key") {
+    retryOnUniqueViolation("logbooks_public_id_key", "logbooks_one_default_per_user") { // a create at the same moment took the default
       suspendTransaction {
+        val userHasDefault = Logbooks.select(Logbooks.id).where { (Logbooks.userId eq logbook.userId) and Logbooks.isDefault }
         Logbooks.insertReturning {
             it[userId] = logbook.userId
             it[name] = logbook.name
+            it[isDefault] = notExists(userHasDefault)
           }
           .single()
           .let(::toLogbook)

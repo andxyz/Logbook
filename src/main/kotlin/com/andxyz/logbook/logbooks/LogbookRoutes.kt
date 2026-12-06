@@ -1,0 +1,45 @@
+package com.andxyz.logbook.logbooks
+
+import com.andxyz.logbook.api.RequestBody
+import com.andxyz.logbook.api.receiveRequestBody
+import com.andxyz.logbook.db.IdPrefix
+import com.andxyz.logbook.plugins.userId
+import io.ktor.http.*
+import io.ktor.server.response.*
+import io.ktor.server.routing.*
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+private const val NAME_MAX_LENGTH = 100
+
+@Serializable
+data class LogbookResponse(
+  val id: String,
+  @SerialName("object") val objectType: String,
+  val name: String,
+  @SerialName("is_default") val isDefault: Boolean,
+  @SerialName("created_at") val createdAt: String,
+  @SerialName("updated_at") val updatedAt: String,
+)
+
+fun Logbook.toResponse() =
+  LogbookResponse(publicId.toApiId(IdPrefix.LOGBOOK), "logbook", name, isDefault, createdAt.toString(), updatedAt.toString())
+
+fun Route.logbookRoutes(logbooks: LogbookRepository) {
+  route("/logbooks") {
+    post {
+      val body = call.receiveRequestBody()
+      body.allowFields(writable = setOf("name"))
+      val name = body.logbookName()
+      body.throwIfInvalid()
+      val logbook = logbooks.create(NewLogbook(call.userId, checkNotNull(name)))
+      call.respond(HttpStatusCode.Created, logbook.toResponse())
+    }
+  }
+}
+
+private fun RequestBody.logbookName(): String? {
+  val name = string("name", "name_invalid", NAME_MAX_LENGTH, required = true) ?: return null
+  if (name.isBlank()) error("name", "name_invalid", "name must not be empty or only spaces")
+  return name
+}

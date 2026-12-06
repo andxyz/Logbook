@@ -16,7 +16,6 @@ fun Route.apiV1Stubs() { // one stub per operation in openapi/documentation.yaml
   }
   route("/logbooks") {
     get { call.notImplemented() }
-    post { call.notImplemented() }
     route("/{logbook_id}") {
       get { call.notImplemented() }
       patch { call.notImplemented() }
