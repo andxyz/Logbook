@@ -40,7 +40,7 @@ fun writeCommentMigration(statements: List<String>, dir: File): File? {
   return file
 }
 
-/** Entry point for `mise run db-comments`. Run `flyway migrate` on `APP_DB_URL` first. */
+/** Entry point for `mise run app_db_comments`. Run `flyway migrate` on `APP_DB_URL` first. */
 fun main() {
   fun env(name: String) = System.getenv(name)?.takeIf { it.isNotBlank() } ?: error("$name is not set") // No AppConfig: runs without Vault
   HikariDataSource(

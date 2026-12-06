@@ -1,30 +1,46 @@
 # Mise Tasks
 
-Tasks in [`mise.toml`](../mise.toml) use underscore prefixes (`app_`, `docs_`, `test_`) for shell autocomplete. Each prefix answers **"What am I trying to do?"** (the user's goal, not the underlying tool such as `docker_` or `gradle_`), and any task involving tests starts with `test_` (except `catchall_` steps reserved for `test_everything`).
+Tasks in [`mise.toml`](../mise.toml) start with an underscore prefix, so shell autocomplete groups them. The prefix
+answers **"What am I trying to do?"**. It names the goal, not the tool (no `docker_` or `gradle_`).
+
+| Prefix | Goal |
+|---|---|
+| `app_` | Build, run and inspect the app and its local Compose stack |
+| `catchall_` | Run one step of `test_everything`. Only `test_everything` uses these tasks |
+| `cleanup_` | Free local disk space. Human developers run these tasks |
+| `docs_` | Write generated docs |
+| `ez_` | Do a common job in one step. Only human developers run these tasks, never AI agents |
+| `lint_` | Check or fix the format of tracked files |
+| `selfheal_` | Unblock an AI agent that is stuck, for example on a stale Serena process |
+| `setup_` | Set up local tools |
+| `test_` | Run tests. Every task that runs tests starts with `test_`, except the `catchall_` steps |
 
 | Task | Purpose |
 |---|---|
-| `app_build` | Build the runnable fat jar (`build/libs/logbook-all.jar`) |
-| `app_clean` | Remove build and generated OpenAPI doc outputs |
-| `app_db_migrate` | Run Flyway migrations against the local Compose Postgres database |
-| `app_db_shell` | Open a `pgcli` shell on the local Compose Postgres database |
-| `app_dev` | Run the app in dev mode with auto-reload |
-| `app_health` | Check the local app `/health` endpoint |
-| `app_image_build` | Build the multi-platform container image without starting services |
-| `app_logs` | Follow logs from the local Compose stack |
-| `app_services_only` | Start local backing services only (postgres, redis, vault) |
-| `app_stack` | Build and start the full app stack (backing services + app container) |
-| `app_stop` | Stop the local Compose app and backing services |
-| `test_unit` | Run unit and integration tests as the `test` environment |
-| `test_e2e` | Boot the fat jar as `test` and assert every log line is JSON |
-| `test_e2e_all` | Boot the fat jar once per environment (`dev`, `test`, `staging`, `prod`) |
-| `test_everything` | Run every check in order: lint, OpenAPI lint, compile, tests, e2e, image build, smoke |
-| `db-comments` | Write and apply the next Flyway migration for Exposed `.comment()` updates |
-| `db-docs` | Migrate Postgres with Flyway and generate `build-docs/erd` docs via `tbls` |
-| `docker-clean` | Prune Colima containers, images, volumes, and build cache |
-| `git_commit` | Have Claude write and make a commit following `AGENTS.md` |
-| `lint_fix` | Apply `hk` auto-fixes across tracked files |
-| `lint_only` | Check every tracked file with `hk` without modifying files |
-| `mcp-setup` | Build the Serena symbol index for the `serena` MCP server |
-| `openapi-lint` | Lint `src/main/resources/openapi/documentation.yaml` with Redocly CLI |
-| `selfheal_fix_serena` | Stop stale Serena processes blocking this worktree and rebuild the index |
+| `app_build` | Builds the fat jar to run the app with plain `java -jar` |
+| `app_clean` | Removes build outputs and generated OpenAPI docs for a fresh build |
+| `app_db_comments` | Generates db comments: a Flyway migration from Exposed `.comment()` calls |
+| `app_db_migrate` | Applies new Flyway migrations to the local Compose Postgres |
+| `app_db_shell` | Opens a `pgcli` shell on the local Compose Postgres |
+| `app_dev` | Runs the app on the host with auto-reload for fast local edits |
+| `app_health` | Checks that the local app is up through its `/health` endpoint |
+| `app_image_build` | Builds the multi-platform app image without starting services |
+| `app_logs` | Follows the logs of the local Compose stack |
+| `app_services_only` | Starts only the backing services, so `app_dev` can run on the host |
+| `app_stack` | Builds and starts the backing services and the app container |
+| `app_stop` | Stops the local app container and backing services |
+| `catchall_compile` | Catchall task for `test_everything`: finds compile errors before any test runs |
+| `catchall_image_build` | Catchall task for `test_everything`: builds the multi-platform app image |
+| `catchall_image_smoke` | Catchall task for `test_everything`: checks the built image answers `/health` |
+| `catchall_test_no_skips` | Catchall task for `test_everything`: fails if the last test run skipped tests |
+| `cleanup_disk` | Cleanup task to free Colima disk space |
+| `docs_erd` | Generates ERD documentation in `build-docs/erd` |
+| `ez_git_commit` | Ez task for humans: Claude commits the staged changes per `AGENTS.md` |
+| `lint_fix` | Fixes what `hk` can fix, then reports what is left |
+| `lint_only` | Checks every tracked file before a commit, without changes |
+| `selfheal_fix_serena` | Selfheal task to unblock Serena when stale processes hold this worktree |
+| `setup_serena_index` | Setup task to build the Serena symbol index for the `serena` MCP server |
+| `test_e2e` | Boots the fat jar as the test environment and checks every log line is JSON |
+| `test_e2e_all` | Runs `test_e2e` once for each environment: `dev`, `test`, `staging`, `prod` |
+| `test_everything` | Runs every check in order and stops at the first failure |
+| `test_unit` | Runs unit and integration tests as the test environment |

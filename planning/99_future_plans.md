@@ -18,7 +18,7 @@ Do these first. They change names and shapes that every later handler uses.
 - Flyway holds its own transaction open while it runs a migration. The index build waits for that transaction to
   end, and Flyway waits for the index. Neither moves, and the app never starts. A reviewer reproduced this with the
   repo's Flyway 13.13.0.
-- Set `flyway.postgresql.transactional.lock=false` in `Migrations.kt` and in the `db-comments` and `db-docs` mise
+- Set `flyway.postgresql.transactional.lock=false` in `Migrations.kt` and in the `app_db_comments` and `docs_erd` mise
   tasks. Add the setting to the ADR.
 - It comes first because item 5 has index migrations.
 
@@ -74,7 +74,7 @@ How to write them, under the repo's zero-downtime rules:
   writes while the index builds.
 - A foreign key is added as `NOT VALID`, then `VALIDATE CONSTRAINT` in the next migration.
 
-Run `mise run db-comments` after the Exposed tables get their `.comment()` calls.
+Run `mise run app_db_comments` after the Exposed tables get their `.comment()` calls.
 
 ### 6. The `providers` table
 

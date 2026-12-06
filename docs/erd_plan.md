@@ -182,11 +182,11 @@ tx.traits[Odometer]?.km
 ### Column comments and generated docs
 
 - Column comments live in the Exposed tables: `.comment("...")` on each column in the `<Entity>.kt` files.
-- `mise run db-comments` writes them into the next Flyway migration (`V<n>__update_column_comments.sql`). It asks
+- `mise run app_db_comments` writes them into the next Flyway migration (`V<n>__update_column_comments.sql`). It asks
   Exposed's `MigrationUtils` for the schema diff and keeps only the `COMMENT ON COLUMN` statements.
-- `SchemaTest` fails when a `.comment()` changed and nobody ran `mise run db-comments`.
+- `SchemaTest` fails when a `.comment()` changed and nobody ran `mise run app_db_comments`.
 - The hand-written migrations keep `COMMENT ON TABLE`, `TYPE` and `FUNCTION`. Exposed has no table comments.
-- `mise run db-docs` runs `flyway migrate`, then `tbls` writes `build-docs/erd/README.md` with every table, the
+- `mise run docs_erd` runs `flyway migrate`, then `tbls` writes `build-docs/erd/README.md` with every table, the
   comments and a Mermaid ERD.
 - Why Flyway: `docs/arch-decision-record/db-migrations.md`.
 
@@ -213,7 +213,7 @@ The Mr. Lube visit (oil, oil filter, engine air filter, cabin air filter) is one
    - `V3__create_logbooks.sql`
    - `V4__create_txs.sql` (indexes: `(logbook_id, occurred_at DESC)`, GIN on `payload`)
    - `V5__create_tags.sql` (`tags` and `logbooks_tags`)
-   - `V6__update_column_comments.sql`, written by `mise run db-comments`
+   - `V6__update_column_comments.sql`, written by `mise run app_db_comments`
    - Developers reset local data once: `docker compose down -v`. The old `entries` history is still in their database.
 2. **Change `UserSession`** to hold `userId: Long`.
 3. **Add dependencies.** `exposed-json` for the `jsonb` column and `exposed-migration-jdbc` for the comment migrations.
@@ -223,5 +223,5 @@ The Mr. Lube visit (oil, oil filter, engine air filter, cabin air filter) is one
    `txs/providers/`).
 6. **Tests.** Testcontainers tests for each repository: FK cascade from `logbooks` to `txs`, the `public_id` default, the
    `updated_at` trigger, unknown trait keys are rejected, and the enum drift test.
-7. **Docs.** Run `mise run db-docs` and check the ERD.
+7. **Docs.** Run `mise run docs_erd` and check the ERD.
 8. **API.** Write the new OpenAPI spec after the schema merges. That is a separate ticket.

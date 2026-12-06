@@ -52,7 +52,7 @@ trusted_project_path_patterns:
 mise-install = "mise install --quiet"
 
 [post-start]
-serena-index = "mise run mcp-setup"
+serena-index = "mise run setup_serena_index"
 ```
 
 - `pre-start` blocks worktree creation, so the tools are installed before you start `claude` there. Installs are usually
@@ -67,10 +67,10 @@ Serena updates its index while it runs, but a bump to `serena-agent` or `taplo` 
 
 ```toml
 [post-merge]
-refresh-tools = "mise install --quiet && mise run mcp-setup"
+refresh-tools = "mise install --quiet && mise run setup_serena_index"
 ```
 
-For worktrees that already exist: `wt step for-each -- mise run mcp-setup`.
+For worktrees that already exist: `wt step for-each -- mise run setup_serena_index`.
 
 ### 5. Open each new worktree in IntelliJ
 
@@ -108,6 +108,6 @@ Rules:
 
 - Connect Serena in one Claude session per worktree. A forked or resumed session starts a second Serena while the first
   session's Serena still runs. Stop the first one, then run `/mcp` and reconnect `serena`.
-- Do not run `mise run mcp-setup` while a Claude session in that worktree has Serena connected. The `post-start` hook is
+- Do not run `mise run setup_serena_index` while a Claude session in that worktree has Serena connected. The `post-start` hook is
   safe, because it runs before any session starts.
 - To find the holder: `lsof "$HOME/Library/Application Support/JetBrains/analyzer/workspaces/"*.mv.db`.

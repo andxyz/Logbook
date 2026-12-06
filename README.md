@@ -27,21 +27,21 @@ mise run test_unit                      # APP_KTOR_ENV=test; Testcontainers test
 mise run test_e2e                       # boots the fat jar as the test env and checks logs are JSON
 mise run test_e2e_all                   # same, once per env: dev, test, staging, prod
 mise run test_everything                # every check in order: lint, compile, tests, e2e, image build, image smoke test
-mise run db-comments                    # after a .comment() change: writes the next Flyway migration with the comments
-mise run db-docs                        # build-docs/erd/README.md: tables, column comments and a Mermaid ERD
+mise run app_db_comments                # after a .comment() change: writes the next Flyway migration with the comments
+mise run docs_erd                       # build-docs/erd/README.md: tables, column comments and a Mermaid ERD
 mise run app_build                      # build/libs/logbook-all.jar (./gradlew buildFatJar --console=auto)
 ```
 
 - Health: `http://localhost:8080/health` (`mise run app_health`)
 - Swagger UI: `http://localhost:8080/swagger`, spec at `/openapi`. Both are on only in dev (`APP_OPENAPI_DOCS`)
-- `mise run openapi-lint` checks `src/main/resources/openapi/documentation.yaml` with Redocly CLI
+- `mise run lint_only` also checks `src/main/resources/openapi/documentation.yaml` with Redocly CLI
 - Config: `src/main/resources/application.toml`, with per-environment overrides in `application-{dev,test,staging,prod}.toml`
 
 ## 3. Local develop mise setup
 
 ```shell
 mise install
-mise run mcp-setup             # build the Serena index of the Kotlin and TOML files for the serena MCP server
+mise run setup_serena_index    # build the Serena index of the Kotlin and TOML files for the serena MCP server
 mise run selfheal_fix_serena   # stop stale Serena processes that block this worktree's Serena
 mise run lint_only             # check every tracked file with hk, change nothing
 mise run lint_fix              # apply the hk fixes, then report what is left
