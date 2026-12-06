@@ -18,6 +18,7 @@ object Logbooks : LongIdTable("logbooks") {
   val publicId = publicId()
   val userId = reference("user_id", Users, onDelete = ReferenceOption.CASCADE).comment("Owner. Deleting the user deletes the logbook")
   val name = text("name").comment("e.g. Toyota Sienna")
+  val isDefault = bool("is_default").default(false).comment("The logbook that the dashboard opens. At most one per user")
   val createdAt = createdAt()
   val updatedAt = updatedAt()
 }
@@ -27,6 +28,7 @@ data class Logbook(
   val publicId: PublicId,
   val userId: Long,
   val name: String,
+  val isDefault: Boolean,
   val createdAt: Instant,
   val updatedAt: Instant,
 )

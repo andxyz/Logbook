@@ -44,6 +44,7 @@ class ExposedLogbookRepository : LogbookRepository {
       publicId = PublicId(row[Logbooks.publicId]),
       userId = row[Logbooks.userId].value,
       name = row[Logbooks.name],
+      isDefault = row[Logbooks.isDefault],
       createdAt = row[Logbooks.createdAt].toInstant(),
       updatedAt = row[Logbooks.updatedAt].toInstant(),
     )

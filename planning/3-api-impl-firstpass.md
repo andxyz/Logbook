@@ -42,7 +42,7 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 | Step | Commit                                             | Hash      |
 |------|----------------------------------------------------|-----------|
 | 0    | Add this plan                                      | `80941a1` |
-| 1    | Flyway lock setting for index migrations           |           |
+| 1    | Flyway lock setting for index migrations           | `7163169` |
 | 2    | `logbooks.is_default` and the list index           |           |
 | 3    | Prefixed `lb_` IDs with a strict parse             |           |
 | 4    | Problem errors and strict request parsing          |           |
@@ -63,9 +63,10 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 ### 2. Schema for logbooks
 
 - `V7__add_logbooks_is_default.sql`: `is_default boolean NOT NULL DEFAULT false`, with a column comment.
-- `V8__create_logbooks_default_and_list_indexes.sql` with a `.sql.conf` that sets `executeInTransaction=false`:
-  - `CREATE UNIQUE INDEX CONCURRENTLY logbooks_one_default_per_user ON logbooks (user_id) WHERE is_default`
-  - `CREATE INDEX CONCURRENTLY logbooks_user_created_idx ON logbooks (user_id, created_at DESC, id DESC)`
+- One index for each migration. Each has a `.sql.conf` that sets `executeInTransaction=false`. A failed concurrent
+  build then leaves no half-done migration:
+  - `V8`: `CREATE UNIQUE INDEX CONCURRENTLY logbooks_one_default_per_user ON logbooks (user_id) WHERE is_default`
+  - `V9`: `CREATE INDEX CONCURRENTLY logbooks_user_created_idx ON logbooks (user_id, created_at DESC, id DESC)`
 - Add `isDefault` to `Logbooks` and `Logbook` in `logbooks/Logbook.kt`.
 - `SchemaTest`: one user cannot have two default logbooks. Keep the column comments in step with the code, as
   `columnCommentStatements` expects.
@@ -157,7 +158,7 @@ Not in this pass. Each item keeps its place in `planning/99-future-plans.md`:
 - `src/main/kotlin/com/andxyz/logbook/logbooks/`: `Logbook.kt`, `LogbookRepository.kt`, a new `LogbookRoutes.kt`
 - `src/main/kotlin/com/andxyz/logbook/db/PublicId.kt`, `db/Migrations.kt`
 - `src/main/kotlin/com/andxyz/logbook/config/AppConfig.kt` and the `application-*.toml` files
-- `src/main/resources/db/migration/V7__...` and `V8__...`
+- `src/main/resources/db/migration/V7__...` to `V9__...`
 - `src/main/resources/openapi/documentation.yaml`: only the removed `501` responses
 - `src/test/kotlin/com/andxyz/logbook/`: `OpenApiRoutesTest.kt`, `SchemaTest.kt`, `db/PublicIdTest.kt`, a new
   `logbooks/LogbookApiTest.kt`

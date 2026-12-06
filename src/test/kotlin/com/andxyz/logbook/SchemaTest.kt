@@ -1,7 +1,9 @@
 package com.andxyz.logbook
 
 import com.andxyz.logbook.db.columnCommentStatements
+import com.andxyz.logbook.db.isUniqueViolation
 import com.andxyz.logbook.logbooks.ExposedLogbookRepository
+import com.andxyz.logbook.logbooks.Logbook
 import com.andxyz.logbook.logbooks.Logbooks
 import com.andxyz.logbook.logbooks.NewLogbook
 import com.andxyz.logbook.tags.ExposedTagRepository
@@ -133,6 +135,20 @@ class SchemaTest {
     assertEquals(logbook, logbooks.find(logbook.publicId))
     assertTrue(logbook.publicId.value != logbook.id, "public_id should not be the internal id")
     assertEquals(listOf(logbook), logbooks.listForUser(user.id))
+  }
+
+  @Test
+  fun `a user has at most one default logbook`() = runBlocking {
+    val user = newUser()
+    val first = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
+    val second = logbooks.create(NewLogbook(user.id, "House"))
+    val other = logbooks.create(NewLogbook(newUser().id, "Bike"))
+    fun makeDefault(logbook: Logbook) = transaction(db) { Logbooks.update({ Logbooks.id eq logbook.id }) { it[isDefault] = true } }
+
+    makeDefault(first)
+    makeDefault(other)
+    val error = assertFailsWith<ExposedSQLException> { makeDefault(second) }
+    assertTrue(error.isUniqueViolation("logbooks_one_default_per_user"), error.message)
   }
 
   @Test
