@@ -1,7 +1,9 @@
 # Mise Tasks
 
-Tasks in [`mise.toml`](../mise.toml) start with an underscore prefix, so shell autocomplete groups them. The prefix
-answers **"What am I trying to do?"**. It names the goal, not the tool (no `docker_` or `gradle_`).
+Tasks in [`mise.toml`](../mise.toml) start with an underscore prefix, so shell autocomplete groups them.
+The task should answer **"What am I trying to do?"**.
+It names the goal, not the tool (no `docker_` or `gradle_`).
+Better names are "app_build", "test_everything", "docs_erd", "setup_"
 
 | Prefix | Goal |
 |---|---|
@@ -14,6 +16,16 @@ answers **"What am I trying to do?"**. It names the goal, not the tool (no `dock
 | `selfheal_` | Unblock an AI agent that is stuck, for example on a stale Serena process |
 | `setup_` | Set up local tools |
 | `test_` | Run tests. Every task that runs tests starts with `test_`, except the `catchall_` steps |
+
+## Mise descriptions
+
+Each `description` is beside the task in `mise.toml`.
+Maintaining the table below will be annoying, but at least it shows the current thinking.
+
+```shell
+# The contents of the following table comes from formatting the output of
+mise tasks --all
+```
 
 | Task | Purpose |
 |---|---|
