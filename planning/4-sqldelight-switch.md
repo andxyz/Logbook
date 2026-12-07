@@ -41,8 +41,8 @@ Not in this pass:
 
 - [x] 0. Add this plan
 - [x] 1. Migrations as `.sqm` files, Flyway on the generated `.sql`
-- [ ] 2. SQLDelight on the Hikari pool
-- [ ] 3. `UserRepository` on SQLDelight
+- [x] 2. SQLDelight on the Hikari pool
+- [x] 3. `UserRepository` on SQLDelight
 - [ ] 4. `LogbookRepository` on SQLDelight
 - [ ] 5. `TagRepository` on SQLDelight
 - [ ] 6. `TxRepository` on SQLDelight

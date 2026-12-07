@@ -5,7 +5,9 @@ import com.andxyz.logbook.config.KtorEnv
 import com.andxyz.logbook.config.OpenApiSettings
 import com.andxyz.logbook.config.SessionStore
 import com.andxyz.logbook.config.SessionsSettings
+import com.andxyz.logbook.db.appDatabase
 import com.andxyz.logbook.plugins.AppJson
+import com.andxyz.logbook.plugins.Repositories
 import com.andxyz.logbook.plugins.configureAuthentication
 import com.andxyz.logbook.plugins.configureHttp
 import com.andxyz.logbook.plugins.configureMonitoring
@@ -28,6 +30,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.io.TempDir
+import org.postgresql.ds.PGSimpleDataSource
 
 class OpenApiRoutesTest {
   private val config = load(KtorEnv.TEST)
@@ -47,7 +50,7 @@ class OpenApiRoutesTest {
     configureSessions(SessionsSettings(SessionStore.MEMORY, 30.minutes), config.redis)
     configureAuthentication()
     configureOpenApi(OpenApiSettings(outputDir.path, docsEnabled))
-    configureRouting()
+    configureRouting(Repositories(appDatabase(PGSimpleDataSource()))) // no test here runs a query, so nothing connects
   }
 
   @Test

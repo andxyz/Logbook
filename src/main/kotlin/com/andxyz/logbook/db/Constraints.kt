@@ -1,7 +1,6 @@
 package com.andxyz.logbook.db
 
 import java.sql.SQLException
-import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 
 private const val UNIQUE_VIOLATION = "23505"
 
@@ -17,7 +16,7 @@ suspend fun <T> retryOnPublicIdCollision(constraint: String, insert: suspend () 
 suspend fun <T> retryOnUniqueViolation(vararg constraints: String, insert: suspend () -> T): T =
   try {
     insert()
-  } catch (e: ExposedSQLException) {
+  } catch (e: SQLException) {
     if (constraints.none { e.isUniqueViolation(it) }) throw e
     insert()
   }

@@ -19,9 +19,6 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
-import org.jetbrains.exposed.v1.jdbc.Database
-import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
-import org.junit.jupiter.api.BeforeEach
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 
@@ -30,16 +27,11 @@ class DevLoginTest {
   companion object {
     @Container @JvmStatic val postgres = testPostgres()
 
-    private val db: Database by lazy { postgres.migratedDatabase() }
-  }
-
-  @BeforeEach
-  fun useTestDatabase() {
-    TransactionManager.defaultDatabase = db
+    private val db by lazy { postgres.migratedDatabase() }
   }
 
   private fun ApplicationTestBuilder.appWithWhoAmI(devLoginEnabled: Boolean = true) = application {
-    apiTestModule(devLoginEnabled)
+    apiTestModule(db.database, devLoginEnabled)
     routing { authenticate(SESSION_AUTH) { get("/whoami") { call.respondText(call.userId.toString()) } } }
   }
 

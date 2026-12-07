@@ -1,0 +1,21 @@
+package com.andxyz.logbook.db
+
+import app.cash.sqldelight.ColumnAdapter
+import app.cash.sqldelight.driver.jdbc.asJdbcDriver
+import com.andxyz.logbook.db.migrations.Users
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import javax.sql.DataSource
+
+object InstantAdapter : ColumnAdapter<Instant, OffsetDateTime> {
+  override fun decode(databaseValue: OffsetDateTime): Instant = databaseValue.toInstant()
+
+  override fun encode(value: Instant): OffsetDateTime = value.atOffset(ZoneOffset.UTC)
+}
+
+fun appDatabase(dataSource: DataSource): AppDatabase =
+  AppDatabase(
+    driver = dataSource.asJdbcDriver(),
+    usersAdapter = Users.Adapter(created_atAdapter = InstantAdapter, updated_atAdapter = InstantAdapter),
+  )

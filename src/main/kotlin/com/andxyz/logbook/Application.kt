@@ -35,7 +35,7 @@ fun Application.module(config: AppConfig) {
     log.warn("Config is for {} but {}={}, so log lines carry the wrong environment", env.id, KtorEnv.ENV_VAR, processEnv?.id)
   }
   val secrets = loadSecrets(config.vault, env)
-  configureDatabase(config.database, secrets)
+  val database = configureDatabase(config.database, secrets)
 
   configureSerialization()
   configureHttp()
@@ -43,5 +43,5 @@ fun Application.module(config: AppConfig) {
   configureSessions(config.sessions, config.redis)
   configureAuthentication()
   configureOpenApi(config.openapi)
-  configureRouting(config.auth.devLoginEnabled)
+  configureRouting(Repositories(database), config.auth.devLoginEnabled)
 }

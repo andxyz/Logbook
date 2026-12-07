@@ -8,8 +8,8 @@ import com.andxyz.logbook.testing.cookieClient
 import com.andxyz.logbook.testing.devLogin
 import com.andxyz.logbook.testing.migratedDatabase
 import com.andxyz.logbook.testing.testPostgres
-import com.andxyz.logbook.users.ExposedUserRepository
 import com.andxyz.logbook.users.NewUser
+import com.andxyz.logbook.users.SqlDelightUserRepository
 import io.ktor.client.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
@@ -29,9 +29,7 @@ import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.BeforeEach
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -41,12 +39,12 @@ class LogbookApiTest {
   companion object {
     @Container @JvmStatic val postgres = testPostgres()
 
-    private val db: Database by lazy { postgres.migratedDatabase() }
+    private val db by lazy { postgres.migratedDatabase() }
   }
 
   @BeforeEach
   fun useTestDatabase() {
-    TransactionManager.defaultDatabase = db
+    TransactionManager.defaultDatabase = db.exposed
   }
 
   private fun newUserName() = "u-" + UUID.randomUUID().toString().take(8)
@@ -65,7 +63,7 @@ class LogbookApiTest {
 
   @Test
   fun `create needs a session`() = testApplication {
-    application { apiTestModule() }
+    application { apiTestModule(db.database) }
     val response = client.createLogbook("""{"name":"Toyota Sienna"}""")
     assertEquals(HttpStatusCode.Unauthorized, response.status)
     assertEquals("unauthenticated", response.json().text("code"))
@@ -73,7 +71,7 @@ class LogbookApiTest {
 
   @Test
   fun `create returns the logbook, and only the first logbook is the default`() = testApplication {
-    application { apiTestModule() }
+    application { apiTestModule(db.database) }
     val client = signedIn()
 
     val first = client.createLogbook("""{"name":"Toyota Sienna"}""")
@@ -95,7 +93,7 @@ class LogbookApiTest {
 
   @Test
   fun `create rejects a bad body and lists every bad field`() = testApplication {
-    application { apiTestModule() }
+    application { apiTestModule(db.database) }
     val client = signedIn()
 
     suspend fun errorsFor(body: String): List<Pair<String, String>> {
@@ -147,7 +145,7 @@ class LogbookApiTest {
 
   @Test
   fun `the list pages forward and back, newest first`() = testApplication {
-    application { apiTestModule() }
+    application { apiTestModule(db.database) }
     val client = signedIn()
     assertEquals(ListPage(emptyList(), emptyList(), hasMore = false), client.listLogbooks())
     client.createLogbooks("L1", "L2", "L3", "L4", "L5")
@@ -156,18 +154,18 @@ class LogbookApiTest {
 
   @Test
   fun `logbooks with the same created_at keep their order across pages`() = testApplication {
-    application { apiTestModule() }
+    application { apiTestModule(db.database) }
     val name = newUserName()
     val client = signedIn(name)
     client.createLogbooks("L1", "L2", "L3", "L4", "L5")
-    val user = checkNotNull(ExposedUserRepository().findByGoogleSubject("dev:$name"))
-    transaction(db) { exec("UPDATE logbooks SET created_at = '2026-12-01T00:00:00Z' WHERE user_id = ${user.id}") }
+    val user = checkNotNull(SqlDelightUserRepository(db.database).findByGoogleSubject("dev:$name"))
+    db.execute("UPDATE logbooks SET created_at = '2026-12-01T00:00:00Z' WHERE user_id = ${user.id}")
     pagesForwardAndBack(client)
   }
 
   @Test
   fun `the list shows only the caller's logbooks`() = testApplication {
-    application { apiTestModule() }
+    application { apiTestModule(db.database) }
     val sam = signedIn()
     val alice = signedIn()
     sam.createLogbooks("Sam 1", "Sam 2")
@@ -178,7 +176,7 @@ class LogbookApiTest {
 
   @Test
   fun `the list rejects a bad limit or cursor`() = testApplication {
-    application { apiTestModule() }
+    application { apiTestModule(db.database) }
     val sam = signedIn()
     val alice = signedIn()
     sam.createLogbooks("Sam 1")
@@ -209,7 +207,7 @@ class LogbookApiTest {
 
   @Test
   fun `rename changes the name and moves updated_at`() = testApplication {
-    application { apiTestModule() }
+    application { apiTestModule(db.database) }
     val client = signedIn()
     val created = client.createLogbook("""{"name":"Toyota Sienna"}""").json()
 
@@ -227,7 +225,7 @@ class LogbookApiTest {
 
   @Test
   fun `a rename to the same name writes nothing`() = testApplication {
-    application { apiTestModule() }
+    application { apiTestModule(db.database) }
     val client = signedIn()
     val created = client.createLogbook("""{"name":"Toyota Sienna"}""").json()
 
@@ -238,7 +236,7 @@ class LogbookApiTest {
 
   @Test
   fun `rename finds only the caller's own logbook`() = testApplication {
-    application { apiTestModule() }
+    application { apiTestModule(db.database) }
     val sam = signedIn()
     val alice = signedIn()
     val samsId = sam.createLogbook("""{"name":"Toyota Sienna"}""").json().text("id")
@@ -254,7 +252,7 @@ class LogbookApiTest {
 
   @Test
   fun `rename rejects a bad id and a bad body`() = testApplication {
-    application { apiTestModule() }
+    application { apiTestModule(db.database) }
     val client = signedIn()
     val id = client.createLogbook("""{"name":"Toyota Sienna"}""").json().text("id")
 
@@ -275,7 +273,8 @@ class LogbookApiTest {
 
   @Test
   fun `creates at the same moment make exactly one default`() = runBlocking {
-    val user = ExposedUserRepository().create(NewUser("google-${UUID.randomUUID()}", "${UUID.randomUUID()}@example.com", "Sam"))
+    val user =
+      SqlDelightUserRepository(db.database).create(NewUser("google-${UUID.randomUUID()}", "${UUID.randomUUID()}@example.com", "Sam"))
     val repository = ExposedLogbookRepository()
 
     val created = (1..8).map { async(Dispatchers.IO) { repository.create(NewLogbook(user.id, "Logbook $it")) } }.awaitAll()

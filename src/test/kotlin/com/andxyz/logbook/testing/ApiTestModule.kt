@@ -2,6 +2,8 @@ package com.andxyz.logbook.testing
 
 import com.andxyz.logbook.config.AppConfig
 import com.andxyz.logbook.config.KtorEnv
+import com.andxyz.logbook.db.AppDatabase
+import com.andxyz.logbook.plugins.Repositories
 import com.andxyz.logbook.plugins.configureAuthentication
 import com.andxyz.logbook.plugins.configureHttp
 import com.andxyz.logbook.plugins.configureMonitoring
@@ -19,14 +21,14 @@ import kotlin.test.assertEquals
 val apiTestConfig: AppConfig =
   AppConfig.load(KtorEnv.TEST, overrides = mapOf("database" to mapOf("url" to "jdbc:postgresql://set-by-the-test")))
 
-/** The API part of `Application.module`, without Vault or a database connection. A test that reads the database connects it. */
-fun Application.apiTestModule(devLoginEnabled: Boolean = true) {
+/** The API part of `Application.module`, without Vault. The test passes its database. */
+fun Application.apiTestModule(database: AppDatabase, devLoginEnabled: Boolean = true) {
   configureSerialization()
   configureHttp()
   configureMonitoring(apiTestConfig.datadog)
   configureSessions(apiTestConfig.sessions, apiTestConfig.redis)
   configureAuthentication()
-  configureRouting(devLoginEnabled)
+  configureRouting(Repositories(database), devLoginEnabled)
 }
 
 fun ApplicationTestBuilder.cookieClient(): HttpClient = createClient { install(HttpCookies) }

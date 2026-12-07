@@ -112,6 +112,7 @@ dependencies {
   implementation(libs.exposed.java.time)
   implementation(libs.exposed.json)
   implementation(libs.exposed.migration.jdbc)
+  implementation(libs.sqldelight.jdbc.driver)
   implementation(libs.hikari)
   implementation(libs.flyway.core)
   runtimeOnly(libs.flyway.postgresql)

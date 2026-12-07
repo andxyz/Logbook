@@ -73,6 +73,28 @@ A column gets `AS <KotlinType>` in its migration when its domain type is not the
 The `import` lines for these types are at the top of the `.sqm` file. The generated `.sql` file has no `import` and no
 `AS` type, so Flyway runs plain Postgres SQL.
 
+### Queries
+
+- Each feature has one `.sq` file in its own package, for example
+  `src/main/sqldelight/com/andxyz/logbook/users/Users.sq`. SQLDelight writes `UsersQueries` into the Kotlin package of
+  the repository.
+- Each statement has a label, and the label is the name of the generated function (`selectByGoogleSubject`).
+- The generated row class has the column names (`public_url_slug`). One `toUser()` function in the repository maps
+  it to the domain model by name, so the row class does not leave the repository.
+
+### The driver and transactions
+
+- `appDatabase(dataSource)` in `db/Adapters.kt` builds the `AppDatabase` on the Hikari pool that Flyway also uses.
+  Each repository gets the `AppDatabase` in its constructor.
+- For a statement outside a transaction, the JDBC driver takes a connection from the pool and gives it back. In a
+  transaction it keeps one connection for the current thread.
+- The pool must keep `autoCommit = true`, which is the Hikari default. The driver does not start a transaction on a
+  connection that has it off.
+- JDBC blocks its thread. `io` in `db/Transactions.kt` runs a block on `Dispatchers.IO`. The block is not a `suspend`
+  function, so a transaction cannot move to a different thread.
+- SQLDelight does not run a failed transaction again. A retry is explicit, as in `retryOnUniqueViolation`.
+- The driver does not wrap exceptions. A unique violation is a `PSQLException` with the SQL state `23505`.
+
 ## Rejected
 
 - Flyway `.sql` files, with each table declared again in a SQLDelight `.sq` file. Each schema change is then written
@@ -80,6 +102,8 @@ The `import` lines for these types are at the top of the `.sqm` file. The genera
 - `V1` to `V9` left as `.sql`, with one hand-written schema file for SQLDelight. It also declares five tables twice.
 - Flyway on the output folder of SQLDelight, as the SQLDelight docs show. SQLDelight empties that folder on each run
   and writes no `.sql.conf` file, so `flywayMigrations` builds a second folder from it.
+- The r2dbc driver with `generateAsync`. Flyway and Hikari use JDBC already, and the JDBC driver is the one that the
+  SQLDelight docs show for a JVM server.
 
 ## Consequences
 

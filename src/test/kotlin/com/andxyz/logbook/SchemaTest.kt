@@ -23,11 +23,12 @@ import com.andxyz.logbook.txs.traits.OilChangeData
 import com.andxyz.logbook.txs.traits.TraitBag
 import com.andxyz.logbook.txs.traits.Warranty
 import com.andxyz.logbook.txs.traits.WarrantyData
-import com.andxyz.logbook.users.ExposedUserRepository
 import com.andxyz.logbook.users.NewUser
+import com.andxyz.logbook.users.SqlDelightUserRepository
 import com.andxyz.logbook.users.User
 import com.andxyz.logbook.users.Users
 import java.math.BigDecimal
+import java.sql.SQLException
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
@@ -39,7 +40,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
-import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
@@ -54,17 +54,17 @@ class SchemaTest {
   companion object {
     @Container @JvmStatic val postgres = testPostgres()
 
-    private val db: Database by lazy { postgres.migratedDatabase() }
+    private val db by lazy { postgres.migratedDatabase() }
   }
 
-  private val users = ExposedUserRepository()
+  private val users by lazy { SqlDelightUserRepository(db.database) }
   private val logbooks = ExposedLogbookRepository()
   private val tags = ExposedTagRepository()
   private val txs = ExposedTxRepository()
 
   @BeforeEach
   fun useTestDatabase() {
-    TransactionManager.defaultDatabase = db
+    TransactionManager.defaultDatabase = db.exposed
   }
 
   private fun unique() = UUID.randomUUID().toString()
@@ -74,20 +74,15 @@ class SchemaTest {
     return users.create(if (slug == null) user else user.copy(publicUrlSlug = slug))
   }
 
-  private fun query(sql: String): List<String> =
-    transaction(db) {
-      exec(sql) { rs -> buildList { while (rs.next()) add(rs.getString(1)) } }.orEmpty()
-    }
-
   @Test
   fun `column comments come from the Exposed tables`() {
     assertEquals(
       emptyList(),
-      columnCommentStatements(db),
+      columnCommentStatements(db.exposed),
       "A .comment() changed. Run `mise run app_db_comments` and commit the new migration",
     )
     val comment =
-      query(
+      db.query(
         "SELECT col_description('txs'::regclass, attnum) FROM pg_attribute WHERE attrelid = 'txs'::regclass AND attname = 'payload'",
       )
     assertTrue(comment.single().startsWith("Trait bag, e.g."), "txs.payload comment: $comment")
@@ -95,15 +90,15 @@ class SchemaTest {
 
   @Test
   fun `kotlin enums match the postgres enums`() {
-    assertEquals(TxProvidedBy.entries.map { it.name.lowercase() }, query("SELECT unnest(enum_range(NULL::tx_provided_by))::text"))
-    assertEquals(TxEntryType.entries.map { it.name.lowercase() }, query("SELECT unnest(enum_range(NULL::tx_entry_type))::text"))
+    assertEquals(TxProvidedBy.entries.map { it.name.lowercase() }, db.query("SELECT unnest(enum_range(NULL::tx_provided_by))::text"))
+    assertEquals(TxEntryType.entries.map { it.name.lowercase() }, db.query("SELECT unnest(enum_range(NULL::tx_entry_type))::text"))
   }
 
   @Test
   fun `users are found by google subject, which is unique`() = runBlocking {
     val user = newUser()
     assertEquals(user, users.findByGoogleSubject(user.googleSubject))
-    assertFailsWith<ExposedSQLException> { users.create(NewUser(user.googleSubject, "other@example.com", "Other")) }
+    assertFailsWith<SQLException> { users.create(NewUser(user.googleSubject, "other@example.com", "Other")) }
     Unit
   }
 
@@ -115,14 +110,14 @@ class SchemaTest {
     assertTrue(first.publicUrlSlug != second.publicUrlSlug)
     val picked = newUser(slug = "sam-${unique()}")
     assertTrue(picked.publicUrlSlug.startsWith("sam-"))
-    assertFailsWith<ExposedSQLException> { newUser(slug = picked.publicUrlSlug) }
+    assertFailsWith<SQLException> { newUser(slug = picked.publicUrlSlug) }
     Unit
   }
 
   @Test
   fun `updated_at changes on update`() = runBlocking {
     val user = newUser()
-    transaction(db) { Users.update({ Users.id eq user.id }) { it[displayName] = "Sam Stevens" } }
+    transaction(db.exposed) { Users.update({ Users.id eq user.id }) { it[displayName] = "Sam Stevens" } }
     val updated = assertNotNull(users.find(user.id))
     assertEquals(user.createdAt, updated.createdAt)
     assertTrue(updated.updatedAt > user.updatedAt, "updated_at should move forward")
@@ -144,7 +139,7 @@ class SchemaTest {
     val first = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
     val second = logbooks.create(NewLogbook(user.id, "House"))
     val other = logbooks.create(NewLogbook(newUser().id, "Bike"))
-    fun makeDefault(logbook: Logbook) = transaction(db) { Logbooks.update({ Logbooks.id eq logbook.id }) { it[isDefault] = true } }
+    fun makeDefault(logbook: Logbook) = transaction(db.exposed) { Logbooks.update({ Logbooks.id eq logbook.id }) { it[isDefault] = true } }
 
     makeDefault(first)
     makeDefault(other)
@@ -173,7 +168,7 @@ class SchemaTest {
     assertEquals(OilChangeData("0W-20", true), found.traits[OilChange])
     assertTrue(CabinAirFilter in found.traits)
     assertEquals(null, found.traits[Warranty])
-    val withOilChange = query("SELECT id FROM txs WHERE jsonb_exists(payload, 'oil_change') AND logbook_id = ${logbook.id}")
+    val withOilChange = db.query("SELECT id FROM txs WHERE jsonb_exists(payload, 'oil_change') AND logbook_id = ${logbook.id}")
     assertEquals(listOf(created.id.toString()), withOilChange)
   }
 
@@ -216,11 +211,11 @@ class SchemaTest {
     val tx = txs.create(NewTx(logbook.id, TxProvidedBy.MANUAL, free, TraitBag.EMPTY, Instant.now()))
     tags.tag(logbook.id, tags.create("House-${UUID.randomUUID()}").id)
 
-    transaction(db) { Users.deleteWhere { Users.id eq user.id } }
+    transaction(db.exposed) { Users.deleteWhere { Users.id eq user.id } }
 
     assertEquals(null, logbooks.findForUser(user.id, logbook.publicId))
     assertEquals(null, txs.find(tx.publicId))
-    assertEquals(0L, transaction(db) { LogbooksTags.selectAll().where { LogbooksTags.logbookId eq logbook.id }.count() })
-    assertEquals(0L, transaction(db) { Logbooks.selectAll().where { Logbooks.userId eq user.id }.count() })
+    assertEquals(0L, transaction(db.exposed) { LogbooksTags.selectAll().where { LogbooksTags.logbookId eq logbook.id }.count() })
+    assertEquals(0L, transaction(db.exposed) { Logbooks.selectAll().where { Logbooks.userId eq user.id }.count() })
   }
 }
