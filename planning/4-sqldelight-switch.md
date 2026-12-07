@@ -48,7 +48,69 @@ Not in this pass:
 - [x] 6. `TxRepository` on SQLDelight
 - [x] 7. Column comment test in place of the Exposed comment loop
 - [x] 8. Remove Exposed
-- [ ] 9. Results in this plan
+- [x] 9. Results in this plan
+
+## Result
+
+All nine steps are done. The app has one SQL library, SQLDelight 2.4.1, and Exposed is not in the build.
+
+### Changes from the first draft
+
+- Steps 2 and 3 are one commit. SQLDelight asks for the adapters of a table only after a query uses that table, so
+  the driver setup had no caller without the first repository.
+- `set_updated_at()` is in the Flyway-only file of `V1`. The parser accepts a plpgsql function only with `:=` and
+  with `PLPGSQL` in upper case. That rewrite changes the stored function text, so the function moved unchanged.
+- `DEFAULT false` in `V7` is `DEFAULT FALSE`. It is the only statement that changed.
+- The other statements on the "to check" list parse as they were: `DEFAULT random_public_id()`, the `~` and
+  `jsonb_typeof` checks, `USING gin`, and the quoted `"name"` in `V6`.
+- `flywayMigrations` is a small task class in `build.gradle.kts`. It puts a blank line between the generated SQL and
+  the Flyway-only file.
+- Only the checksums of `V1` to `V5` and `V7` changed. `V6`, `V8` and `V9` kept theirs.
+- `inTransaction` came with step 4, where `rename` first needed it.
+- The tests expect `SQLException`, not `PSQLException`. It names no driver class.
+- `db-migrations.md` still names Exposed twice, as history: it wrote `V6`, and its comment generator is a rejected
+  option. No other file in `src`, `gradle`, `docs`, `AGENTS.md` or `README.md` names it.
+
+### Found on the way
+
+- SQLDelight reads `V10__2fa` as version 102. `MigrationFilesTest` checks the names.
+- SQLDelight cannot parse `NOT VALID`, `VALIDATE CONSTRAINT`, `DROP INDEX CONCURRENTLY` or `UNIQUE USING INDEX`. The
+  zero-downtime rules need all four, so they go in `.flyway.sql` files. `db-sqldelight.md` and
+  `99-future-plans.md` say so.
+- `INSERT ... ON CONFLICT (...) DO NOTHING RETURNING *` compiles. The idempotency design needs it.
+- A migration with only Flyway-only statements works as an empty `.sqm` file with its `.flyway.sql` file.
+
+### Checks that passed
+
+- A database from the `.sql` files of `3d9d963` and one from the new files give the same `pg_dump --schema-only`
+  output, 759 lines each.
+- `flyway repair` on the database from the old files, then `flyway migrate`: no pending migration.
+- `mise run app_db_repair` ran on the Compose Postgres of this worktree. It kept its data.
+- `mise run test_unit --rerun`: 58 tests, none skipped. That is 2 more than before, from `MigrationFilesTest`.
+- `mise run test_e2e`: the fat jar boots as `test`, 5 tests. The jar has the 9 `.sql` files, both `.sql.conf` files
+  and no Exposed class.
+- `mise run test_hurl` against `mise run app_dev`: 24 requests in 3 files.
+- `build/flyway/db/migration` is the same after each of steps 2 to 8 as after step 1.
+- `mise run lint_only` before each commit. `intellij` `lint_files` reports only the raw SQL in the test helper
+  `TestDatabase`, which is its purpose.
+
+### Not run here
+
+- `mise run test_everything`. The developer runs it. It adds `test_e2e_all` for the other three environments, the
+  skipped-test check, the image build and the image smoke test.
+
+### Known items
+
+- Gradle prints one deprecation warning, for `Configuration.setVisible`. The SQLDelight plugin 2.4.1 and the Kotlin
+  plugin both call it. It is a warning until Gradle 10. Whether it was there before the switch was not checked.
+- A `dev` database in a different worktree or on a different machine that ran `V1` to `V9` as `.sql` files needs
+  `mise run app_db_repair` once. Until then the app stops at boot with a checksum error.
+- The SQLDelight changelog lists a fix for a connection leak when a commit or rollback fails, not yet in a
+  release (issue 6401). This comes from the research for this plan and was not reproduced here.
+
+### Next
+
+The second API pass is still paused. `planning/3-api-impl-firstpass.md`, section "Next", has its first choice.
 
 ## Layout after the switch
 
