@@ -36,45 +36,9 @@ sqldelight {
       dialect(libs.sqldelight.postgresql.dialect)
       deriveSchemaFromMigrations = true
       verifyMigrations = true
-      migrationOutputDirectory = layout.buildDirectory.dir("sqldelight-migrations")
-      migrationOutputFileFormat = ".sql"
     }
   }
 }
-
-abstract class FlywayMigrations : DefaultTask() {
-  @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val generated: DirectoryProperty
-
-  @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val sources: DirectoryProperty
-
-  @get:OutputDirectory abstract val output: DirectoryProperty
-
-  @TaskAction
-  fun write() {
-    val out = output.get().asFile.also { it.deleteRecursively() }.also { it.mkdirs() }
-    val sourceDir = sources.get().asFile
-    generated.get().asFile.listFiles().orEmpty().forEach { sql ->
-      val flywayOnly = sourceDir.resolve("${sql.nameWithoutExtension}.flyway.sql")
-      val appended = if (flywayOnly.exists()) "\n" + flywayOnly.readText() else ""
-      out.resolve(sql.name).writeText(sql.readText().trimEnd() + "\n" + appended)
-    }
-    sourceDir.listFiles().orEmpty().filter { it.name.endsWith(".sql.conf") }.forEach { it.copyTo(out.resolve(it.name)) }
-  }
-}
-
-val flywayMigrations =
-  tasks.register<FlywayMigrations>("flywayMigrations") {
-    description = "Write the files that Flyway runs: the SQL of each .sqm, then its .flyway.sql, and each .sql.conf"
-    group = "build"
-    dependsOn("generateMainAppDatabaseMigrations")
-    generated = layout.buildDirectory.dir("sqldelight-migrations")
-    sources = layout.projectDirectory.dir("src/main/sqldelight/com/andxyz/logbook/db/migrations")
-    output = layout.buildDirectory.dir("flyway/db/migration")
-  }
-
-val flywayResources = layout.buildDirectory.dir("flyway")
-
-sourceSets.main { resources.srcDir(flywayMigrations.map { flywayResources.get() }) }
 
 dependencies {
   // Web

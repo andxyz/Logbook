@@ -10,9 +10,3 @@ CREATE TABLE users
     created_at      timestamptz AS Instant NOT NULL DEFAULT now(),
     updated_at      timestamptz AS Instant NOT NULL DEFAULT now()
 );
-
-CREATE TRIGGER users_set_updated_at
-    BEFORE UPDATE ON users
-    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-
-COMMENT ON TABLE users IS 'A person who signs in with Google, e.g. Sam';

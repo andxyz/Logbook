@@ -1,5 +1,10 @@
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS citext;
+
+CREATE TYPE tx_provided_by AS ENUM ('manual', 'toyota_dealership', 'mr_lube');
 COMMENT ON TYPE tx_provided_by IS 'Who reported a tx, e.g. mr_lube. Selects the TxProvider and its allowed traits';
 
+CREATE TYPE tx_entry_type AS ENUM ('spend', 'fund');
 COMMENT ON TYPE tx_entry_type IS 'spend = money paid out, fund = money received';
 
 CREATE FUNCTION set_updated_at() RETURNS trigger

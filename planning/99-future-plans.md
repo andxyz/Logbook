@@ -74,11 +74,11 @@ How to write them, under the repo's zero-downtime rules:
   writes while the index builds.
 - A foreign key is added as `NOT VALID`, then `VALIDATE CONSTRAINT` in the next migration.
 
-Each migration is a `.sqm` file (`docs/arch-decision-record/db-sqldelight.md`):
+Each migration is a Flyway `.sql` file (`docs/arch-decision-record/db-sqldelight.md`):
 
 - Write a `COMMENT ON COLUMN` for each new column in its migration. `SchemaTest` fails when a column has none.
-- SQLDelight cannot parse `DROP INDEX CONCURRENTLY`, `NOT VALID`, `VALIDATE CONSTRAINT` or `UNIQUE USING INDEX`. Put
-  those statements in the `.flyway.sql` file of the migration.
+- A migration that creates or changes a type, a table or a column also has a `.sqm` file with the same name, for
+  SQLDelight. `SchemaTest` fails when the two files give different columns.
 
 ### 6. The `providers` table
 

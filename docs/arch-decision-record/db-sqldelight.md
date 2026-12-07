@@ -7,61 +7,46 @@
 
 Management decided that the app uses SQLDelight for its SQL. SQLDelight reads SQL files at build time and writes
 type-safe Kotlin for them. It must know the schema to check a query. Flyway owns every schema change
-(`db-migrations.md`). So both tools must work from the same migration files.
+(`db-migrations.md`). So the two descriptions of the schema must agree.
 
 ## Decision
 
-SQLDelight 2 with the PostgreSQL dialect derives the schema from the migrations. Flyway runs SQL that the build writes
-from the same files.
+Flyway runs hand-written `.sql` files. SQLDelight 2 with the PostgreSQL dialect derives the schema from `.sqm` files
+that repeat only the types and the columns.
 
-### One set of migration files
+### Two files for a change to a table
 
-- A migration is a file `V<n>__<name>.sqm` in `src/main/sqldelight/com/andxyz/logbook/db/migrations`.
-- `deriveSchemaFromMigrations` makes SQLDelight apply the `.sqm` files in version order. No table is declared a second
-  time for SQLDelight.
-- `verifyMigrations` fails the build when a migration does not parse, or when it names a table or column that does
-  not exist.
-- The Gradle task `flywayMigrations` writes one `.sql` file for each `.sqm` file to `build/flyway/db/migration`. That
-  folder is on the classpath as `db/migration`. So the app, the tests, the fat jar and the image run the same files.
-- The mise tasks that call the Flyway CLI run `flywayMigrations` first.
-- The name must have a letter right after `V<n>__`. SQLDelight reads `V10__2fa` as version 102.
+- The Flyway migration is `V<n>__<name>.sql` in `src/main/resources/db/migration`. It is plain Postgres SQL, and it is
+  the only file that changes a database.
+- A migration that creates a type, or creates or changes a table, also has `V<n>__<name>.sqm` with the same name in
+  `src/main/sqldelight/com/andxyz/logbook/db/migrations`. It has the `CREATE TYPE`, `CREATE TABLE` and
+  `ALTER TABLE` statements of the `.sql` file, with the Kotlin types below.
+- A migration that changes no type and no column has no `.sqm` file. Indexes, triggers, functions, comments and
+  extensions are only in the `.sql` file.
+- `deriveSchemaFromMigrations` makes SQLDelight apply the `.sqm` files in version order. `verifyMigrations` fails the
+  build when one does not parse.
 
-### Statements that SQLDelight cannot parse
+### The two files must agree
 
-The PostgreSQL grammar of SQLDelight covers less than Postgres does. For each statement, use the first treatment
-that works:
+- `SchemaTest` runs the `.sqm` statements in a second schema of the migrated test database. It fails when a column
+  differs from the Flyway schema in name, order, type, nullability, default or identity.
+- `MigrationFilesTest` fails when a `.sqm` file has no `.sql` file with the same name.
+- The `.sqm` name must have a letter right after `V<n>__`. SQLDelight reads `V10__2fa` as version 102.
 
-1. Write the statement as usual.
-2. Write it in a form that parses and gives the same schema. For example, `DEFAULT false` does not parse and
-   `DEFAULT FALSE` does.
-3. Put it in `V<n>__<name>.flyway.sql`, next to the `.sqm` file. SQLDelight does not read that file.
-   `flywayMigrations` adds it to the end of the generated `.sql` file, so it runs in the same Flyway version.
+### What the `.sqm` grammar cannot parse
 
-These statements need treatment 3 in SQLDelight 2.4.1:
+The PostgreSQL grammar of SQLDelight covers less than Postgres does. This matters only for the `.sqm` files:
 
-- `CREATE FUNCTION` in SQL
-- `CREATE FUNCTION` in plpgsql that assigns with `=` or names the language in lower case. `set_updated_at()` does both
-- `COMMENT ON TYPE` and `COMMENT ON FUNCTION`
-- `ADD CONSTRAINT ... NOT VALID` and `VALIDATE CONSTRAINT`
-- `ADD CONSTRAINT ... UNIQUE USING INDEX`
-- `DROP INDEX CONCURRENTLY`
-
-SQLDelight does not see a statement in a `.flyway.sql` file. So a statement that adds, removes or changes a column
-must be in the `.sqm` file. If not, the queries compile against the wrong schema.
-
-A migration that has only such statements is an empty `.sqm` file with its `.flyway.sql` file.
-
-### Flyway script configuration
-
-A migration with `CREATE INDEX CONCURRENTLY` needs `executeInTransaction=false` (`db-zero-downtime.md`). The file
-is `V<n>__<name>.sql.conf`, next to the `.sqm` file. `flywayMigrations` copies it.
-
-`MigrationFilesTest` fails when a `.flyway.sql` or `.sql.conf` file has no `.sqm` file with the same name, because the
-build does not use such a file.
+- SQLDelight 2.4.1 matches some keywords as exact text. `DEFAULT false` and `LANGUAGE plpgsql` do not parse, and
+  `DEFAULT FALSE` does. Write keywords in upper case in a `.sqm` file.
+- If a column constraint does not parse, leave it out of the `.sqm` file. SQLDelight needs the column name, the type,
+  `NOT NULL` and whether a default exists.
+- Statements that it cannot parse at all, such as `DROP INDEX CONCURRENTLY`, `NOT VALID` and `CREATE FUNCTION` in
+  SQL, change no column. So they are never in a `.sqm` file.
 
 ### Kotlin types for columns
 
-A column gets `AS <KotlinType>` in its migration when its domain type is not the default type of SQLDelight:
+A column gets `AS <KotlinType>` in its `.sqm` file when its domain type is not the default type of SQLDelight:
 
 | Column                     | Kotlin type                       |
 |----------------------------|-----------------------------------|
@@ -70,8 +55,7 @@ A column gets `AS <KotlinType>` in its migration when its domain type is not the
 | `txs.payload`              | `JsonObject`                      |
 | Each `timestamptz` column  | `Instant`                         |
 
-The `import` lines for these types are at the top of the `.sqm` file. The generated `.sql` file has no `import` and no
-`AS` type, so Flyway runs plain Postgres SQL.
+The `import` lines for these types are at the top of the `.sqm` file.
 
 ### Queries
 
@@ -99,25 +83,21 @@ The `import` lines for these types are at the top of the `.sqm` file. The genera
 
 ## Rejected
 
-- Flyway `.sql` files, with each table declared again in a SQLDelight `.sq` file. Each schema change is then written
-  twice, and the build does not check the migrations.
-- `V1` to `V9` left as `.sql`, with one hand-written schema file for SQLDelight. It also declares five tables twice.
-- Flyway on the output folder of SQLDelight, as the SQLDelight docs show. SQLDelight empties that folder on each run
-  and writes no `.sql.conf` file, so `flywayMigrations` builds a second folder from it.
+- The `.sqm` files as the only source, with the Flyway `.sql` files generated by the build. This is the setup in the
+  SQLDelight docs, and the app had it for a short time. Flyway's checksum was then on a generated file, so a
+  SQLDelight upgrade that prints SQL in a different way fails the checksum of each applied migration. A statement
+  that SQLDelight cannot parse also needed a second, Flyway-only file and a custom Gradle task.
+- Each table declared in a `.sq` file. A `.sqm` file per migration can be compared with its `.sql` file in review.
 - The r2dbc driver with `generateAsync`. Flyway and Hikari use JDBC already, and the JDBC driver is the one that the
   SQLDelight docs show for a JVM server.
 
 ## Consequences
 
-- Flyway's checksum is on the generated `.sql` file. An edit to an applied `.sqm` or `.flyway.sql` file fails the
-  check, as before.
-- The move from `.sql` to `.sqm` changed the checksums of `V1` to `V5` and `V7` once. The schema is the same: a
-  `pg_dump` of a database from the old files equals one from the new files. A `dev` database that ran the old files
-  needs `mise run app_db_repair` once.
-- A new Postgres feature can need treatment 3 until SQLDelight supports it.
+- A change to a table is written twice. `SchemaTest` finds a difference, but only after the developer runs the tests.
+- The build does not check the Flyway `.sql` files. The tests do, because they run each migration on Postgres.
+- Flyway's checksum is on a file that a developer wrote. A SQLDelight upgrade cannot change it.
 
 ## Sources
 
 - SQLDelight, migrations for PostgreSQL on the JVM: <https://sqldelight.github.io/sqldelight/latest/jvm_postgresql/migrations/>
 - SQLDelight, column types for PostgreSQL: <https://sqldelight.github.io/sqldelight/latest/jvm_postgresql/types/>
-- Flyway, script configuration files: <https://documentation.red-gate.com/fd/reference/script-configuration>

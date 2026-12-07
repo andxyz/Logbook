@@ -16,20 +16,19 @@ comments. So it used Flyway, but it hid Flyway behind a Gradle task, and `mise r
 
 Flyway owns every schema change.
 
-- The migrations are versioned `.sqm` files in `src/main/sqldelight/com/andxyz/logbook/db/migrations`. The build
-  writes the `.sql` file that Flyway runs for each one (`db-sqldelight.md`). Flyway records each one in
+- The migrations are versioned SQL files in `src/main/resources/db/migration`. Flyway records each one in
   `flyway_schema_history`.
+- A migration that creates or changes a type or a table also has a `.sqm` file for SQLDelight (`db-sqldelight.md`).
 - The app runs the Flyway library at boot (`migrate()` in `db/Migrations.kt`, called from `configureDatabase`).
-- Developers and tools run the Flyway CLI. `mise run docs_erd` runs `flyway migrate`. `mise run app_db_repair` runs
-  `flyway repair`.
+- Developers and tools run the Flyway CLI. `mise run docs_erd` runs `flyway migrate`.
 - The Flyway CLI in `mise.toml` and the Flyway library in `gradle/libs.versions.toml` use the same version (13.13.0).
   Change both together.
 
 ## Column comments are written in the migration
 
-- A migration that adds a column also has its `COMMENT ON COLUMN`. `V7__add_logbooks_is_default.sqm` is an example.
+- A migration that adds a column also has its `COMMENT ON COLUMN`. `V7__add_logbooks_is_default.sql` is an example.
 - `SchemaTest` fails when a column of a table has no comment. `mise run docs_erd` shows the comments in the ERD docs.
-- `V6__update_column_comments.sqm` has the comments of the first five tables. A generator wrote it from the Exposed
+- `V6__update_column_comments.sql` has the comments of the first five tables. A generator wrote it from the Exposed
   tables, before the app moved to SQLDelight (`db-sqldelight.md`).
 - `FlywayVersionTest` fails when the Flyway versions in `mise.toml` and `gradle/libs.versions.toml` differ.
 

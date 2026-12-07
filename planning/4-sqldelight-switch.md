@@ -49,6 +49,7 @@ Not in this pass:
 - [x] 7. Column comment test in place of the Exposed comment loop
 - [x] 8. Remove Exposed
 - [x] 9. Results in this plan
+- [x] 10. Flyway runs hand-written `.sql` files again, with `.sqm` files only for SQLDelight
 
 ## Result
 
@@ -107,6 +108,38 @@ All nine steps are done. The app has one SQL library, SQLDelight 2.4.1, and Expo
   `mise run app_db_repair` once. Until then the app stops at boot with a checksum error.
 - The SQLDelight changelog lists a fix for a connection leak when a commit or rollback fails, not yet in a
   release (issue 6401). This comes from the research for this plan and was not reproduced here.
+
+### Change after the result: step 10
+
+Steps 1 to 9 made the `.sqm` files the only source, and the build generated the `.sql` files for Flyway. Step 10
+turns that round. The sections above describe the first setup, so read this one first.
+
+Why:
+
+- Flyway's checksum was on a generated file. A SQLDelight upgrade that prints SQL in a different way then fails
+  the checksum of each applied migration.
+- SQLDelight cannot parse `DROP INDEX CONCURRENTLY`, `NOT VALID`, `VALIDATE CONSTRAINT` or `UNIQUE USING INDEX`. Its
+  grammar on `master` is the same. Each needed a second, Flyway-only file.
+
+What step 10 did:
+
+- `V1` to `V9` and the two `.sql.conf` files are in `src/main/resources/db/migration` again, the same bytes as in
+  `3d9d963`. So the checksums are the first ones again, and no `pg_dump` comparison was needed.
+- Six `.sqm` files stay, for `V1` to `V5` and `V7`. Each has only the types or the table columns of its `.sql`
+  file, with the `AS` types.
+- Gone: the Gradle task `flywayMigrations`, the `.flyway.sql` file, and the mise task `app_db_repair`. The mise
+  tasks read the source folder with no Gradle step.
+- New in `SchemaTest`: the `.sqm` statements run in a second schema, and each column must equal the Flyway one.
+  The test failed when `numeric(19, 4)` was `numeric(18, 4)` in a `.sqm` file, and passes with the real files.
+- `MigrationFilesTest` now checks that each `.sqm` file has a `.sql` file with the same name.
+- The repositories, the queries and the adapters did not change.
+
+This replaces these earlier points:
+
+- "Known items": no database needs `app_db_repair`. The Compose Postgres of this worktree got one `flyway repair`
+  to go back to the first checksums.
+- "Found on the way": the statements that SQLDelight cannot parse are now only in `.sql` files, which it does
+  not read.
 
 ### Next
 

@@ -37,24 +37,11 @@ run = "./gradlew clean --console=auto"
 
 [tasks.app_db_migrate]
 description = "Applies new Flyway migrations to the local Compose Postgres"
-# Gradle first writes the .sql files that Flyway runs from the .sqm migrations
-env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:build/flyway/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false" }
+env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false" }
 run = """
 set -e
-./gradlew flywayMigrations --console=auto
 docker compose up -d --wait postgres
 flyway migrate
-"""
-
-[tasks.app_db_repair]
-description = "Aligns the Flyway checksums in the local Compose Postgres with the migration files"
-# For a database that ran V1 to V9 as .sql files. The schema and the data stay as they are
-env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:build/flyway/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false" }
-run = """
-set -e
-./gradlew flywayMigrations --console=auto
-docker compose up -d --wait postgres
-flyway repair
 """
 
 [tasks.app_db_shell]
@@ -183,10 +170,9 @@ run = "bin/selfheal_fix_serena.sh"
 [tasks.docs_erd]
 description = "Generates ERD documentation in build-docs/erd"
 # Migrates the Compose Postgres with Flyway first. Then tbls writes Markdown docs with a Mermaid ERD
-env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:build/flyway/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false" }
+env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false" }
 run = """
 set -e
-./gradlew flywayMigrations --console=auto
 docker compose up -d --wait postgres
 flyway migrate
 tbls doc --rm-dist

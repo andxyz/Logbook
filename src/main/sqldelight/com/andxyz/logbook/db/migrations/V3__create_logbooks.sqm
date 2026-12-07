@@ -10,11 +10,3 @@ CREATE TABLE logbooks
     created_at timestamptz AS Instant NOT NULL DEFAULT now(),
     updated_at timestamptz AS Instant NOT NULL DEFAULT now()
 );
-
-CREATE INDEX logbooks_user_id_idx ON logbooks (user_id);
-
-CREATE TRIGGER logbooks_set_updated_at
-    BEFORE UPDATE ON logbooks
-    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-
-COMMENT ON TABLE logbooks IS 'One per maintained thing, e.g. Toyota Sienna';
