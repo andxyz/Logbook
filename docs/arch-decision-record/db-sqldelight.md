@@ -81,6 +81,8 @@ The `import` lines for these types are at the top of the `.sqm` file. The genera
 - Each statement has a label, and the label is the name of the generated function (`selectByGoogleSubject`).
 - The generated row class has the column names (`public_url_slug`). One `toUser()` function in the repository maps
   it to the domain model by name, so the row class does not leave the repository.
+- SQLDelight has no dynamic SQL. A query with an optional part is one statement for each form. The logbook list has
+  three: the first page, the page after a cursor and the page before a cursor.
 
 ### The driver and transactions
 
@@ -90,8 +92,8 @@ The `import` lines for these types are at the top of the `.sqm` file. The genera
   transaction it keeps one connection for the current thread.
 - The pool must keep `autoCommit = true`, which is the Hikari default. The driver does not start a transaction on a
   connection that has it off.
-- JDBC blocks its thread. `io` in `db/Transactions.kt` runs a block on `Dispatchers.IO`. The block is not a `suspend`
-  function, so a transaction cannot move to a different thread.
+- JDBC blocks its thread. `io` and `inTransaction` in `db/Transactions.kt` run a block on `Dispatchers.IO`. The block
+  is not a `suspend` function, so a transaction cannot move to a different thread.
 - SQLDelight does not run a failed transaction again. A retry is explicit, as in `retryOnUniqueViolation`.
 - The driver does not wrap exceptions. A unique violation is a `PSQLException` with the SQL state `23505`.
 

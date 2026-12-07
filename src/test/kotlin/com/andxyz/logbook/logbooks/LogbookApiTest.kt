@@ -29,8 +29,6 @@ import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
-import org.junit.jupiter.api.BeforeEach
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 
@@ -40,11 +38,6 @@ class LogbookApiTest {
     @Container @JvmStatic val postgres = testPostgres()
 
     private val db by lazy { postgres.migratedDatabase() }
-  }
-
-  @BeforeEach
-  fun useTestDatabase() {
-    TransactionManager.defaultDatabase = db.exposed
   }
 
   private fun newUserName() = "u-" + UUID.randomUUID().toString().take(8)
@@ -275,7 +268,7 @@ class LogbookApiTest {
   fun `creates at the same moment make exactly one default`() = runBlocking {
     val user =
       SqlDelightUserRepository(db.database).create(NewUser("google-${UUID.randomUUID()}", "${UUID.randomUUID()}@example.com", "Sam"))
-    val repository = ExposedLogbookRepository()
+    val repository = SqlDelightLogbookRepository(db.database)
 
     val created = (1..8).map { async(Dispatchers.IO) { repository.create(NewLogbook(user.id, "Logbook $it")) } }.awaitAll()
 

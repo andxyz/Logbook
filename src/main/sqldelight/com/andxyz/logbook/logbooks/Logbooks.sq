@@ -1,0 +1,35 @@
+insert:
+INSERT INTO logbooks (user_id, name, is_default)
+VALUES (:user_id, :name, NOT EXISTS (SELECT 1 FROM logbooks WHERE user_id = :user_id AND is_default))
+RETURNING *;
+
+selectForUser:
+SELECT *
+FROM logbooks
+WHERE user_id = :user_id AND public_id = :public_id;
+
+rename:
+UPDATE logbooks
+SET name = :name
+WHERE user_id = :user_id AND public_id = :public_id AND name <> :name;
+
+selectFirstPage:
+SELECT *
+FROM logbooks
+WHERE user_id = :user_id
+ORDER BY created_at DESC, id DESC
+LIMIT :limit;
+
+selectPageAfter:
+SELECT *
+FROM logbooks
+WHERE user_id = :user_id AND (created_at, id) < (:created_at, :id)
+ORDER BY created_at DESC, id DESC
+LIMIT :limit;
+
+selectPageBefore:
+SELECT *
+FROM logbooks
+WHERE user_id = :user_id AND (created_at, id) > (:created_at, :id)
+ORDER BY created_at ASC, id ASC
+LIMIT :limit;

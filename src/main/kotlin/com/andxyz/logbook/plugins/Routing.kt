@@ -1,8 +1,8 @@
 package com.andxyz.logbook.plugins
 
 import com.andxyz.logbook.db.AppDatabase
-import com.andxyz.logbook.logbooks.ExposedLogbookRepository
 import com.andxyz.logbook.logbooks.LogbookRepository
+import com.andxyz.logbook.logbooks.SqlDelightLogbookRepository
 import com.andxyz.logbook.logbooks.logbookRoutes
 import com.andxyz.logbook.users.SqlDelightUserRepository
 import com.andxyz.logbook.users.UserRepository
@@ -13,7 +13,7 @@ import io.ktor.server.routing.*
 
 class Repositories(database: AppDatabase) {
   val users: UserRepository = SqlDelightUserRepository(database)
-  val logbooks: LogbookRepository = ExposedLogbookRepository()
+  val logbooks: LogbookRepository = SqlDelightLogbookRepository(database)
 }
 
 fun Application.configureRouting(repositories: Repositories, devLoginEnabled: Boolean = false) {

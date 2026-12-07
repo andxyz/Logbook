@@ -2,10 +2,10 @@ package com.andxyz.logbook
 
 import com.andxyz.logbook.db.columnCommentStatements
 import com.andxyz.logbook.db.isUniqueViolation
-import com.andxyz.logbook.logbooks.ExposedLogbookRepository
 import com.andxyz.logbook.logbooks.Logbook
 import com.andxyz.logbook.logbooks.Logbooks
 import com.andxyz.logbook.logbooks.NewLogbook
+import com.andxyz.logbook.logbooks.SqlDelightLogbookRepository
 import com.andxyz.logbook.tags.ExposedTagRepository
 import com.andxyz.logbook.tags.LogbooksTags
 import com.andxyz.logbook.testing.migratedDatabase
@@ -58,7 +58,7 @@ class SchemaTest {
   }
 
   private val users by lazy { SqlDelightUserRepository(db.database) }
-  private val logbooks = ExposedLogbookRepository()
+  private val logbooks by lazy { SqlDelightLogbookRepository(db.database) }
   private val tags = ExposedTagRepository()
   private val txs = ExposedTxRepository()
 
