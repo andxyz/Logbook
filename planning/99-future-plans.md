@@ -198,8 +198,9 @@ No endpoint works without a session, so login comes before the resource handlers
 - The flow in `planning/idempotency-keys.md`, section "The flow": the checks before the transaction, then the
   try-lock, the lock on the user row, the lookup, the tx insert with `ON CONFLICT DO NOTHING`, the `tx_created`
   event and the key insert.
-- Exposed gets `maxAttempts = 1` for this transaction, and the isolation level is set to `READ COMMITTED` in the
-  code. The transaction runs on `Dispatchers.IO`, because a JDBC call blocks its thread.
+- SQLDelight runs a transaction block one time, so this transaction needs no retry setting. The isolation level is
+  set to `READ COMMITTED` in the code. The transaction runs on `Dispatchers.IO` through `inTransaction`, because a
+  JDBC call blocks its thread.
 - The three config keys in `planning/idempotency-keys.md`, section "Config".
 - A scheduled job deletes expired keys in batches.
 - A kiosk session must send `entry_type`, `currency`, `occurred_at` and `external_id`.

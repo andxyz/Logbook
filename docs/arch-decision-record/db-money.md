@@ -36,7 +36,7 @@ than 4 decimals before the value reaches the database.
 ## Decision
 
 Keep `total_amount NUMERIC(19,4) NOT NULL CHECK (total_amount >= 0)` with `currency_code CHAR(3) NOT NULL DEFAULT 'CAD'`.
-Kotlin maps it to `BigDecimal` with Exposed `decimal("total_amount", 19, 4)`.
+Kotlin maps it to `BigDecimal`. SQLDelight reads a `numeric(19, 4)` column as `BigDecimal`.
 
 Why: subtotals and tax steps need at least 3 decimals. A receipt total has 2, but the fractional cents before rounding
 must survive. 4 decimals keeps them.

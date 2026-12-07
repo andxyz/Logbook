@@ -2,10 +2,8 @@ package com.andxyz.logbook
 
 import com.andxyz.logbook.db.isUniqueViolation
 import com.andxyz.logbook.logbooks.Logbook
-import com.andxyz.logbook.logbooks.Logbooks
 import com.andxyz.logbook.logbooks.NewLogbook
 import com.andxyz.logbook.logbooks.SqlDelightLogbookRepository
-import com.andxyz.logbook.tags.LogbooksTags
 import com.andxyz.logbook.tags.SqlDelightTagRepository
 import com.andxyz.logbook.testing.migratedDatabase
 import com.andxyz.logbook.testing.testPostgres
@@ -25,7 +23,6 @@ import com.andxyz.logbook.txs.traits.WarrantyData
 import com.andxyz.logbook.users.NewUser
 import com.andxyz.logbook.users.SqlDelightUserRepository
 import com.andxyz.logbook.users.User
-import com.andxyz.logbook.users.Users
 import java.math.BigDecimal
 import java.sql.SQLException
 import java.time.Instant
@@ -37,14 +34,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
-import org.jetbrains.exposed.v1.jdbc.deleteWhere
-import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
-import org.jetbrains.exposed.v1.jdbc.update
-import org.junit.jupiter.api.BeforeEach
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 
@@ -60,11 +49,6 @@ class SchemaTest {
   private val logbooks by lazy { SqlDelightLogbookRepository(db.database) }
   private val tags by lazy { SqlDelightTagRepository(db.database) }
   private val txs by lazy { SqlDelightTxRepository(db.database) }
-
-  @BeforeEach
-  fun useTestDatabase() {
-    TransactionManager.defaultDatabase = db.exposed
-  }
 
   private fun unique() = UUID.randomUUID().toString()
 
@@ -124,7 +108,7 @@ class SchemaTest {
   @Test
   fun `updated_at changes on update`() = runBlocking {
     val user = newUser()
-    transaction(db.exposed) { Users.update({ Users.id eq user.id }) { it[displayName] = "Sam Stevens" } }
+    db.execute("UPDATE users SET display_name = 'Sam Stevens' WHERE id = ${user.id}")
     val updated = assertNotNull(users.find(user.id))
     assertEquals(user.createdAt, updated.createdAt)
     assertTrue(updated.updatedAt > user.updatedAt, "updated_at should move forward")
@@ -146,11 +130,11 @@ class SchemaTest {
     val first = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
     val second = logbooks.create(NewLogbook(user.id, "House"))
     val other = logbooks.create(NewLogbook(newUser().id, "Bike"))
-    fun makeDefault(logbook: Logbook) = transaction(db.exposed) { Logbooks.update({ Logbooks.id eq logbook.id }) { it[isDefault] = true } }
+    fun makeDefault(logbook: Logbook) = db.execute("UPDATE logbooks SET is_default = true WHERE id = ${logbook.id}")
 
     makeDefault(first)
     makeDefault(other)
-    val error = assertFailsWith<ExposedSQLException> { makeDefault(second) }
+    val error = assertFailsWith<SQLException> { makeDefault(second) }
     assertTrue(error.isUniqueViolation("logbooks_one_default_per_user"), error.message)
   }
 
@@ -218,11 +202,11 @@ class SchemaTest {
     val tx = txs.create(NewTx(logbook.id, TxProvidedBy.MANUAL, free, TraitBag.EMPTY, Instant.now()))
     tags.tag(logbook.id, tags.create("House-${UUID.randomUUID()}").id)
 
-    transaction(db.exposed) { Users.deleteWhere { Users.id eq user.id } }
+    db.execute("DELETE FROM users WHERE id = ${user.id}")
 
     assertEquals(null, logbooks.findForUser(user.id, logbook.publicId))
     assertEquals(null, txs.find(tx.publicId))
-    assertEquals(0L, transaction(db.exposed) { LogbooksTags.selectAll().where { LogbooksTags.logbookId eq logbook.id }.count() })
-    assertEquals(0L, transaction(db.exposed) { Logbooks.selectAll().where { Logbooks.userId eq user.id }.count() })
+    assertEquals(listOf("0"), db.query("SELECT count(*) FROM logbooks_tags WHERE logbook_id = ${logbook.id}"))
+    assertEquals(listOf("0"), db.query("SELECT count(*) FROM logbooks WHERE user_id = ${user.id}"))
   }
 }

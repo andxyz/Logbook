@@ -9,7 +9,6 @@ import com.andxyz.logbook.db.migrate
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import io.ktor.server.application.*
-import org.jetbrains.exposed.v1.jdbc.Database
 
 fun Application.configureDatabase(config: DatabaseSettings, secrets: Secrets): AppDatabase {
   val dataSource =
@@ -23,7 +22,6 @@ fun Application.configureDatabase(config: DatabaseSettings, secrets: Secrets): A
     )
 
   migrate(dataSource)
-  Database.connect(dataSource)
   monitor.subscribe(ApplicationStopped) { dataSource.close() }
   return appDatabase(dataSource)
 }

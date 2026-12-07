@@ -47,7 +47,7 @@ Not in this pass:
 - [x] 5. `TagRepository` on SQLDelight
 - [x] 6. `TxRepository` on SQLDelight
 - [x] 7. Column comment test in place of the Exposed comment loop
-- [ ] 8. Remove Exposed
+- [x] 8. Remove Exposed
 - [ ] 9. Results in this plan
 
 ## Layout after the switch

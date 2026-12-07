@@ -107,11 +107,6 @@ dependencies {
   implementation(libs.ktor.client.content.negotiation)
 
   // Persistence + migrations
-  implementation(libs.exposed.core)
-  implementation(libs.exposed.jdbc)
-  implementation(libs.exposed.java.time)
-  implementation(libs.exposed.json)
-  implementation(libs.exposed.migration.jdbc)
   implementation(libs.sqldelight.jdbc.driver)
   implementation(libs.hikari)
   implementation(libs.flyway.core)
