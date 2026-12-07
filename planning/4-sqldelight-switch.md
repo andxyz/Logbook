@@ -44,7 +44,7 @@ Not in this pass:
 - [x] 2. SQLDelight on the Hikari pool
 - [x] 3. `UserRepository` on SQLDelight
 - [x] 4. `LogbookRepository` on SQLDelight
-- [ ] 5. `TagRepository` on SQLDelight
+- [x] 5. `TagRepository` on SQLDelight
 - [ ] 6. `TxRepository` on SQLDelight
 - [ ] 7. Column comment test in place of the Exposed comment loop
 - [ ] 8. Remove Exposed

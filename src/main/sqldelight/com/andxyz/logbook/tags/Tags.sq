@@ -1,0 +1,20 @@
+insert:
+INSERT INTO tags (name)
+VALUES (?)
+RETURNING *;
+
+tag:
+INSERT INTO logbooks_tags (logbook_id, tag_id)
+VALUES (?, ?)
+ON CONFLICT (logbook_id, tag_id) DO NOTHING;
+
+untag:
+DELETE FROM logbooks_tags
+WHERE logbook_id = ? AND tag_id = ?;
+
+selectForLogbook:
+SELECT tags.*
+FROM tags
+JOIN logbooks_tags ON logbooks_tags.tag_id = tags.id
+WHERE logbooks_tags.logbook_id = ?
+ORDER BY tags.name ASC;

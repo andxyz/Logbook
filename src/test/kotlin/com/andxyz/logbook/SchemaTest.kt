@@ -6,8 +6,8 @@ import com.andxyz.logbook.logbooks.Logbook
 import com.andxyz.logbook.logbooks.Logbooks
 import com.andxyz.logbook.logbooks.NewLogbook
 import com.andxyz.logbook.logbooks.SqlDelightLogbookRepository
-import com.andxyz.logbook.tags.ExposedTagRepository
 import com.andxyz.logbook.tags.LogbooksTags
+import com.andxyz.logbook.tags.SqlDelightTagRepository
 import com.andxyz.logbook.testing.migratedDatabase
 import com.andxyz.logbook.testing.testPostgres
 import com.andxyz.logbook.txs.ExposedTxRepository
@@ -59,7 +59,7 @@ class SchemaTest {
 
   private val users by lazy { SqlDelightUserRepository(db.database) }
   private val logbooks by lazy { SqlDelightLogbookRepository(db.database) }
-  private val tags = ExposedTagRepository()
+  private val tags by lazy { SqlDelightTagRepository(db.database) }
   private val txs = ExposedTxRepository()
 
   @BeforeEach
@@ -195,7 +195,7 @@ class SchemaTest {
     val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
     val name = "Car-${UUID.randomUUID()}"
     val tag = tags.create(name)
-    assertFailsWith<ExposedSQLException> { tags.create(name.lowercase()) }
+    assertFailsWith<SQLException> { tags.create(name.lowercase()) }
     tags.tag(logbook.id, tag.id)
     tags.tag(logbook.id, tag.id)
     assertEquals(listOf(tag), tags.tagsFor(logbook.id))
