@@ -106,7 +106,8 @@ To work around these "code comments" rules, if the git commit does not merit thi
 ### Postgres
 
 - Use the `intellij` database tools only for reads: schema lookups and `SELECT` queries
-- Change the schema only with a new Flyway migration in `src/main/resources/db/migration`
+- Change the schema only with a new Flyway migration: a `.sqm` file in
+  `src/main/sqldelight/com/andxyz/logbook/db/migrations`. See `docs/arch-decision-record/db-sqldelight.md`
 - Never edit an applied migration (`V1__` to the latest)
 
 ### When a server is not connected

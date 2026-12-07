@@ -16,6 +16,7 @@ mise run app_stack                      # deps + app image (linux/arm64 + linux/
 mise run app_stop                       # stop local compose app and backing services
 mise run app_dev                        # dev mode with auto-reload
 mise run app_db_migrate                 # run Flyway migrations against compose Postgres
+mise run app_db_repair                  # align Flyway checksums after the move to .sqm migrations
 mise run app_db_shell                   # pgcli in docker-compose Postgres
 mise run test_e2e_all                   # once per env: dev, test, staging, prod
 mise run test_hurl                      # Hurl API tests in src/e2eTest/hurl against the app on 127.0.0.1:8080

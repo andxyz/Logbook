@@ -33,6 +33,7 @@ mise tasks --all
 | `app_clean` | Removes build outputs and generated OpenAPI docs for a fresh build |
 | `app_db_comments` | Migrates, then generates db comments from Exposed `.comment()` calls |
 | `app_db_migrate` | Applies new Flyway migrations to the local Compose Postgres |
+| `app_db_repair` | Aligns the Flyway checksums in the local Compose Postgres with the migration files |
 | `app_db_shell` | Opens a `pgcli` shell on the local Compose Postgres |
 | `app_dev` | Runs the app on the host with auto-reload for fast local edits |
 | `app_health` | Checks that the local app is up through its `/health` endpoint |

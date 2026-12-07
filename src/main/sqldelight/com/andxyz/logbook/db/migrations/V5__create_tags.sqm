@@ -1,9 +1,11 @@
+import java.time.Instant;
+
 CREATE TABLE tags
 (
-    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name       citext      NOT NULL UNIQUE,
-    created_at timestamptz NOT NULL DEFAULT now(),
-    updated_at timestamptz NOT NULL DEFAULT now()
+    id         bigint                 GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name       citext                 NOT NULL UNIQUE,
+    created_at timestamptz AS Instant NOT NULL DEFAULT now(),
+    updated_at timestamptz AS Instant NOT NULL DEFAULT now()
 );
 
 CREATE TRIGGER tags_set_updated_at
@@ -12,10 +14,10 @@ CREATE TRIGGER tags_set_updated_at
 
 CREATE TABLE logbooks_tags
 (
-    logbook_id bigint      NOT NULL REFERENCES logbooks (id) ON DELETE CASCADE,
-    tag_id     bigint      NOT NULL REFERENCES tags (id) ON DELETE CASCADE,
-    created_at timestamptz NOT NULL DEFAULT now(),
-    updated_at timestamptz NOT NULL DEFAULT now(),
+    logbook_id bigint                 NOT NULL REFERENCES logbooks (id) ON DELETE CASCADE,
+    tag_id     bigint                 NOT NULL REFERENCES tags (id) ON DELETE CASCADE,
+    created_at timestamptz AS Instant NOT NULL DEFAULT now(),
+    updated_at timestamptz AS Instant NOT NULL DEFAULT now(),
     PRIMARY KEY (logbook_id, tag_id)
 );
 

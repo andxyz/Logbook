@@ -40,7 +40,7 @@ Not in this pass:
 ## Status
 
 - [x] 0. Add this plan
-- [ ] 1. Migrations as `.sqm` files, Flyway on the generated `.sql`
+- [x] 1. Migrations as `.sqm` files, Flyway on the generated `.sql`
 - [ ] 2. SQLDelight on the Hikari pool
 - [ ] 3. `UserRepository` on SQLDelight
 - [ ] 4. `LogbookRepository` on SQLDelight

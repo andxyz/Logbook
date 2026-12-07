@@ -17,7 +17,7 @@ import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
 
 val AppTables: List<Table> = listOf(Users, Logbooks, Txs, Tags, LogbooksTags)
 
-const val MIGRATIONS_DIR = "src/main/resources/db/migration"
+const val MIGRATIONS_DIR = "src/main/sqldelight/com/andxyz/logbook/db/migrations"
 
 const val POSTGRES_TRANSACTIONAL_LOCK = "flyway.postgresql.transactional.lock"
 
@@ -38,11 +38,11 @@ fun columnCommentStatements(db: Database): List<String> =
     }
   }
 
-/** Writes `statements` as the next `V<n>__update_column_comments.sql` in `dir`, or returns null when there is nothing to write. */
+/** Writes `statements` as the next `V<n>__update_column_comments.sqm` in `dir`, or returns null when there is nothing to write. */
 fun writeCommentMigration(statements: List<String>, dir: File): File? {
   if (statements.isEmpty()) return null
-  val versions = dir.listFiles().orEmpty().mapNotNull { Regex("""^V(\d+)__.*\.sql$""").find(it.name)?.groupValues?.get(1)?.toInt() }
-  val file = dir.resolve("V${(versions.maxOrNull() ?: 0) + 1}__update_column_comments.sql")
+  val versions = dir.listFiles().orEmpty().mapNotNull { Regex("""^V(\d+)__.*\.sqm$""").find(it.name)?.groupValues?.get(1)?.toInt() }
+  val file = dir.resolve("V${(versions.maxOrNull() ?: 0) + 1}__update_column_comments.sqm")
   file.writeText(statements.joinToString(separator = ";\n", postfix = ";\n"))
   return file
 }
