@@ -10,9 +10,9 @@ import com.andxyz.logbook.tags.LogbooksTags
 import com.andxyz.logbook.tags.SqlDelightTagRepository
 import com.andxyz.logbook.testing.migratedDatabase
 import com.andxyz.logbook.testing.testPostgres
-import com.andxyz.logbook.txs.ExposedTxRepository
 import com.andxyz.logbook.txs.Money
 import com.andxyz.logbook.txs.NewTx
+import com.andxyz.logbook.txs.SqlDelightTxRepository
 import com.andxyz.logbook.txs.TxEntryType
 import com.andxyz.logbook.txs.providers.TxProvidedBy
 import com.andxyz.logbook.txs.traits.CabinAirFilter
@@ -60,7 +60,7 @@ class SchemaTest {
   private val users by lazy { SqlDelightUserRepository(db.database) }
   private val logbooks by lazy { SqlDelightLogbookRepository(db.database) }
   private val tags by lazy { SqlDelightTagRepository(db.database) }
-  private val txs = ExposedTxRepository()
+  private val txs by lazy { SqlDelightTxRepository(db.database) }
 
   @BeforeEach
   fun useTestDatabase() {

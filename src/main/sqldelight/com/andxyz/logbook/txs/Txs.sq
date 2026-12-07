@@ -1,0 +1,15 @@
+insert:
+INSERT INTO txs (logbook_id, provided_by, entry_type, total_amount, currency_code, payload, occurred_at)
+VALUES (?, ?, ?, ?, ?, ?, ?)
+RETURNING *;
+
+selectByPublicId:
+SELECT *
+FROM txs
+WHERE public_id = ?;
+
+selectForLogbook:
+SELECT *
+FROM txs
+WHERE logbook_id = ?
+ORDER BY occurred_at DESC;
