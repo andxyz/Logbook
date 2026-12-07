@@ -6,13 +6,26 @@
 ## Context
 
 Management decided that the app uses SQLDelight for its SQL. SQLDelight reads SQL files at build time and writes
-type-safe Kotlin for them. It must know the schema to check a query. Flyway owns every schema change
-(`db-migrations.md`). So the two descriptions of the schema must agree.
+type-safe Kotlin for them. It must know the schema to check a query.
+
+SQLDelight is designed so that its `.sqm` migration files are the source of truth for the schema. In that design a
+developer writes each migration one time, as a `.sqm` file. SQLDelight derives the schema from those files, and
+Flyway runs the SQL that SQLDelight generates from them.
+
+That design does not fit this app. The zero-downtime rules (`db-zero-downtime.md`) need `DROP INDEX CONCURRENTLY`,
+`NOT VALID`, `VALIDATE CONSTRAINT` and `UNIQUE USING INDEX`. SQLDelight 2.4.1 cannot parse these statements, so a
+`.sqm` file cannot hold such a migration.
 
 ## Decision
 
-Flyway runs hand-written `.sql` files. SQLDelight 2 with the PostgreSQL dialect derives the schema from `.sqm` files
-that repeat only the types and the columns.
+Flyway is the source of truth. It runs hand-written `.sql` files (`db-migrations.md`).
+
+The `.sqm` files are a mirror of those files, for SQLDelight only. They repeat the types and the columns, and they
+do not change a database. SQLDelight 2 with the PostgreSQL dialect derives its schema from them, as if they were
+the source of truth.
+
+We accept the mirror because we want what SQLDelight gives the queries: plain SQL that the build checks against the
+schema, and generated Kotlin types for each row and parameter.
 
 ### Two files for a change to a table
 
@@ -93,9 +106,14 @@ The `import` lines for these types are at the top of the `.sqm` file.
 
 ## Consequences
 
+- We use SQLDelight against its design. The `.sqm` files are not the source of truth, and we must keep them equal to
+  the Flyway files by hand.
 - A change to a table is written twice. `SchemaTest` finds a difference, but only after the developer runs the tests.
 - The build does not check the Flyway `.sql` files. The tests do, because they run each migration on Postgres.
 - Flyway's checksum is on a file that a developer wrote. A SQLDelight upgrade cannot change it.
+- The cause is the zero-downtime rules together with the limits of the SQLDelight grammar. Look at this decision
+  again when SQLDelight can parse the four statements in the context. The checksum on a generated file, in
+  "Rejected", is then the question that stays.
 
 ## Sources
 
