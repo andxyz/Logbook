@@ -168,14 +168,6 @@ tasks.named<JavaExec>("run") {
   if ("APP_OPENAPI_DIR" !in environment) environment("APP_OPENAPI_DIR", openApiOutputDir.asFile.absolutePath)
 }
 
-tasks.register<JavaExec>("generateCommentMigration") {
-  description = "Write a Flyway migration with the COMMENT ON COLUMN statements that APP_DB_URL lacks. Run Flyway first"
-  group = "application"
-  classpath = sourceSets.main.get().runtimeClasspath
-  mainClass = "com.andxyz.logbook.db.MigrationsKt"
-  jvmArgs("--enable-native-access=ALL-UNNAMED")
-}
-
 testing {
   suites {
     register<JvmTestSuite>("e2eTest") {

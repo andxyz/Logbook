@@ -18,8 +18,8 @@ Do these first. They change names and shapes that every later handler uses.
 - Flyway holds its own transaction open while it runs a migration. The index build waits for that transaction to
   end, and Flyway waits for the index. Neither moves, and the app never starts. A reviewer reproduced this with the
   repo's Flyway 13.13.0.
-- Set `flyway.postgresql.transactional.lock=false` in `Migrations.kt` and in the `app_db_comments` and `docs_erd` mise
-  tasks. Add the setting to the ADR.
+- Set `flyway.postgresql.transactional.lock=false` in `Migrations.kt` and in the mise tasks that run `flyway`. Add the
+  setting to the ADR.
 - It comes first because item 5 has index migrations.
 
 ### 2. Trait fields
@@ -74,7 +74,11 @@ How to write them, under the repo's zero-downtime rules:
   writes while the index builds.
 - A foreign key is added as `NOT VALID`, then `VALIDATE CONSTRAINT` in the next migration.
 
-Run `mise run app_db_comments` after the Exposed tables get their `.comment()` calls.
+Each migration is a `.sqm` file (`docs/arch-decision-record/db-sqldelight.md`):
+
+- Write a `COMMENT ON COLUMN` for each new column in its migration. `SchemaTest` fails when a column has none.
+- SQLDelight cannot parse `DROP INDEX CONCURRENTLY`, `NOT VALID`, `VALIDATE CONSTRAINT` or `UNIQUE USING INDEX`. Put
+  those statements in the `.flyway.sql` file of the migration.
 
 ### 6. The `providers` table
 

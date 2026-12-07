@@ -1,6 +1,5 @@
 package com.andxyz.logbook
 
-import com.andxyz.logbook.db.columnCommentStatements
 import com.andxyz.logbook.db.isUniqueViolation
 import com.andxyz.logbook.logbooks.Logbook
 import com.andxyz.logbook.logbooks.Logbooks
@@ -75,12 +74,20 @@ class SchemaTest {
   }
 
   @Test
-  fun `column comments come from the Exposed tables`() {
-    assertEquals(
-      emptyList(),
-      columnCommentStatements(db.exposed),
-      "A .comment() changed. Run `mise run app_db_comments` and commit the new migration",
-    )
+  fun `every column has a comment`() {
+    val noComment =
+      db.query(
+        """
+        SELECT c.relname || '.' || a.attname
+        FROM pg_attribute a
+        JOIN pg_class c ON c.oid = a.attrelid
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname <> 'flyway_schema_history'
+          AND a.attnum > 0 AND NOT a.attisdropped AND col_description(c.oid, a.attnum) IS NULL
+        ORDER BY 1
+        """,
+      )
+    assertEquals(emptyList(), noComment, "Add a COMMENT ON COLUMN to the migration that adds the column")
     val comment =
       db.query(
         "SELECT col_description('txs'::regclass, attnum) FROM pg_attribute WHERE attrelid = 'txs'::regclass AND attname = 'payload'",

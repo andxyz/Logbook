@@ -46,7 +46,7 @@ Not in this pass:
 - [x] 4. `LogbookRepository` on SQLDelight
 - [x] 5. `TagRepository` on SQLDelight
 - [x] 6. `TxRepository` on SQLDelight
-- [ ] 7. Column comment test in place of the Exposed comment loop
+- [x] 7. Column comment test in place of the Exposed comment loop
 - [ ] 8. Remove Exposed
 - [ ] 9. Results in this plan
 
