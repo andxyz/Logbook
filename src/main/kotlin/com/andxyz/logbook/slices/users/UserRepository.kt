@@ -1,4 +1,4 @@
-package com.andxyz.logbook.users
+package com.andxyz.logbook.slices.users
 
 import com.andxyz.logbook.db.AppDatabase
 import com.andxyz.logbook.db.io

@@ -1,6 +1,6 @@
 import com.andxyz.logbook.db.PublicId;
-import com.andxyz.logbook.txs.TxEntryType;
-import com.andxyz.logbook.txs.providers.TxProvidedBy;
+import com.andxyz.logbook.slices.txs.TxEntryType;
+import com.andxyz.logbook.slices.txs.providers.TxProvidedBy;
 import java.time.Instant;
 import kotlinx.serialization.json.JsonObject;
 

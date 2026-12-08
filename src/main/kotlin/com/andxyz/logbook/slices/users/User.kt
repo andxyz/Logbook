@@ -1,4 +1,4 @@
-package com.andxyz.logbook.users
+package com.andxyz.logbook.slices.users
 
 import java.security.SecureRandom
 import java.time.Instant

@@ -1,11 +1,11 @@
 package com.andxyz.logbook.plugins
 
 import com.andxyz.logbook.db.AppDatabase
-import com.andxyz.logbook.logbooks.LogbookRepository
-import com.andxyz.logbook.logbooks.SqlDelightLogbookRepository
-import com.andxyz.logbook.logbooks.logbookRoutes
-import com.andxyz.logbook.users.SqlDelightUserRepository
-import com.andxyz.logbook.users.UserRepository
+import com.andxyz.logbook.slices.logbooks.LogbookRepository
+import com.andxyz.logbook.slices.logbooks.SqlDelightLogbookRepository
+import com.andxyz.logbook.slices.logbooks.logbookRoutes
+import com.andxyz.logbook.slices.users.SqlDelightUserRepository
+import com.andxyz.logbook.slices.users.UserRepository
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
 import io.ktor.server.response.*

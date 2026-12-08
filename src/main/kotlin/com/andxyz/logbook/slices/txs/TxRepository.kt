@@ -1,12 +1,12 @@
-package com.andxyz.logbook.txs
+package com.andxyz.logbook.slices.txs
 
 import com.andxyz.logbook.db.AppDatabase
 import com.andxyz.logbook.db.PublicId
 import com.andxyz.logbook.db.io
 import com.andxyz.logbook.db.migrations.Txs as TxRow
 import com.andxyz.logbook.db.retryOnPublicIdCollision
-import com.andxyz.logbook.txs.providers.TxProviders
-import com.andxyz.logbook.txs.traits.TraitBag
+import com.andxyz.logbook.slices.txs.providers.TxProviders
+import com.andxyz.logbook.slices.txs.traits.TraitBag
 
 interface TxRepository {
   suspend fun create(tx: NewTx): Tx

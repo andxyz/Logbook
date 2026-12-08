@@ -1,4 +1,4 @@
-package com.andxyz.logbook.tags
+package com.andxyz.logbook.slices.tags
 
 import com.andxyz.logbook.db.AppDatabase
 import com.andxyz.logbook.db.io

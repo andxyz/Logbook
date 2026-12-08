@@ -1,14 +1,14 @@
-package com.andxyz.logbook.txs.providers
+package com.andxyz.logbook.slices.txs.providers
 
-import com.andxyz.logbook.txs.traits.CabinAirFilter
-import com.andxyz.logbook.txs.traits.EngineAirFilter
-import com.andxyz.logbook.txs.traits.NextService
-import com.andxyz.logbook.txs.traits.Odometer
-import com.andxyz.logbook.txs.traits.OilChange
-import com.andxyz.logbook.txs.traits.Receipt
-import com.andxyz.logbook.txs.traits.TxTrait
-import com.andxyz.logbook.txs.traits.Warranty
-import com.andxyz.logbook.txs.traits.WorkTraits
+import com.andxyz.logbook.slices.txs.traits.CabinAirFilter
+import com.andxyz.logbook.slices.txs.traits.EngineAirFilter
+import com.andxyz.logbook.slices.txs.traits.NextService
+import com.andxyz.logbook.slices.txs.traits.Odometer
+import com.andxyz.logbook.slices.txs.traits.OilChange
+import com.andxyz.logbook.slices.txs.traits.Receipt
+import com.andxyz.logbook.slices.txs.traits.TxTrait
+import com.andxyz.logbook.slices.txs.traits.Warranty
+import com.andxyz.logbook.slices.txs.traits.WorkTraits
 
 enum class TxProvidedBy {
   MANUAL,

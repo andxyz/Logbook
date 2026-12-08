@@ -1,15 +1,15 @@
-package com.andxyz.logbook.logbooks
+package com.andxyz.logbook.slices.logbooks
 
 import com.andxyz.logbook.db.IdPrefix
 import com.andxyz.logbook.db.PublicId
 import com.andxyz.logbook.plugins.AppJson
+import com.andxyz.logbook.slices.users.NewUser
+import com.andxyz.logbook.slices.users.SqlDelightUserRepository
 import com.andxyz.logbook.testing.apiTestModule
 import com.andxyz.logbook.testing.cookieClient
 import com.andxyz.logbook.testing.devLogin
 import com.andxyz.logbook.testing.migratedDatabase
 import com.andxyz.logbook.testing.testPostgres
-import com.andxyz.logbook.users.NewUser
-import com.andxyz.logbook.users.SqlDelightUserRepository
 import io.ktor.client.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*

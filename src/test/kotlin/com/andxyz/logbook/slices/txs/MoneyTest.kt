@@ -1,4 +1,4 @@
-package com.andxyz.logbook.txs
+package com.andxyz.logbook.slices.txs
 
 import java.math.BigDecimal
 import kotlin.test.Test

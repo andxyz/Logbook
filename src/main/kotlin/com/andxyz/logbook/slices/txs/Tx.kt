@@ -1,9 +1,9 @@
-package com.andxyz.logbook.txs
+package com.andxyz.logbook.slices.txs
 
 import com.andxyz.logbook.db.PublicId
-import com.andxyz.logbook.txs.providers.TxProvidedBy
-import com.andxyz.logbook.txs.providers.TxProvider
-import com.andxyz.logbook.txs.traits.TraitBag
+import com.andxyz.logbook.slices.txs.providers.TxProvidedBy
+import com.andxyz.logbook.slices.txs.providers.TxProvider
+import com.andxyz.logbook.slices.txs.traits.TraitBag
 import java.math.BigDecimal
 import java.time.Instant
 

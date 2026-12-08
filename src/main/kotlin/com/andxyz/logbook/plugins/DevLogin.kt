@@ -1,7 +1,7 @@
 package com.andxyz.logbook.plugins
 
-import com.andxyz.logbook.users.NewUser
-import com.andxyz.logbook.users.UserRepository
+import com.andxyz.logbook.slices.users.NewUser
+import com.andxyz.logbook.slices.users.UserRepository
 import io.ktor.http.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*

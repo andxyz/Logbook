@@ -1,4 +1,4 @@
-package com.andxyz.logbook.logbooks
+package com.andxyz.logbook.slices.logbooks
 
 import com.andxyz.logbook.api.RequestBody
 import com.andxyz.logbook.api.cursorNotInList

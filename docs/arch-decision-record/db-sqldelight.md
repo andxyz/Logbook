@@ -72,9 +72,9 @@ The `import` lines for these types are at the top of the `.sqm` file.
 
 ### Queries
 
-- Each feature has one `.sq` file in its own package, for example
-  `src/main/sqldelight/com/andxyz/logbook/users/Users.sq`. SQLDelight writes `UsersQueries` into the Kotlin package of
-  the repository.
+- Each slice has one `.sq` file in its own package, for example
+  `src/main/sqldelight/com/andxyz/logbook/slices/users/Users.sq`. SQLDelight writes `UsersQueries` into the Kotlin
+  package of the repository.
 - Each statement has a label, and the label is the name of the generated function (`selectByGoogleSubject`).
 - The generated row class has the column names (`public_url_slug`). One `toUser()` function in the repository maps
   it to the domain model by name, so the row class does not leave the repository.

@@ -1,4 +1,4 @@
-package com.andxyz.logbook.txs.traits
+package com.andxyz.logbook.slices.txs.traits
 
 import com.andxyz.logbook.plugins.AppJson
 import kotlinx.serialization.KSerializer
