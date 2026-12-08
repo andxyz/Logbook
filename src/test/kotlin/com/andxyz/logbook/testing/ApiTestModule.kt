@@ -1,15 +1,15 @@
 package com.andxyz.logbook.testing
 
+import com.andxyz.logbook.api.response.configureHttp
 import com.andxyz.logbook.config.AppConfig
 import com.andxyz.logbook.config.KtorEnv
+import com.andxyz.logbook.config.configureAuthentication
+import com.andxyz.logbook.config.configureSerialization
 import com.andxyz.logbook.db.AppDatabase
-import com.andxyz.logbook.plugins.Repositories
-import com.andxyz.logbook.plugins.configureAuthentication
-import com.andxyz.logbook.plugins.configureHttp
 import com.andxyz.logbook.plugins.configureMonitoring
-import com.andxyz.logbook.plugins.configureRouting
-import com.andxyz.logbook.plugins.configureSerialization
 import com.andxyz.logbook.plugins.configureSessions
+import com.andxyz.logbook.routes.Repositories
+import com.andxyz.logbook.routes.configureRouting
 import io.ktor.client.*
 import io.ktor.client.plugins.cookies.*
 import io.ktor.client.request.*

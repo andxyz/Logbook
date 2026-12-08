@@ -1,7 +1,9 @@
-package com.andxyz.logbook.plugins
+package com.andxyz.logbook.routes
 
 import com.andxyz.logbook.config.AppConfig
 import com.andxyz.logbook.config.KtorEnv
+import com.andxyz.logbook.config.SESSION_AUTH
+import com.andxyz.logbook.config.userId
 import com.andxyz.logbook.testing.apiTestModule
 import com.andxyz.logbook.testing.cookieClient
 import com.andxyz.logbook.testing.devLogin

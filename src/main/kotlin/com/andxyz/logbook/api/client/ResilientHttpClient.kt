@@ -1,8 +1,8 @@
-package com.andxyz.logbook.client
+package com.andxyz.logbook.api.client
 
+import com.andxyz.logbook.config.AppJson
 import com.andxyz.logbook.config.CircuitBreakerSettings
 import com.andxyz.logbook.config.HttpClientSettings
-import com.andxyz.logbook.plugins.AppJson
 import io.github.resilience4j.circuitbreaker.CircuitBreaker
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig
 import io.github.resilience4j.kotlin.circuitbreaker.executeSuspendFunction

@@ -1,6 +1,6 @@
 package com.andxyz.logbook.slices.txs.traits
 
-import com.andxyz.logbook.plugins.AppJson
+import com.andxyz.logbook.config.AppJson
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
 

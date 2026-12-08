@@ -1,9 +1,16 @@
 package com.andxyz.logbook
 
+import com.andxyz.logbook.api.response.configureHttp
 import com.andxyz.logbook.config.AppConfig
 import com.andxyz.logbook.config.KtorEnv
+import com.andxyz.logbook.config.configureAuthentication
+import com.andxyz.logbook.config.configureDatabase
+import com.andxyz.logbook.config.configureOpenApi
+import com.andxyz.logbook.config.configureSerialization
 import com.andxyz.logbook.config.loadSecrets
 import com.andxyz.logbook.plugins.*
+import com.andxyz.logbook.routes.Repositories
+import com.andxyz.logbook.routes.configureRouting
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*

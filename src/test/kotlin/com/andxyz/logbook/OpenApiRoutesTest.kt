@@ -1,20 +1,20 @@
 package com.andxyz.logbook
 
+import com.andxyz.logbook.api.response.configureHttp
 import com.andxyz.logbook.config.AppConfig
+import com.andxyz.logbook.config.AppJson
 import com.andxyz.logbook.config.KtorEnv
 import com.andxyz.logbook.config.OpenApiSettings
 import com.andxyz.logbook.config.SessionStore
 import com.andxyz.logbook.config.SessionsSettings
+import com.andxyz.logbook.config.configureAuthentication
+import com.andxyz.logbook.config.configureOpenApi
+import com.andxyz.logbook.config.configureSerialization
 import com.andxyz.logbook.db.appDatabase
-import com.andxyz.logbook.plugins.AppJson
-import com.andxyz.logbook.plugins.Repositories
-import com.andxyz.logbook.plugins.configureAuthentication
-import com.andxyz.logbook.plugins.configureHttp
 import com.andxyz.logbook.plugins.configureMonitoring
-import com.andxyz.logbook.plugins.configureOpenApi
-import com.andxyz.logbook.plugins.configureRouting
-import com.andxyz.logbook.plugins.configureSerialization
 import com.andxyz.logbook.plugins.configureSessions
+import com.andxyz.logbook.routes.Repositories
+import com.andxyz.logbook.routes.configureRouting
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*

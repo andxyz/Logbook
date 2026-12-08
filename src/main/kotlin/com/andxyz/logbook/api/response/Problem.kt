@@ -1,5 +1,6 @@
-package com.andxyz.logbook.plugins
+package com.andxyz.logbook.api.response
 
+import com.andxyz.logbook.config.AppJson
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.plugins.callid.*

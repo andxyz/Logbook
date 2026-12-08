@@ -1,15 +1,15 @@
 package com.andxyz.logbook.api
 
+import com.andxyz.logbook.api.response.ProblemType
+import com.andxyz.logbook.api.response.configureHttp
+import com.andxyz.logbook.api.response.respondProblem
 import com.andxyz.logbook.config.AppConfig
+import com.andxyz.logbook.config.AppJson
 import com.andxyz.logbook.config.KtorEnv
+import com.andxyz.logbook.config.configureSerialization
 import com.andxyz.logbook.db.IdPrefix
 import com.andxyz.logbook.db.PublicId
-import com.andxyz.logbook.plugins.AppJson
-import com.andxyz.logbook.plugins.ProblemType
-import com.andxyz.logbook.plugins.configureHttp
 import com.andxyz.logbook.plugins.configureMonitoring
-import com.andxyz.logbook.plugins.configureSerialization
-import com.andxyz.logbook.plugins.respondProblem
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*

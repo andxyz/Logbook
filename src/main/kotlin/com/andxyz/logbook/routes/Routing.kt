@@ -1,5 +1,6 @@
-package com.andxyz.logbook.plugins
+package com.andxyz.logbook.routes
 
+import com.andxyz.logbook.config.SESSION_AUTH
 import com.andxyz.logbook.db.AppDatabase
 import com.andxyz.logbook.slices.logbooks.LogbookRepository
 import com.andxyz.logbook.slices.logbooks.SqlDelightLogbookRepository

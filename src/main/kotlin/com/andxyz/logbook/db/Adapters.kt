@@ -2,11 +2,11 @@ package com.andxyz.logbook.db
 
 import app.cash.sqldelight.ColumnAdapter
 import app.cash.sqldelight.driver.jdbc.asJdbcDriver
+import com.andxyz.logbook.config.AppJson
 import com.andxyz.logbook.db.migrations.Logbooks
 import com.andxyz.logbook.db.migrations.Tags
 import com.andxyz.logbook.db.migrations.Txs
 import com.andxyz.logbook.db.migrations.Users
-import com.andxyz.logbook.plugins.AppJson
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset

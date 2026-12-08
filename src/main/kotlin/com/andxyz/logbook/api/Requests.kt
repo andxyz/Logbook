@@ -1,10 +1,10 @@
 package com.andxyz.logbook.api
 
+import com.andxyz.logbook.api.response.FieldError
+import com.andxyz.logbook.api.response.ProblemException
+import com.andxyz.logbook.api.response.ProblemType
 import com.andxyz.logbook.db.IdPrefix
 import com.andxyz.logbook.db.PublicId
-import com.andxyz.logbook.plugins.FieldError
-import com.andxyz.logbook.plugins.ProblemException
-import com.andxyz.logbook.plugins.ProblemType
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.*

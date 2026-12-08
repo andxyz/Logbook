@@ -1,12 +1,12 @@
 package com.andxyz.logbook.api
 
+import com.andxyz.logbook.api.response.FieldError
+import com.andxyz.logbook.api.response.ProblemException
+import com.andxyz.logbook.api.response.ProblemType
 import com.andxyz.logbook.db.IdPrefix
 import com.andxyz.logbook.db.Page
 import com.andxyz.logbook.db.PageCursor
 import com.andxyz.logbook.db.PublicId
-import com.andxyz.logbook.plugins.FieldError
-import com.andxyz.logbook.plugins.ProblemException
-import com.andxyz.logbook.plugins.ProblemType
 import io.ktor.server.application.*
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

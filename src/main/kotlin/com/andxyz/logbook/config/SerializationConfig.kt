@@ -1,4 +1,4 @@
-package com.andxyz.logbook.plugins
+package com.andxyz.logbook.config
 
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*

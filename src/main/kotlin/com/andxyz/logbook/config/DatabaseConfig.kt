@@ -1,8 +1,5 @@
-package com.andxyz.logbook.plugins
+package com.andxyz.logbook.config
 
-import com.andxyz.logbook.config.DatabaseSettings
-import com.andxyz.logbook.config.SecretKey
-import com.andxyz.logbook.config.Secrets
 import com.andxyz.logbook.db.AppDatabase
 import com.andxyz.logbook.db.appDatabase
 import com.andxyz.logbook.db.migrate

@@ -1,7 +1,12 @@
-package com.andxyz.logbook.plugins
+package com.andxyz.logbook.config
 
+import com.andxyz.logbook.api.response.ProblemException
+import com.andxyz.logbook.api.response.ProblemType
+import com.andxyz.logbook.api.response.respondProblem
+import com.andxyz.logbook.plugins.UserSession
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
+import io.ktor.server.auth.session
 
 const val SESSION_AUTH = "session"
 

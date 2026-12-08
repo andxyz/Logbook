@@ -1,8 +1,8 @@
 package com.andxyz.logbook.slices.logbooks
 
+import com.andxyz.logbook.config.AppJson
 import com.andxyz.logbook.db.IdPrefix
 import com.andxyz.logbook.db.PublicId
-import com.andxyz.logbook.plugins.AppJson
 import com.andxyz.logbook.slices.users.NewUser
 import com.andxyz.logbook.slices.users.SqlDelightUserRepository
 import com.andxyz.logbook.testing.apiTestModule

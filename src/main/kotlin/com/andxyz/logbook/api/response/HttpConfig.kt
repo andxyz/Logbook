@@ -1,4 +1,4 @@
-package com.andxyz.logbook.plugins
+package com.andxyz.logbook.api.response
 
 import io.ktor.http.*
 import io.ktor.server.application.*

@@ -1,6 +1,5 @@
-package com.andxyz.logbook.plugins
+package com.andxyz.logbook.config
 
-import com.andxyz.logbook.config.OpenApiSettings
 import io.ktor.server.application.*
 import io.ktor.server.plugins.openapi.*
 import io.ktor.server.plugins.swagger.*
