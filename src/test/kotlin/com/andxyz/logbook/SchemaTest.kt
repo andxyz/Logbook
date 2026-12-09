@@ -1,6 +1,7 @@
 package com.andxyz.logbook
 
 import com.andxyz.logbook.db.isUniqueViolation
+import com.andxyz.logbook.db.migrate
 import com.andxyz.logbook.slices.logbooks.Logbook
 import com.andxyz.logbook.slices.logbooks.NewLogbook
 import com.andxyz.logbook.slices.logbooks.SqlDelightLogbookRepository
@@ -215,6 +216,17 @@ class SchemaTest {
         db.execute("INSERT INTO tags (user_id, is_global_tag, name) VALUES ($SYSTEM_SEED_USER_ID, false, 'Seed')")
       }
     assertTrue("tags_is_global_tag_check" in mustBeGlobal.message.orEmpty(), mustBeGlobal.message)
+  }
+
+  @Test
+  fun `the migrations seed the global tags, and a second run adds no rows`() {
+    val seeded = "SELECT name FROM tags WHERE is_global_tag ORDER BY name"
+    val names = db.query(seeded)
+    assertEquals(listOf("Boat", "Car", "Cottage", "House", "Motorcycle", "RV", "Truck"), names)
+    migrate(db.dataSource)
+    db.execute("UPDATE flyway_schema_history SET checksum = 0 WHERE script = 'R__seed_global_tags.sql'")
+    migrate(db.dataSource)
+    assertEquals(names, db.query(seeded))
   }
 
   @Test

@@ -20,6 +20,10 @@ Flyway owns every schema change.
   `flyway_schema_history`.
 - A migration that creates or changes a type or a table also needs an edit to `V1__sqldelight_final_schema.sqm` for
   SQLDelight (`db-sqldelight.md`).
+- Seed data that every environment needs goes in a repeatable migration, for example `R__seed_global_tags.sql`.
+  Flyway runs it after the versioned migrations, and again when its checksum changes, so the list can grow. It must
+  be safe to run again (`ON CONFLICT DO NOTHING`). A row that leaves the list stays in the database. A versioned
+  migration removes or renames it.
 - The app runs the Flyway library at boot (`migrate()` in `db/Migrations.kt`, called from `configureDatabase`).
 - Developers and tools run the Flyway CLI. `mise run docs_erd` runs `flyway migrate`.
 - The Flyway CLI in `mise.toml` and the Flyway library in `gradle/libs.versions.toml` use the same version (13.13.0).
