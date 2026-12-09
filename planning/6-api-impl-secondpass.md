@@ -293,8 +293,9 @@ On 2026-12-09, after step 11, in an AI session:
   `mise run app_db_dump_schema dev` matched `db/test_schema.sql`.
 - Each mise task ran in a Rex pane beside the session, and the pane closed when the task ended.
 
-`mise run test_everything` has not run on this pass. A developer runs it. Over the checks above it adds the e2e tests
-for each environment, the image build, and `catchall_image_smoke`, which runs the Hurl tests against the image.
+`mise run test_everything` passed after these checks, in a Rex pane. Every step passed: lint, compile, 86 unit tests,
+8 e2e tests, no skipped tests, the image build, and `catchall_image_smoke`, which ran the 73 Hurl requests against
+the image.
 
 ### Known problem: the spec description
 
