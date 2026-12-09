@@ -768,6 +768,41 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
+    patch:
+      operationId: updateTag
+      tags: [Tags]
+      summary: Rename a tag
+      description: |
+        Only the user's own tags. A global tag is 403 `tag_read_only`. A rename to the same name writes nothing, and a
+        change of case only (`boat` to `Boat`) is saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagUpdate'
+      responses:
+        '200':
+          description: The tag after the change.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 components:
   securitySchemes:
     cookieAuth:
@@ -906,7 +941,8 @@ components:
     Forbidden:
       description: |
         The session may not do this. Codes: `session_scope` for a kiosk session, `origin_not_allowed` for a write
-        from another origin, `reauthentication_required` for an account delete without a recent login.
+        from another origin, `reauthentication_required` for an account delete without a recent login,
+        `tag_read_only` for a change to a global tag.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/XRequestId'
@@ -1203,6 +1239,16 @@ components:
           type: string
           format: date-time
     TagCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: Boat trailer
+    TagUpdate:
       type: object
       additionalProperties: false
       required: [name]
@@ -1689,9 +1735,9 @@ components:
           description: |
             Known values: `body_invalid`, `validation_failed`, `id_invalid`, `idempotency_key_required`,
             `idempotency_key_invalid`, `unauthenticated`, `session_scope`, `origin_not_allowed`,
-            `reauthentication_required`, `not_found`, `method_not_allowed`, `slug_taken`, `tag_name_taken`, `tx_already_exists`,
-            `idempotency_key_in_use`, `body_too_large`, `media_type_unsupported`, `idempotency_key_reused`,
-            `rate_limited`, `internal_error`, `not_implemented`, `unavailable`.
+            `reauthentication_required`, `tag_read_only`, `not_found`, `method_not_allowed`, `slug_taken`, `tag_name_taken`,
+            `tx_already_exists`, `idempotency_key_in_use`, `body_too_large`, `media_type_unsupported`,
+            `idempotency_key_reused`, `rate_limited`, `internal_error`, `not_implemented`, `unavailable`.
           example: validation_failed
         request_id:
           type: string

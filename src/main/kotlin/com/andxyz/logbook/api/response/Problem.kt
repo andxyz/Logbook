@@ -16,6 +16,7 @@ enum class ProblemType(val status: HttpStatusCode, val title: String) {
   VALIDATION_FAILED(HttpStatusCode.BadRequest, "The request has invalid fields"),
   ID_INVALID(HttpStatusCode.BadRequest, "An ID in the request is not valid"),
   UNAUTHENTICATED(HttpStatusCode.Unauthorized, "Sign in first"),
+  TAG_READ_ONLY(HttpStatusCode.Forbidden, "A global tag cannot be changed"),
   NOT_FOUND(HttpStatusCode.NotFound, "The resource does not exist"),
   METHOD_NOT_ALLOWED(HttpStatusCode.MethodNotAllowed, "The path does not allow this method"),
   TAG_NAME_TAKEN(HttpStatusCode.Conflict, "The tag name is taken"),

@@ -50,8 +50,24 @@ fun Route.tagRoutes(tags: TagRepository) {
       val tag = tags.findVisible(call.userId, id) ?: throw ProblemException(ProblemType.NOT_FOUND)
       call.respond(tag.toResponse())
     }
+    patch("/{tag_id}") {
+      val id = call.pathId("tag_id", IdPrefix.TAG)
+      val body = call.receiveRequestBody()
+      body.allowFields(writable = setOf("name"), readOnly = setOf("id", "object", "is_global_tag", "created_at", "updated_at"))
+      val name = body.tagName()
+      body.throwIfInvalid()
+      call.respond(tags.rename(call.userId, id, checkNotNull(name)).tagOrThrow(name).toResponse())
+    }
   }
 }
+
+private fun TagChange.tagOrThrow(name: String): Tag =
+  when (this) {
+    is TagChange.Done -> tag
+    TagChange.NotFound -> throw ProblemException(ProblemType.NOT_FOUND)
+    TagChange.GlobalTag -> throw ProblemException(ProblemType.TAG_READ_ONLY)
+    TagChange.NameTaken -> throw nameTaken(name)
+  }
 
 private fun nameTaken(name: String) = ProblemException(ProblemType.TAG_NAME_TAKEN, "You or a global tag already have the name $name")
 

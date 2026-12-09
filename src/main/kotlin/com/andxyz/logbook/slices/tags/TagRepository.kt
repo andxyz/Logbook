@@ -21,11 +21,26 @@ interface TagRepository {
   /** A global tag or one of the user's own. Null for another user's tag, so its existence stays hidden. */
   suspend fun findVisible(userId: Long, publicId: PublicId): Tag?
 
+  /** A rename to the exact same name writes nothing. */
+  suspend fun rename(userId: Long, publicId: PublicId, name: String): TagChange
+
   suspend fun tag(logbookId: Long, tagId: Long)
 
   suspend fun untag(logbookId: Long, tagId: Long): Boolean
 
   suspend fun tagsFor(logbookId: Long): List<Tag>
+}
+
+sealed interface TagChange {
+  data class Done(val tag: Tag) : TagChange
+
+  /** No such tag, or another user's tag. */
+  data object NotFound : TagChange
+
+  data object GlobalTag : TagChange
+
+  /** The user or a global tag already has the name. */
+  data object NameTaken : TagChange
 }
 
 class SqlDelightTagRepository(private val db: AppDatabase) : TagRepository {
@@ -58,6 +73,22 @@ class SqlDelightTagRepository(private val db: AppDatabase) : TagRepository {
   override suspend fun findVisible(userId: Long, publicId: PublicId): Tag? = db.io {
     tagsQueries.selectVisible(publicId, userId).executeAsOneOrNull()?.toTag()
   }
+
+  override suspend fun rename(userId: Long, publicId: PublicId, name: String): TagChange =
+    try {
+      db.inTransaction {
+        val tag = tagsQueries.selectVisible(publicId, userId).executeAsOneOrNull()?.toTag() ?: return@inTransaction TagChange.NotFound
+        when {
+          tag.isGlobalTag -> TagChange.GlobalTag
+          tag.name == name -> TagChange.Done(tag)
+          tagsQueries.renameOwn(name = name, user_id = userId, public_id = publicId).value == 0L -> TagChange.NameTaken
+          else -> TagChange.Done(checkNotNull(tagsQueries.selectVisible(publicId, userId).executeAsOneOrNull()).toTag())
+        }
+      }
+    } catch (e: SQLException) {
+      if (!e.isUniqueViolation("tags_user_id_name_key")) throw e
+      TagChange.NameTaken
+    }
 
   override suspend fun tag(logbookId: Long, tagId: Long) {
     db.io { tagsQueries.tag(logbookId, tagId) }

@@ -63,6 +63,43 @@ HTTP 400
 [Asserts]
 jsonpath "$.code" == "id_invalid"
 
+# Rename an own tag
+PATCH {{host}}/v1/tags/{{trailer_id}}
+{"name": "Utility trailer"}
+HTTP 200
+[Captures]
+renamed_at: jsonpath "$.updated_at"
+[Asserts]
+jsonpath "$.id" == "{{trailer_id}}"
+jsonpath "$.name" == "Utility trailer"
+
+# A rename to the same name writes nothing
+PATCH {{host}}/v1/tags/{{trailer_id}}
+{"name": "Utility trailer"}
+HTTP 200
+[Asserts]
+jsonpath "$.updated_at" == "{{renamed_at}}"
+
+# A rename to a global name is taken, and a global tag cannot change
+PATCH {{host}}/v1/tags/{{trailer_id}}
+{"name": "HOUSE"}
+HTTP 409
+[Asserts]
+jsonpath "$.code" == "tag_name_taken"
+
+PATCH {{host}}/v1/tags/{{car_id}}
+{"name": "Automobile"}
+HTTP 403
+[Asserts]
+jsonpath "$.code" == "tag_read_only"
+
+PATCH {{host}}/v1/tags/{{trailer_id}}
+{"name": "Trailer", "is_global_tag": true}
+HTTP 400
+[Asserts]
+jsonpath "$.errors[0].code" == "field_read_only"
+jsonpath "$.errors[0].pointer" == "#/is_global_tag"
+
 GET {{host}}/v1/tags?limit=0
 HTTP 400
 [Asserts]
@@ -70,7 +107,7 @@ jsonpath "$.errors[0].code" == "limit_invalid"
 
 # The same name in another case is taken
 POST {{host}}/v1/tags
-{"name": "BOAT TRAILER"}
+{"name": "UTILITY TRAILER"}
 HTTP 409
 [Asserts]
 header "Content-Type" contains "application/problem+json"
@@ -116,6 +153,12 @@ HTTP 400
 jsonpath "$.errors[0].code" == "cursor_invalid"
 
 GET {{host}}/v1/tags/{{trailer_id}}
+HTTP 404
+[Asserts]
+jsonpath "$.code" == "not_found"
+
+PATCH {{host}}/v1/tags/{{trailer_id}}
+{"name": "Mine now"}
 HTTP 404
 [Asserts]
 jsonpath "$.code" == "not_found"

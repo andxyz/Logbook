@@ -156,6 +156,55 @@ class TagApiTest {
     assertEquals(HttpStatusCode.NotFound, client.get("/v1/tags/tag_0000000000001").status)
   }
 
+  private suspend fun HttpClient.renameTag(id: String, body: String): HttpResponse =
+    patch("/v1/tags/$id") {
+      contentType(ContentType.Application.Json)
+      setBody(body)
+    }
+
+  private suspend fun HttpClient.globalTagId(name: String): String =
+    get("/v1/tags").json().getValue("data").jsonArray.map { it.jsonObject }.single { it.text("name") == name }.text("id")
+
+  @Test
+  fun `rename changes an own tag, and the same name writes nothing`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val id = client.createTag("""{"name":"boat trailer"}""").json().text("id")
+
+    val renamed = client.renameTag(id, """{"name":"Utility trailer"}""")
+    assertEquals(HttpStatusCode.OK, renamed.status)
+    val tag = renamed.json()
+    assertEquals(id, tag.text("id"))
+    assertEquals("Utility trailer", tag.text("name"))
+
+    val same = client.renameTag(id, """{"name":"Utility trailer"}""").json()
+    assertEquals(tag.text("updated_at"), same.text("updated_at"))
+
+    val caseOnly = client.renameTag(id, """{"name":"utility TRAILER"}""").json()
+    assertEquals("utility TRAILER", caseOnly.text("name"))
+  }
+
+  @Test
+  fun `rename refuses a taken name, a global tag and another user's tag`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val id = client.createTag("""{"name":"Trailer"}""").json().text("id")
+    client.createTag("""{"name":"Kayak"}""")
+
+    assertEquals("tag_name_taken", client.renameTag(id, """{"name":"KAYAK"}""").json().text("code"))
+    val global = client.renameTag(id, """{"name":"car"}""")
+    assertEquals(HttpStatusCode.Conflict, global.status)
+    assertEquals("tag_name_taken", global.json().text("code"))
+
+    val readOnly = client.renameTag(client.globalTagId("Car"), """{"name":"Automobile"}""")
+    assertEquals(HttpStatusCode.Forbidden, readOnly.status)
+    assertEquals("tag_read_only", readOnly.json().text("code"))
+
+    assertEquals(HttpStatusCode.NotFound, signedIn().renameTag(id, """{"name":"Mine now"}""").status)
+    val fields = client.renameTag(id, """{"name":"Trailer","is_global_tag":true}""").json()
+    assertEquals("field_read_only", fields.getValue("errors").jsonArray[0].jsonObject.text("code"))
+  }
+
   @Test
   fun `a bad name lists every error`() = testApplication {
     application { apiTestModule(db.database) }

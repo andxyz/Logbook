@@ -50,7 +50,7 @@ Not in this pass:
 - [x] 4. `POST /v1/tags`
 - [x] 5. `GET /v1/tags`
 - [x] 6. `GET /v1/tags/{tag_id}`
-- [ ] 7. `PATCH /v1/tags/{tag_id}`
+- [x] 7. `PATCH /v1/tags/{tag_id}`
 - [ ] 8. `DELETE /v1/tags/{tag_id}`
 - [ ] 9. `PUT /v1/logbooks/{logbook_id}/tags/{tag_id}`
 - [ ] 10. `GET /v1/logbooks/{logbook_id}/tags`
