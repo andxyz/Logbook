@@ -76,9 +76,12 @@ How to write them, under the repo's zero-downtime rules:
 
 Each migration is a Flyway `.sql` file (`docs/arch-decision-record/db-sqldelight.md`):
 
-- Write a `COMMENT ON COLUMN` for each new column in its migration. `SchemaTest` fails when a column has none.
-- A migration that creates or changes a type, a table or a column also has a `.sqm` file with the same name, for
-  SQLDelight. `SchemaTest` fails when the two files give different columns.
+- Give each new column a `.comment()` in the Exposed table of its slice, and run `mise run app_db_comments`. It
+  writes the `COMMENT ON COLUMN` into the migration. `SchemaCommentsTest` fails when they differ.
+- Run `mise run app_db_dump_schema test` and commit `db/test_schema.sql` with the migration.
+- A migration that creates or changes a type, a table or a column also needs an edit to
+  `V1__sqldelight_final_schema.sqm`, for SQLDelight. `SchemaDumpTest` fails when that file and `db/test_schema.sql` give
+  different columns or enums.
 
 ### 6. The `providers` table
 

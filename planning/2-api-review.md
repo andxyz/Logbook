@@ -297,7 +297,7 @@ Raised by PG, FIN and SEC.
 
 - **Enum.** The `pgEnum` helper throws on a label that the running code does not know. After a rollback to the
   previous release, the old code crashes on rows the new release wrote. Use `event_type text` with a `CHECK`. Verified
-  in `Columns.kt`.
+  in `CommonColumns.kt`.
 - **Order.** A row gets its `id` at insert but becomes visible at commit, so a reader can see row 2 before row 1. The
   worker must never read "rows after the last ID I sent". Verified.
 - **Before and after.** An update stores only the new object. If the earlier event is gone, nobody can show the old
