@@ -206,6 +206,33 @@ class TagApiTest {
   }
 
   @Test
+  fun `delete removes an own tag once`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val id = client.createTag("""{"name":"Old trailer"}""").json().text("id")
+
+    val deleted = client.delete("/v1/tags/$id")
+    assertEquals(HttpStatusCode.OK, deleted.status)
+    assertEquals(AppJson.parseToJsonElement("""{"id":"$id","object":"tag","deleted":true}"""), deleted.json())
+    assertEquals(HttpStatusCode.NotFound, client.get("/v1/tags/$id").status)
+    assertEquals(HttpStatusCode.NotFound, client.delete("/v1/tags/$id").status)
+    assertEquals(HttpStatusCode.Created, client.createTag("""{"name":"Old trailer"}""").status)
+  }
+
+  @Test
+  fun `delete refuses a global tag and another user's tag`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val global = client.delete("/v1/tags/${client.globalTagId("House")}")
+    assertEquals(HttpStatusCode.Forbidden, global.status)
+    assertEquals("tag_read_only", global.json().text("code"))
+
+    val id = client.createTag("""{"name":"Kayak"}""").json().text("id")
+    assertEquals(HttpStatusCode.NotFound, signedIn().delete("/v1/tags/$id").status)
+    assertEquals(HttpStatusCode.OK, client.get("/v1/tags/$id").status)
+  }
+
+  @Test
   fun `a bad name lists every error`() = testApplication {
     application { apiTestModule(db.database) }
     val client = signedIn()

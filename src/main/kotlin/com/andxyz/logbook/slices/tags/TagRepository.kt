@@ -24,6 +24,9 @@ interface TagRepository {
   /** A rename to the exact same name writes nothing. */
   suspend fun rename(userId: Long, publicId: PublicId, name: String): TagChange
 
+  /** The FK cascade takes the tag off every logbook. `Done` holds the tag as it was. */
+  suspend fun delete(userId: Long, publicId: PublicId): TagChange
+
   suspend fun tag(logbookId: Long, tagId: Long)
 
   suspend fun untag(logbookId: Long, tagId: Long): Boolean
@@ -89,6 +92,15 @@ class SqlDelightTagRepository(private val db: AppDatabase) : TagRepository {
       if (!e.isUniqueViolation("tags_user_id_name_key")) throw e
       TagChange.NameTaken
     }
+
+  override suspend fun delete(userId: Long, publicId: PublicId): TagChange = db.inTransaction {
+    val tag = tagsQueries.selectVisible(publicId, userId).executeAsOneOrNull()?.toTag() ?: return@inTransaction TagChange.NotFound
+    when {
+      tag.isGlobalTag -> TagChange.GlobalTag
+      tagsQueries.deleteOwn(user_id = userId, public_id = publicId).value == 0L -> TagChange.NotFound
+      else -> TagChange.Done(tag)
+    }
+  }
 
   override suspend fun tag(logbookId: Long, tagId: Long) {
     db.io { tagsQueries.tag(logbookId, tagId) }

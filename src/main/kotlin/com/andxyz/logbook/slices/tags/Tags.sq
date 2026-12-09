@@ -53,3 +53,7 @@ UPDATE tags
 SET name = :name
 WHERE user_id = :user_id AND public_id = :public_id
   AND NOT EXISTS (SELECT 1 FROM tags AS global WHERE global.is_global_tag AND global.name = CAST(:name AS citext));
+
+deleteOwn:
+DELETE FROM tags
+WHERE user_id = :user_id AND public_id = :public_id;

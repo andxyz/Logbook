@@ -803,6 +803,33 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/RateLimited'
+    delete:
+      operationId: deleteTag
+      tags: [Tags]
+      summary: Delete a tag
+      description: |
+        Only the user's own tags. The tag also comes off every logbook. A global tag is 403 `tag_read_only`. A second
+        delete returns 404.
+      responses:
+        '200':
+          description: The tag is deleted.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedTag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 components:
   securitySchemes:
     cookieAuth:
@@ -1272,6 +1299,18 @@ components:
             $ref: '#/components/schemas/Tag'
         has_more:
           type: boolean
+    DeletedTag:
+      type: object
+      required: [id, object, deleted]
+      properties:
+        id:
+          $ref: '#/components/schemas/TagId'
+        object:
+          type: string
+          enum: [tag]
+        deleted:
+          type: boolean
+          enum: [true]
     LogbookList:
       type: object
       required: [object, data, has_more]

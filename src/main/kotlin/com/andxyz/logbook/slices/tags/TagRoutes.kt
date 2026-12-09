@@ -28,6 +28,8 @@ data class TagResponse(
   @SerialName("updated_at") val updatedAt: String,
 )
 
+@Serializable data class DeletedTagResponse(val id: String, @SerialName("object") val objectType: String, val deleted: Boolean)
+
 fun Tag.toResponse() = TagResponse(publicId.toApiId(IdPrefix.TAG), "tag", name, isGlobalTag, createdAt.toString(), updatedAt.toString())
 
 fun Route.tagRoutes(tags: TagRepository) {
@@ -58,15 +60,20 @@ fun Route.tagRoutes(tags: TagRepository) {
       body.throwIfInvalid()
       call.respond(tags.rename(call.userId, id, checkNotNull(name)).tagOrThrow(name).toResponse())
     }
+    delete("/{tag_id}") {
+      val id = call.pathId("tag_id", IdPrefix.TAG)
+      val tag = tags.delete(call.userId, id).tagOrThrow()
+      call.respond(DeletedTagResponse(tag.publicId.toApiId(IdPrefix.TAG), "tag", deleted = true))
+    }
   }
 }
 
-private fun TagChange.tagOrThrow(name: String): Tag =
+private fun TagChange.tagOrThrow(name: String? = null): Tag =
   when (this) {
     is TagChange.Done -> tag
     TagChange.NotFound -> throw ProblemException(ProblemType.NOT_FOUND)
     TagChange.GlobalTag -> throw ProblemException(ProblemType.TAG_READ_ONLY)
-    TagChange.NameTaken -> throw nameTaken(name)
+    TagChange.NameTaken -> throw nameTaken(checkNotNull(name))
   }
 
 private fun nameTaken(name: String) = ProblemException(ProblemType.TAG_NAME_TAKEN, "You or a global tag already have the name $name")

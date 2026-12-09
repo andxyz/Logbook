@@ -141,11 +141,17 @@ jsonpath "$.errors[0].code" == "name_invalid"
 POST {{host}}/dev/login?user={{user}}-tags-other
 HTTP 204
 
+POST {{host}}/v1/tags
+{"name": "Utility trailer"}
+HTTP 201
+[Asserts]
+jsonpath "$.id" != "{{trailer_id}}"
+
 # The first user's tag does not show, and is not a cursor here
 GET {{host}}/v1/tags
 HTTP 200
 [Asserts]
-jsonpath "$.data" count == 7
+jsonpath "$.data" count == 8
 
 GET {{host}}/v1/tags?starting_after={{trailer_id}}
 HTTP 400
@@ -163,8 +169,30 @@ HTTP 404
 [Asserts]
 jsonpath "$.code" == "not_found"
 
-POST {{host}}/v1/tags
-{"name": "Boat trailer"}
-HTTP 201
+DELETE {{host}}/v1/tags/{{trailer_id}}
+HTTP 404
 [Asserts]
-jsonpath "$.id" != "{{trailer_id}}"
+jsonpath "$.code" == "not_found"
+
+# Nobody can delete a global tag
+DELETE {{host}}/v1/tags/{{car_id}}
+HTTP 403
+[Asserts]
+jsonpath "$.code" == "tag_read_only"
+
+# The owner deletes the tag once
+POST {{host}}/dev/login?user={{user}}-tags
+HTTP 204
+
+DELETE {{host}}/v1/tags/{{trailer_id}}
+HTTP 200
+[Asserts]
+jsonpath "$.id" == "{{trailer_id}}"
+jsonpath "$.object" == "tag"
+jsonpath "$.deleted" == true
+
+GET {{host}}/v1/tags/{{trailer_id}}
+HTTP 404
+
+DELETE {{host}}/v1/tags/{{trailer_id}}
+HTTP 404
