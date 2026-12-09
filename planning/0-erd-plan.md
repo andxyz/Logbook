@@ -90,7 +90,9 @@ logic defaults it to a random 16char string using kotlin defaults because the db
 ### Tags
 
 - `tags` holds each tag once (`Car`, `House`). `logbooks_tags` links tags to logbooks, many to many.
-- Admins and automation add tags to help customer support. Users do not add them.
+- A user creates tags and puts them on their own logbooks. Each tag has an owner in `tags.user_id`.
+- Global tags belong to the "System Seed User" (`users.id = 999`) and have `is_global_tag`. Every user can use them.
+  A migration seeds them. `planning/6-api-impl-secondpass.md` has the design.
 - `logbooks_tags` has the primary key `(logbook_id, tag_id)` and an index on `tag_id` for "all logbooks tagged Car".
 
 ### Deletes

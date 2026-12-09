@@ -24,8 +24,8 @@ App pages and user slugs share `app.logbook.com/{slug}`.
 - Format: `^[a-z0-9]+(-[a-z0-9]+)*$`, 3 to 30 characters. `andy-` and `a--b` do not pass, so no slug looks like
   another one. The random 16-character default passes.
 - Reserved names: `login`, `logout`, `signup`, `auth`, `settings`, `welcome`, `api`, `admin`, `me`, `new`, `help`,
-  `support`, `security`, `docs`, `status`, `pricing`, `privacy`, `terms`, `static`, `assets`, `www`, `logbook`, and the
-  `key` of every provider.
+  `support`, `security`, `docs`, `status`, `pricing`, `privacy`, `terms`, `static`, `assets`, `www`, `logbook`,
+  `system`, and the `key` of every provider.
 - The API checks both when a user sets a slug.
 - `users.slug_chosen_at` is `NULL` until the user picks a slug. The front-end sends such a user to `/welcome`.
 
@@ -37,6 +37,7 @@ App pages and user slugs share `app.logbook.com/{slug}`.
 | Logbook  | `lb_3ZK8M1QW7T4HC`      |
 | Tx       | `tx_7Q2M9X4K1B8ZP`      |
 | Provider | `prv_1B6D4R9XK2M0A`     |
+| Tag      | `tag_3ZK8M1QW7T4HC`     |
 
 - A tx ID in a logbook parameter gets 400 `id_invalid`, not a confusing 404.
 - A reader can search logs and support tickets for an ID.
@@ -150,10 +151,12 @@ Codes for a whole request:
 | 403    | `session_scope`              | A kiosk session called an operation it may not use                |
 | 403    | `origin_not_allowed`         | A write from an `Origin` that is not the front-end                |
 | 403    | `reauthentication_required`  | An account delete without a recent login                          |
+| 403    | `tag_read_only`              | A rename or delete of a global tag                                |
 | 404    | `not_found`                  | No such resource for this user                                    |
 | 405    | `method_not_allowed`         | The path exists, the method does not                              |
 | 409    | `slug_taken`                 | Another user has that slug                                        |
 | 409    | `tx_already_exists`          | A tx with that `external_id` exists                               |
+| 409    | `tag_name_taken`             | The user or a global tag has that tag name                        |
 | 409    | `idempotency_key_in_use`     | A request with that key is still running                          |
 | 413    | `body_too_large`             | The body is over 64 KB                                            |
 | 415    | `media_type_unsupported`     | The body is not `application/json`                                |
@@ -180,7 +183,7 @@ Codes inside `errors`:
 | `trait_not_allowed`    | The provider may not write that trait key                        |
 | `trait_invalid`        | The data does not fit the trait                                  |
 | `meta_too_large`       | `meta` is over 4,096 bytes                                       |
-| `name_invalid`         | A logbook name is empty                                          |
+| `name_invalid`         | A logbook or tag name is empty                                   |
 | `slug_invalid`         | The slug does not fit the format                                 |
 | `slug_reserved`        | The slug is a reserved name                                      |
 | `limit_invalid`        | `limit` is not 1 to 100                                          |
@@ -296,6 +299,23 @@ List and create need the parent logbook. The others do not, because a `tx_id` is
 
 - The front-end form and a kiosk build their fields from these two.
 - A trait schema is an OpenAPI 3.0 schema object, the same dialect as the spec.
+
+### Tags
+
+| Method | Path                                          | What it does                                     |
+|--------|-----------------------------------------------|--------------------------------------------------|
+| GET    | `/v1/tags`                                    | Lists the global tags and the caller's own tags  |
+| POST   | `/v1/tags`                                    | Creates a tag that the caller owns               |
+| GET    | `/v1/tags/{tag_id}`                           | Reads one tag                                    |
+| PATCH  | `/v1/tags/{tag_id}`                           | Renames an own tag                               |
+| DELETE | `/v1/tags/{tag_id}`                           | Deletes an own tag, and removes it from logbooks |
+| GET    | `/v1/logbooks/{logbook_id}/tags`              | Lists the tags on a logbook                      |
+| PUT    | `/v1/logbooks/{logbook_id}/tags/{tag_id}`     | Puts a tag on a logbook                          |
+| DELETE | `/v1/logbooks/{logbook_id}/tags/{tag_id}`     | Takes a tag off a logbook                        |
+
+- The "System Seed User" (`users.id = 999`) owns the global tags. A migration seeds the user and the tags.
+- A tag has `id`, `object`, `name`, `is_global_tag`, `created_at` and `updated_at`.
+- The design is in `planning/6-api-impl-secondpass.md`.
 
 ## Front-end routes
 
