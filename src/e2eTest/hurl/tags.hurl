@@ -249,6 +249,11 @@ HTTP 404
 [Asserts]
 jsonpath "$.code" == "not_found"
 
+DELETE {{host}}/v1/logbooks/{{sienna_id}}/tags/{{car_id}}
+HTTP 404
+[Asserts]
+jsonpath "$.code" == "not_found"
+
 POST {{host}}/v1/logbooks
 {"name": "Honda Odyssey"}
 HTTP 201
@@ -262,3 +267,21 @@ jsonpath "$.code" == "not_found"
 
 POST {{host}}/dev/login?user={{user}}-tags
 HTTP 204
+
+# Take the tags off the logbook
+DELETE {{host}}/v1/logbooks/{{sienna_id}}/tags/{{car_id}}
+HTTP 204
+
+DELETE {{host}}/v1/logbooks/{{sienna_id}}/tags/{{car_id}}
+HTTP 404
+[Asserts]
+jsonpath "$.code" == "not_found"
+
+# Deleting a tag also takes it off the logbook
+DELETE {{host}}/v1/tags/{{van_id}}
+HTTP 200
+
+GET {{host}}/v1/logbooks/{{sienna_id}}/tags
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 0

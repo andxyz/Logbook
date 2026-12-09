@@ -84,6 +84,11 @@ fun Route.logbookTagRoutes(logbooks: LogbookRepository, tags: TagRepository) {
       tags.tag(logbook.id, tag.id)
       call.respond(HttpStatusCode.NoContent)
     }
+    delete("/{tag_id}") {
+      val (logbook, tag) = call.ownLogbookAndVisibleTag(logbooks, tags)
+      if (!tags.untag(logbook.id, tag.id)) throw ProblemException(ProblemType.NOT_FOUND, "The logbook does not have this tag")
+      call.respond(HttpStatusCode.NoContent)
+    }
   }
 }
 

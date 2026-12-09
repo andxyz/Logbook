@@ -300,6 +300,34 @@ class TagApiTest {
   }
 
   @Test
+  fun `delete takes a tag off a logbook once, and the tag stays`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val logbook = client.createLogbook("Toyota Sienna")
+    val car = client.globalTagId("Car")
+    client.put("/v1/logbooks/$logbook/tags/$car")
+
+    assertEquals(HttpStatusCode.NoContent, client.delete("/v1/logbooks/$logbook/tags/$car").status)
+    assertEquals(emptyList(), client.tagNames("", "/v1/logbooks/$logbook/tags"))
+    val again = client.delete("/v1/logbooks/$logbook/tags/$car")
+    assertEquals(HttpStatusCode.NotFound, again.status)
+    assertEquals("not_found", again.json().text("code"))
+    assertEquals(HttpStatusCode.OK, client.get("/v1/tags/$car").status)
+  }
+
+  @Test
+  fun `delete hides another user's logbook`() = testApplication {
+    application { apiTestModule(db.database) }
+    val owner = signedIn()
+    val logbook = owner.createLogbook("House")
+    val house = owner.globalTagId("House")
+    owner.put("/v1/logbooks/$logbook/tags/$house")
+
+    assertEquals(HttpStatusCode.NotFound, signedIn().delete("/v1/logbooks/$logbook/tags/$house").status)
+    assertEquals(listOf("House"), owner.tagNames("", "/v1/logbooks/$logbook/tags"))
+  }
+
+  @Test
   fun `a bad name lists every error`() = testApplication {
     application { apiTestModule(db.database) }
     val client = signedIn()

@@ -887,6 +887,27 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
+    delete:
+      operationId: detachLogbookTag
+      tags: [Tags]
+      summary: Take a tag off a logbook
+      description: The tag itself stays. A tag that is not on the logbook is 404, so a second `DELETE` is 404.
+      responses:
+        '204':
+          description: The logbook no longer has the tag.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 components:
   securitySchemes:
     cookieAuth:
