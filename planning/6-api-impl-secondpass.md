@@ -55,7 +55,7 @@ Not in this pass:
 - [x] 9. `PUT /v1/logbooks/{logbook_id}/tags/{tag_id}`
 - [x] 10. `GET /v1/logbooks/{logbook_id}/tags`
 - [x] 11. `DELETE /v1/logbooks/{logbook_id}/tags/{tag_id}`
-- [ ] 12. Result section
+- [x] 12. Result section
 
 ## Design
 
@@ -200,7 +200,9 @@ running code writes to it. The commit body says so, because two steps rely on it
   looks for a tag with `is_global_tag` and the same name. No row back means a global tag has the name.
 - `TagRepository.create(userId, name)` wraps it in `retryOnPublicIdCollision("tags_public_id_key")`, and turns
   `tags_user_id_name_key` or no row into `tag_name_taken`. It replaces `create(name)`. Update `SchemaTest`.
-- `ProblemType.TAG_NAME_TAKEN` (409) and `ProblemType.TAG_READ_ONLY` (403).
+- The `NOT EXISTS` casts the name to `citext`. JDBC sends a `varchar`, and `citext = varchar` compares as
+  case-sensitive text.
+- `ProblemType.TAG_NAME_TAKEN` (409).
 - `slices/tags/TagRoutes.kt` with `Route.tagRoutes(tags)`, `TagResponse` and `Tag.toResponse()`, in the style of
   `LogbookRoutes.kt`. `Tag` gets `publicId` and `userId`. `Repositories` gets `tags`.
 - Spec: the path, `Tag`, `TagCreate`, the 409.
@@ -223,24 +225,26 @@ running code writes to it. The commit body says so, because two steps rely on it
 
 ### 7. `PATCH /v1/tags/{tag_id}`
 
-- `Tags.sq`: `renameOwn` with `WHERE user_id = :user_id AND public_id = :public_id AND name::text <> :name`, and the
-  same global name check as the insert. The `::text` cast lets a change of case only (`boat` to `Boat`) save.
-- When no row changes, the handler reads the tag: global is 403 `tag_read_only`, not visible is 404, same name
-  returns the tag as it is.
+- `Tags.sq`: `renameOwn` with `WHERE user_id = :user_id AND public_id = :public_id`, and the same global name check
+  as the insert.
+- `TagRepository.rename` reads the tag first and returns a `TagChange`: global is 403 `tag_read_only`, not visible
+  is 404, and a taken name is 409. It compares the old and new name as Kotlin strings, so the exact same name writes
+  nothing and a change of case only (`boat` to `Boat`) saves.
+- `ProblemType.TAG_READ_ONLY` (403).
 - Only `name` is writable. `id`, `object`, `is_global_tag`, `created_at` and `updated_at` are `field_read_only`.
 - Tests: rename, same name leaves `updated_at`, case-only rename saves, a taken name is 409, a global tag is 403.
 
 ### 8. `DELETE /v1/tags/{tag_id}`
 
 - `Tags.sq`: `deleteOwn` by owner and ID. The FK cascade removes the tag from every logbook.
-- No row deleted: a global tag is 403, anything else is 404.
+- `TagRepository.delete` reads the tag first: a global tag is 403, a tag the user cannot see is 404.
 - Spec: `DeletedTag`. Tests: delete, then `GET` and a second delete are 404, a global tag is 403.
 
 ### 9. `PUT /v1/logbooks/{logbook_id}/tags/{tag_id}`
 
-- `Tags.sq`: the existing `tag` query. `TagRepository.attach(logbookId, tagId)` takes the internal IDs of a logbook
+- `Tags.sq`: the existing `tag` query. `TagRepository.tag(logbookId, tagId)` takes the internal IDs of a logbook
   from `findForUser` and a tag from `findVisible`.
-- Mount the route next to `logbookRoutes`. The `/{logbook_id}` stubs are unchanged.
+- `logbookTagRoutes` in `TagRoutes.kt` mounts next to `logbookRoutes`. The `/{logbook_id}` stubs are unchanged.
 - Tests and Hurl: attach a global tag and an own tag, a second `PUT` is 204, another user's tag or logbook is 404.
 
 ### 10. `GET /v1/logbooks/{logbook_id}/tags`
@@ -256,6 +260,52 @@ running code writes to it. The commit body says so, because two steps rely on it
 ### 12. Result
 
 - Fill in the checks that passed and what changed from this plan, as in `3-api-impl-firstpass.md`.
+
+## Result
+
+The second pass is done. A signed-in user can create, list, read, rename and delete their own tags, use the seven
+global tags, and put tags on their own logbooks and take them off. The commits are on the branch and are not pushed
+yet.
+
+### Changes from the first draft
+
+The step text above shows the final design. It changed from the first draft in these places:
+
+- Step 2: `TagRepository.create` took the owner in this step, not in step 4. Once `tags.user_id` was `NOT NULL`,
+  an insert without an owner failed.
+- Step 4: the global name check casts the name to `citext`. Without the cast, `car` passed the check for `Car`.
+  `SchemaTest` and `TagApiTest` found it.
+- Step 5: the page queries cast the cursor name to `citext` for the same reason, so the pages follow the
+  case-insensitive order of the list.
+- Step 7: `ProblemType.TAG_READ_ONLY` came with its first use, in step 7, not in step 4. The rename compares names in
+  Kotlin and returns a `TagChange`. The `name::text <> :name` in SQL was not needed.
+- Step 8: the delete reuses `TagChange`.
+- Step 10: `selectForLogbook` orders by `name, id`, the same order as `GET /v1/tags`.
+
+### Checks that passed
+
+On 2026-12-09, after step 11, in an AI session:
+
+- `mise run test_unit`: 86 tests passed, and none were skipped.
+- `mise run lint_only`, with Redocly on the spec.
+- `mise run test_hurl` against `mise run app_dev`: 4 files and 73 requests. `tags.hurl` makes 49 of them.
+- `mise run app_db_migrate` applied `V9` to `V18` and the seed to the dev database, and
+  `mise run app_db_dump_schema dev` matched `db/test_schema.sql`.
+- Each mise task ran in a Rex pane beside the session, and the pane closed when the task ended.
+
+`mise run test_everything` has not run on this pass. A developer runs it. Over the checks above it adds the e2e tests
+for each environment, the image build, and `catchall_image_smoke`, which runs the Hurl tests against the image.
+
+### Known problem: the spec description
+
+`info.description` in `documentation.yaml` still says that every operation under `/v1` is a stub. That has been
+wrong since the first pass. The next spec change should fix it.
+
+### Next
+
+The logbook endpoints still to build are `GET` and `DELETE` on one logbook. Tags could also appear in the
+`Logbook` JSON, and `GET /v1/logbooks?tag=...` could filter by tag. Outbox events for tag changes wait for the outbox
+table (future-plans item 7).
 
 ## Code to reuse
 
