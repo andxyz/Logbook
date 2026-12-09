@@ -740,6 +740,34 @@ paths:
           $ref: '#/components/responses/IdempotencyKeyReused'
         '429':
           $ref: '#/components/responses/RateLimited'
+  /v1/tags/{tag_id}:
+    parameters:
+      - $ref: '#/components/parameters/TagId'
+    get:
+      operationId: getTag
+      tags: [Tags]
+      summary: Read one tag
+      description: A global tag or one of the user's own tags. Another user's tag is 404.
+      responses:
+        '200':
+          description: The tag.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 components:
   securitySchemes:
     cookieAuth:
@@ -762,6 +790,13 @@ components:
       description: The ID of a tx.
       schema:
         $ref: '#/components/schemas/TxId'
+    TagId:
+      name: tag_id
+      in: path
+      required: true
+      description: The ID of a tag.
+      schema:
+        $ref: '#/components/schemas/TagId'
     Limit:
       name: limit
       in: query

@@ -3,6 +3,7 @@ package com.andxyz.logbook.slices.tags
 import com.andxyz.logbook.api.RequestBody
 import com.andxyz.logbook.api.cursorNotInList
 import com.andxyz.logbook.api.listParams
+import com.andxyz.logbook.api.pathId
 import com.andxyz.logbook.api.receiveRequestBody
 import com.andxyz.logbook.api.response.ProblemException
 import com.andxyz.logbook.api.response.ProblemType
@@ -43,6 +44,11 @@ fun Route.tagRoutes(tags: TagRepository) {
       body.throwIfInvalid()
       val tag = tags.create(call.userId, checkNotNull(name)) ?: throw nameTaken(name)
       call.respond(HttpStatusCode.Created, tag.toResponse())
+    }
+    get("/{tag_id}") {
+      val id = call.pathId("tag_id", IdPrefix.TAG)
+      val tag = tags.findVisible(call.userId, id) ?: throw ProblemException(ProblemType.NOT_FOUND)
+      call.respond(tag.toResponse())
     }
   }
 }

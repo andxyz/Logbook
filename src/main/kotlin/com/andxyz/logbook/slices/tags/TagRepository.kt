@@ -3,6 +3,7 @@ package com.andxyz.logbook.slices.tags
 import com.andxyz.logbook.db.AppDatabase
 import com.andxyz.logbook.db.Page
 import com.andxyz.logbook.db.PageCursor
+import com.andxyz.logbook.db.PublicId
 import com.andxyz.logbook.db.inTransaction
 import com.andxyz.logbook.db.io
 import com.andxyz.logbook.db.isUniqueViolation
@@ -16,6 +17,9 @@ interface TagRepository {
 
   /** By name, then by ID: the global tags and the user's own tags. Null when the cursor is not one of them. */
   suspend fun listVisible(userId: Long, limit: Int, cursor: PageCursor? = null): Page<Tag>?
+
+  /** A global tag or one of the user's own. Null for another user's tag, so its existence stays hidden. */
+  suspend fun findVisible(userId: Long, publicId: PublicId): Tag?
 
   suspend fun tag(logbookId: Long, tagId: Long)
 
@@ -49,6 +53,10 @@ class SqlDelightTagRepository(private val db: AppDatabase) : TagRepository {
     val rows = query.executeAsList().map { it.toTag() }
     val page = rows.take(limit)
     Page(if (after) page else page.asReversed(), hasMore = rows.size > limit)
+  }
+
+  override suspend fun findVisible(userId: Long, publicId: PublicId): Tag? = db.io {
+    tagsQueries.selectVisible(publicId, userId).executeAsOneOrNull()?.toTag()
   }
 
   override suspend fun tag(logbookId: Long, tagId: Long) {

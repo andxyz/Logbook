@@ -129,6 +129,34 @@ class TagApiTest {
   }
 
   @Test
+  fun `get reads an own tag and a global tag, and hides another user's tag`() = testApplication {
+    application { apiTestModule(db.database) }
+    val owner = signedIn()
+    val created = owner.createTag("""{"name":"Boat trailer"}""").json()
+    val own = owner.get("/v1/tags/${created.text("id")}")
+    assertEquals(HttpStatusCode.OK, own.status)
+    assertEquals(created, own.json())
+
+    val carId = owner.get("/v1/tags").json().getValue("data").jsonArray.map { it.jsonObject }.single { it.text("name") == "Car" }.text("id")
+    val car = owner.get("/v1/tags/$carId").json()
+    assertEquals("Car", car.text("name"))
+    assertEquals(true, car.getValue("is_global_tag").jsonPrimitive.boolean)
+
+    val hidden = signedIn().get("/v1/tags/${created.text("id")}")
+    assertEquals(HttpStatusCode.NotFound, hidden.status)
+    assertEquals("not_found", hidden.json().text("code"))
+  }
+
+  @Test
+  fun `get needs a tag ID`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    assertEquals("id_invalid", client.get("/v1/tags/lb_0000000000001").json().text("code"))
+    assertEquals("id_invalid", client.get("/v1/tags/tag_lowercase").json().text("code"))
+    assertEquals(HttpStatusCode.NotFound, client.get("/v1/tags/tag_0000000000001").status)
+  }
+
+  @Test
   fun `a bad name lists every error`() = testApplication {
     application { apiTestModule(db.database) }
     val client = signedIn()

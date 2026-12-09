@@ -41,8 +41,27 @@ jsonpath "$.has_more" == true
 
 GET {{host}}/v1/tags?limit=1&starting_after={{trailer_id}}
 HTTP 200
+[Captures]
+car_id: jsonpath "$.data[0].id"
 [Asserts]
 jsonpath "$.data[0].name" == "Car"
+
+# Read one tag: an own tag and a global tag
+GET {{host}}/v1/tags/{{trailer_id}}
+HTTP 200
+[Asserts]
+jsonpath "$.name" == "Boat trailer"
+
+GET {{host}}/v1/tags/{{car_id}}
+HTTP 200
+[Asserts]
+jsonpath "$.name" == "Car"
+jsonpath "$.is_global_tag" == true
+
+GET {{host}}/v1/tags/lb_0000000000001
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "id_invalid"
 
 GET {{host}}/v1/tags?limit=0
 HTTP 400
@@ -95,6 +114,11 @@ GET {{host}}/v1/tags?starting_after={{trailer_id}}
 HTTP 400
 [Asserts]
 jsonpath "$.errors[0].code" == "cursor_invalid"
+
+GET {{host}}/v1/tags/{{trailer_id}}
+HTTP 404
+[Asserts]
+jsonpath "$.code" == "not_found"
 
 POST {{host}}/v1/tags
 {"name": "Boat trailer"}
