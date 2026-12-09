@@ -1,7 +1,25 @@
 package com.andxyz.logbook.slices.users
 
+import com.andxyz.logbook.db.INTERNAL_ID
+import com.andxyz.logbook.db.createdAt
+import com.andxyz.logbook.db.updatedAt
 import java.security.SecureRandom
 import java.time.Instant
+import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
+
+object Users : LongIdTable("users") {
+  init {
+    id.comment(INTERNAL_ID)
+  }
+
+  val publicUrlSlug =
+    text("public_url_slug").comment("Account name in public URLs, e.g. sam-stevens. A random 16-char default until the user picks one")
+  val googleSubject = text("google_subject").comment("Google OIDC sub claim, e.g. 110169484474386276334. Never changes")
+  val email = text("email").comment("From the Google ID token, e.g. sam@example.com")
+  val displayName = text("display_name").comment("From the Google ID token, e.g. Sam Stevens")
+  val createdAt = createdAt()
+  val updatedAt = updatedAt()
+}
 
 data class User(
   val id: Long,

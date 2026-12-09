@@ -21,3 +21,15 @@ CREATE TRIGGER txs_set_updated_at
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 COMMENT ON TABLE txs IS 'One maintenance event or payment, e.g. a Mr. Lube oil change';
+
+COMMENT ON COLUMN txs.id IS 'Internal key for joins. Never shown in the API';
+COMMENT ON COLUMN txs.public_id IS 'Random ID for URLs, sent as Crockford base32, e.g. 3NQ8ZK4T1W0VX';
+COMMENT ON COLUMN txs.logbook_id IS 'Deleting the logbook deletes its txs';
+COMMENT ON COLUMN txs.provided_by IS 'Who reported it, e.g. mr_lube. Limits which trait keys payload may hold';
+COMMENT ON COLUMN txs.entry_type IS 'spend or fund';
+COMMENT ON COLUMN txs.total_amount IS 'Whole amount, never negative, e.g. 129.9900. See docs/arch-decision-record/db-money.md';
+COMMENT ON COLUMN txs.currency_code IS 'ISO 4217, e.g. CAD';
+COMMENT ON COLUMN txs.payload IS 'Trait bag, e.g. {"odometer":{"km":85000},"oil_change":{"spec":"0W-20","filterReplaced":true}}';
+COMMENT ON COLUMN txs.occurred_at IS 'When the work was done, e.g. a tire change logged a month later';
+COMMENT ON COLUMN txs.created_at IS 'When the row was inserted';
+COMMENT ON COLUMN txs.updated_at IS 'When the row last changed. Set by set_updated_at()';

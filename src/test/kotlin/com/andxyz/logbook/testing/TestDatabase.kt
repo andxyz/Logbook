@@ -7,7 +7,7 @@ import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.testcontainers.postgresql.PostgreSQLContainer
 
-class TestDatabase(private val dataSource: HikariDataSource) {
+class TestDatabase(val dataSource: HikariDataSource) {
   val database: AppDatabase = appDatabase(dataSource)
 
   fun execute(sql: String) {

@@ -44,6 +44,23 @@ docker compose up -d --wait postgres
 flyway migrate
 """
 
+[tasks.app_db_comments]
+description = "Writes the Exposed .comment() texts into the Flyway migrations, then updates db/test_schema.sql and the Compose Postgres"
+env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false" }
+run = """
+set -e
+./gradlew test --tests com.andxyz.logbook.SchemaCommentsTest --rerun -PwriteColumnComments=true --console=auto
+mise run app_db_dump_schema test
+docker compose up -d --wait postgres
+flyway repair
+flyway migrate
+docker compose exec -T postgres psql --username=logbook --dbname=logbook --set=ON_ERROR_STOP=1 --quiet <build/column-comments.sql
+"""
+
+[tasks.app_db_dump_schema]
+description = "Dumps the schema of one environment to db/<env>_schema.sql and diffs it with db/test_schema.sql"
+run = "bin/db_dump_schema.sh"
+
 [tasks.app_db_shell]
 description = "Opens a pgcli shell on the local Compose Postgres"
 env = { PGPASSWORD = "logbook" }

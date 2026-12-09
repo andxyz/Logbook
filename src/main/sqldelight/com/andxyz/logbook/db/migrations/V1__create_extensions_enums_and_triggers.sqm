@@ -1,3 +1,0 @@
-CREATE TYPE tx_provided_by AS ENUM ('manual', 'toyota_dealership', 'mr_lube');
-
-CREATE TYPE tx_entry_type AS ENUM ('spend', 'fund');

@@ -1,7 +1,5 @@
 package com.andxyz.logbook
 
-import app.cash.sqldelight.driver.jdbc.asJdbcDriver
-import com.andxyz.logbook.db.AppDatabase
 import com.andxyz.logbook.db.isUniqueViolation
 import com.andxyz.logbook.slices.logbooks.Logbook
 import com.andxyz.logbook.slices.logbooks.NewLogbook
@@ -36,7 +34,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
-import org.postgresql.ds.PGSimpleDataSource
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 
@@ -61,32 +58,6 @@ class SchemaTest {
   }
 
   @Test
-  fun `the sqm files give the same columns as the flyway migrations`() {
-    fun columns(schema: String) =
-      db.query(
-        """
-        SELECT concat_ws(' ', table_name || '.' || column_name, udt_name, 'nullable=' || is_nullable,
-          'default=' || (column_default IS NOT NULL), 'identity=' || is_identity,
-          character_maximum_length, numeric_precision, numeric_scale)
-        FROM information_schema.columns
-        WHERE table_schema = '$schema' AND table_name <> 'flyway_schema_history'
-        ORDER BY table_name, ordinal_position
-        """,
-      )
-    db.execute("DROP SCHEMA IF EXISTS sqm CASCADE; CREATE SCHEMA sqm")
-    val sqmFirst =
-      PGSimpleDataSource().apply {
-        setUrl(postgres.jdbcUrl)
-        user = postgres.username
-        password = postgres.password
-        currentSchema = "sqm,public" // new tables and types go to sqm; functions and extensions come from public
-      }
-    AppDatabase.Schema.create(sqmFirst.asJdbcDriver())
-
-    assertEquals(columns("public"), columns("sqm"), "Change the .sqm file so that it has the columns of its Flyway .sql file")
-  }
-
-  @Test
   fun `every column has a comment`() {
     val noComment =
       db.query(
@@ -100,7 +71,7 @@ class SchemaTest {
         ORDER BY 1
         """,
       )
-    assertEquals(emptyList(), noComment, "Add a COMMENT ON COLUMN to the migration that adds the column")
+    assertEquals(emptyList(), noComment, "Add a .comment() to the Exposed table, then run `mise run app_db_comments`")
     val comment =
       db.query(
         "SELECT col_description('txs'::regclass, attnum) FROM pg_attribute WHERE attrelid = 'txs'::regclass AND attname = 'payload'",

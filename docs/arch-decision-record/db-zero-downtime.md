@@ -80,7 +80,9 @@ because prepare can read both formats. This applies to `txs.payload` trait forma
 - Developers keep their `dev` data across migrations. A migration that only works on an empty database fails in `dev`
   first. `docker compose down -v` is for a broken local database, not part of the normal workflow.
 - The schema reset in `LB-3` (`V1` to `V6` replaced the `entries` migrations) is allowed only because nothing ran in
-  `staging` or `prod` yet.
+  `staging` or `prod` yet. The same is true for the second reset: the column comments moved from
+  `V6__update_column_comments.sql` into `V2` to `V5`, and `V7` to `V9` became `V6` to `V8`. Each `dev` database needs
+  `docker compose down -v` one time after it.
 - Code review checks each migration against these rules.
 - The app runs Flyway at boot today (`configureDatabase`). These rules make that safe during a rolling deploy, because
   new instances only expand the schema. Whether `staging` and `prod` move Flyway to a separate deploy step is a later

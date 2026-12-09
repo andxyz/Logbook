@@ -27,4 +27,14 @@ CREATE TRIGGER logbooks_tags_set_updated_at
 
 COMMENT ON TABLE tags IS 'A label that admins and automation put on logbooks for customer support, e.g. Car';
 
+COMMENT ON COLUMN tags.id IS 'Internal key for joins. Never shown in the API';
+COMMENT ON COLUMN tags.name IS 'Unique, case-insensitive, e.g. Car';
+COMMENT ON COLUMN tags.created_at IS 'When the row was inserted';
+COMMENT ON COLUMN tags.updated_at IS 'When the row last changed. Set by set_updated_at()';
+
 COMMENT ON TABLE logbooks_tags IS 'Which tags a logbook has. Many to many';
+
+COMMENT ON COLUMN logbooks_tags.logbook_id IS 'Deleting the logbook removes its tags';
+COMMENT ON COLUMN logbooks_tags.tag_id IS 'Deleting the tag removes it from every logbook';
+COMMENT ON COLUMN logbooks_tags.created_at IS 'When the tag was added';
+COMMENT ON COLUMN logbooks_tags.updated_at IS 'When the row last changed. Set by set_updated_at()';

@@ -31,6 +31,8 @@ mise tasks --all
 |---|---|
 | `app_build` | Builds the fat jar to run the app with plain `java -jar` |
 | `app_clean` | Removes build outputs and generated OpenAPI docs for a fresh build |
+| `app_db_comments` | Writes the Exposed `.comment()` texts into the Flyway migrations, then updates `db/test_schema.sql` and the Compose Postgres |
+| `app_db_dump_schema` | Dumps the schema of one environment to `db/<env>_schema.sql` and diffs it with `db/test_schema.sql` |
 | `app_db_migrate` | Applies new Flyway migrations to the local Compose Postgres |
 | `app_db_shell` | Opens a `pgcli` shell on the local Compose Postgres |
 | `app_dev` | Runs the app on the host with auto-reload for fast local edits |

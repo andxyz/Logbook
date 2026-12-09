@@ -33,6 +33,7 @@ sqldelight {
   databases {
     create("AppDatabase") {
       packageName = "com.andxyz.logbook.db"
+      srcDirs.setFrom("src/main/kotlin")
       dialect(libs.sqldelight.postgresql.dialect)
       deriveSchemaFromMigrations = true
       verifyMigrations = true
@@ -72,6 +73,11 @@ dependencies {
 
   // Persistence + migrations
   implementation(libs.sqldelight.jdbc.driver)
+  implementation(libs.exposed.core)
+  implementation(libs.exposed.jdbc)
+  implementation(libs.exposed.java.time)
+  implementation(libs.exposed.json)
+  implementation(libs.exposed.migration.jdbc)
   implementation(libs.hikari)
   implementation(libs.flyway.core)
   runtimeOnly(libs.flyway.postgresql)
@@ -164,6 +170,8 @@ tasks.withType<Test> {
   environment("APP_KTOR_ENV", "test")
   environment("APP_OPENAPI_DIR", openApiOutputDir.asFile.absolutePath)
   environment("APP_VAULT_ENABLED", "true")
+  systemProperty("writeSchemaDump", providers.gradleProperty("writeSchemaDump").getOrElse("false"))
+  systemProperty("writeColumnComments", providers.gradleProperty("writeColumnComments").getOrElse("false"))
 }
 
 tasks.named<Delete>("clean") {

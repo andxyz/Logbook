@@ -107,9 +107,18 @@ To work around these "code comments" rules, if the git commit does not merit thi
 
 - Use the `intellij` database tools only for reads: schema lookups and `SELECT` queries
 - Change the schema only with a new Flyway migration in `src/main/resources/db/migration`
-- When the migration creates or changes a type, a table or a column, also add the `.sqm` file with the same name in
-  `src/main/sqldelight/com/andxyz/logbook/db/migrations`. See `docs/arch-decision-record/db-sqldelight.md`
-- Never edit an applied migration (`V1__` to the latest)
+- When the migration creates or changes a type, a table or a column, also edit `V1__sqldelight_final_schema.sqm` in
+  `src/main/kotlin/com/andxyz/logbook/db/migrations` to match the final schema. Do not add a second `.sqm` file.
+  See `docs/arch-decision-record/db-sqldelight.md`
+- Give each new column a `.comment()` in the Exposed table of its slice, then run `mise run app_db_comments`. It
+  writes the `COMMENT ON COLUMN` into the migration that adds the column. Do not write that statement by hand
+- After each new migration, run `mise run app_db_dump_schema test` and commit `db/test_schema.sql`
+- Do not run `app_db_dump_schema staging` or `prod`. A human developer runs them with the database credentials
+- Keep the migrations, `V1__sqldelight_final_schema.sqm` and the Exposed tables in step. See "Three files keep the
+  schema" in `docs/arch-decision-record/db-sqldelight.md`
+- Never query through Exposed. All queries are in `.sq` files
+- Nothing has run in `staging` or `prod` yet, so `app_db_comments` may change an existing migration. Change one by
+  hand only when the user asks
 
 ### When a server is not connected
 

@@ -1,2 +1,0 @@
-ALTER TABLE logbooks
-    ADD COLUMN is_default boolean NOT NULL DEFAULT FALSE;
