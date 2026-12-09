@@ -7,6 +7,7 @@ import com.andxyz.logbook.slices.logbooks.SqlDelightLogbookRepository
 import com.andxyz.logbook.slices.logbooks.logbookRoutes
 import com.andxyz.logbook.slices.tags.SqlDelightTagRepository
 import com.andxyz.logbook.slices.tags.TagRepository
+import com.andxyz.logbook.slices.tags.logbookTagRoutes
 import com.andxyz.logbook.slices.tags.tagRoutes
 import com.andxyz.logbook.slices.users.SqlDelightUserRepository
 import com.andxyz.logbook.slices.users.UserRepository
@@ -29,6 +30,7 @@ fun Application.configureRouting(repositories: Repositories, devLoginEnabled: Bo
       authenticate(SESSION_AUTH) {
         logbookRoutes(repositories.logbooks)
         tagRoutes(repositories.tags)
+        logbookTagRoutes(repositories.logbooks, repositories.tags)
       }
       apiV1Stubs()
     }

@@ -196,3 +196,54 @@ HTTP 404
 
 DELETE {{host}}/v1/tags/{{trailer_id}}
 HTTP 404
+
+# Tags on a logbook
+POST {{host}}/v1/tags
+{"name": "Family van"}
+HTTP 201
+[Captures]
+van_id: jsonpath "$.id"
+
+POST {{host}}/v1/logbooks
+{"name": "Toyota Sienna"}
+HTTP 201
+[Captures]
+sienna_id: jsonpath "$.id"
+
+PUT {{host}}/v1/logbooks/{{sienna_id}}/tags/{{car_id}}
+HTTP 204
+
+PUT {{host}}/v1/logbooks/{{sienna_id}}/tags/{{van_id}}
+HTTP 204
+
+# A second put changes nothing
+PUT {{host}}/v1/logbooks/{{sienna_id}}/tags/{{van_id}}
+HTTP 204
+
+PUT {{host}}/v1/logbooks/{{sienna_id}}/tags/{{sienna_id}}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "id_invalid"
+
+# Another user cannot use the logbook or the tag
+POST {{host}}/dev/login?user={{user}}-tags-other
+HTTP 204
+
+PUT {{host}}/v1/logbooks/{{sienna_id}}/tags/{{car_id}}
+HTTP 404
+[Asserts]
+jsonpath "$.code" == "not_found"
+
+POST {{host}}/v1/logbooks
+{"name": "Honda Odyssey"}
+HTTP 201
+[Captures]
+odyssey_id: jsonpath "$.id"
+
+PUT {{host}}/v1/logbooks/{{odyssey_id}}/tags/{{van_id}}
+HTTP 404
+[Asserts]
+jsonpath "$.code" == "not_found"
+
+POST {{host}}/dev/login?user={{user}}-tags
+HTTP 204

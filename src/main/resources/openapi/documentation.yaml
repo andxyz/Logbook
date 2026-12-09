@@ -830,6 +830,33 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
+  /v1/logbooks/{logbook_id}/tags/{tag_id}:
+    parameters:
+      - $ref: '#/components/parameters/LogbookId'
+      - $ref: '#/components/parameters/TagId'
+    put:
+      operationId: attachLogbookTag
+      tags: [Tags]
+      summary: Put a tag on a logbook
+      description: |
+        The logbook must be the user's own. The tag can be a global tag or one of the user's own. A second `PUT`
+        changes nothing and also returns 204.
+      responses:
+        '204':
+          description: The logbook has the tag.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 components:
   securitySchemes:
     cookieAuth:

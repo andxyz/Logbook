@@ -232,6 +232,46 @@ class TagApiTest {
     assertEquals(HttpStatusCode.OK, client.get("/v1/tags/$id").status)
   }
 
+  private suspend fun HttpClient.createLogbook(name: String): String =
+    post("/v1/logbooks") {
+        contentType(ContentType.Application.Json)
+        setBody("""{"name":"$name"}""")
+      }
+      .json()
+      .text("id")
+
+  @Test
+  fun `put attaches a global tag and an own tag, and a second put is the same`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val name = "Sienna ${UUID.randomUUID()}"
+    val logbook = client.createLogbook(name)
+    val own = client.createTag("""{"name":"Family van"}""").json().text("id")
+    val car = client.globalTagId("Car")
+
+    assertEquals(HttpStatusCode.NoContent, client.put("/v1/logbooks/$logbook/tags/$car").status)
+    assertEquals(HttpStatusCode.NoContent, client.put("/v1/logbooks/$logbook/tags/$own").status)
+    assertEquals(HttpStatusCode.NoContent, client.put("/v1/logbooks/$logbook/tags/$own").status)
+    val links = "SELECT count(*) FROM logbooks_tags JOIN logbooks ON logbooks.id = logbook_id WHERE logbooks.name = '$name'"
+    assertEquals(listOf("2"), db.query(links))
+  }
+
+  @Test
+  fun `put hides another user's logbook and tag`() = testApplication {
+    application { apiTestModule(db.database) }
+    val owner = signedIn()
+    val ownersLogbook = owner.createLogbook("House")
+    val ownersTag = owner.createTag("""{"name":"Renovation"}""").json().text("id")
+    val other = signedIn()
+    val othersLogbook = other.createLogbook("Cottage")
+
+    val logbook = other.put("/v1/logbooks/$ownersLogbook/tags/${other.globalTagId("House")}")
+    assertEquals(HttpStatusCode.NotFound, logbook.status)
+    assertEquals("not_found", logbook.json().text("code"))
+    assertEquals(HttpStatusCode.NotFound, other.put("/v1/logbooks/$othersLogbook/tags/$ownersTag").status)
+    assertEquals("id_invalid", other.put("/v1/logbooks/$othersLogbook/tags/$othersLogbook").json().text("code"))
+  }
+
   @Test
   fun `a bad name lists every error`() = testApplication {
     application { apiTestModule(db.database) }

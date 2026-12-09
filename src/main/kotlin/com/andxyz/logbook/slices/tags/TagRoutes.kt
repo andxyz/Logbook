@@ -10,7 +10,10 @@ import com.andxyz.logbook.api.response.ProblemType
 import com.andxyz.logbook.api.toListResponse
 import com.andxyz.logbook.config.userId
 import com.andxyz.logbook.db.IdPrefix
+import com.andxyz.logbook.slices.logbooks.Logbook
+import com.andxyz.logbook.slices.logbooks.LogbookRepository
 import io.ktor.http.*
+import io.ktor.server.application.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.SerialName
@@ -66,6 +69,25 @@ fun Route.tagRoutes(tags: TagRepository) {
       call.respond(DeletedTagResponse(tag.publicId.toApiId(IdPrefix.TAG), "tag", deleted = true))
     }
   }
+}
+
+/** Tags on one of the user's own logbooks. Another user's logbook is 404, and so is another user's tag. */
+fun Route.logbookTagRoutes(logbooks: LogbookRepository, tags: TagRepository) {
+  route("/logbooks/{logbook_id}/tags/{tag_id}") {
+    put {
+      val (logbook, tag) = call.ownLogbookAndVisibleTag(logbooks, tags)
+      tags.tag(logbook.id, tag.id)
+      call.respond(HttpStatusCode.NoContent)
+    }
+  }
+}
+
+private suspend fun ApplicationCall.ownLogbookAndVisibleTag(logbooks: LogbookRepository, tags: TagRepository): Pair<Logbook, Tag> {
+  val logbookId = pathId("logbook_id", IdPrefix.LOGBOOK)
+  val tagId = pathId("tag_id", IdPrefix.TAG)
+  val logbook = logbooks.findForUser(userId, logbookId) ?: throw ProblemException(ProblemType.NOT_FOUND, "No such logbook")
+  val tag = tags.findVisible(userId, tagId) ?: throw ProblemException(ProblemType.NOT_FOUND, "No such tag")
+  return logbook to tag
 }
 
 private fun TagChange.tagOrThrow(name: String? = null): Tag =
