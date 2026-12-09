@@ -1,6 +1,9 @@
 package com.andxyz.logbook.slices.tags
 
 import com.andxyz.logbook.db.AppDatabase
+import com.andxyz.logbook.db.Page
+import com.andxyz.logbook.db.PageCursor
+import com.andxyz.logbook.db.inTransaction
 import com.andxyz.logbook.db.io
 import com.andxyz.logbook.db.isUniqueViolation
 import com.andxyz.logbook.db.migrations.Tags as TagRow
@@ -10,6 +13,9 @@ import java.sql.SQLException
 interface TagRepository {
   /** Null when the user or a global tag already has the name. */
   suspend fun create(userId: Long, name: String): Tag?
+
+  /** By name, then by ID: the global tags and the user's own tags. Null when the cursor is not one of them. */
+  suspend fun listVisible(userId: Long, limit: Int, cursor: PageCursor? = null): Page<Tag>?
 
   suspend fun tag(logbookId: Long, tagId: Long)
 
@@ -28,6 +34,22 @@ class SqlDelightTagRepository(private val db: AppDatabase) : TagRepository {
       if (!e.isUniqueViolation("tags_user_id_name_key")) throw e
       null
     }
+
+  override suspend fun listVisible(userId: Long, limit: Int, cursor: PageCursor?): Page<Tag>? = db.inTransaction {
+    val after = cursor?.direction != PageCursor.Direction.ENDING_BEFORE
+    val fetch = limit + 1L
+    val query =
+      if (cursor == null) {
+        tagsQueries.selectVisibleFirstPage(userId, fetch)
+      } else {
+        val past = tagsQueries.selectVisible(cursor.id, userId).executeAsOneOrNull() ?: return@inTransaction null
+        if (after) tagsQueries.selectVisiblePageAfter(userId, past.name, past.id, fetch)
+        else tagsQueries.selectVisiblePageBefore(userId, past.name, past.id, fetch)
+      }
+    val rows = query.executeAsList().map { it.toTag() }
+    val page = rows.take(limit)
+    Page(if (after) page else page.asReversed(), hasMore = rows.size > limit)
+  }
 
   override suspend fun tag(logbookId: Long, tagId: Long) {
     db.io { tagsQueries.tag(logbookId, tagId) }

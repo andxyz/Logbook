@@ -676,6 +676,33 @@ paths:
         '501':
           $ref: '#/components/responses/NotImplemented'
   /v1/tags:
+    get:
+      operationId: listTags
+      tags: [Tags]
+      summary: List the tags the user can use
+      description: The global tags and the user's own tags, by name. Case does not matter in the order.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/StartingAfter'
+        - $ref: '#/components/parameters/EndingBefore'
+      responses:
+        '200':
+          description: One page of tags.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       operationId: createTag
       tags: [Tags]
@@ -1150,6 +1177,20 @@ components:
           minLength: 1
           maxLength: 50
           example: Boat trailer
+    TagList:
+      type: object
+      required: [object, data, has_more]
+      properties:
+        object:
+          type: string
+          enum: [list]
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Tag'
+        has_more:
+          type: boolean
     LogbookList:
       type: object
       required: [object, data, has_more]

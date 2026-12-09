@@ -1,9 +1,12 @@
 package com.andxyz.logbook.slices.tags
 
 import com.andxyz.logbook.api.RequestBody
+import com.andxyz.logbook.api.cursorNotInList
+import com.andxyz.logbook.api.listParams
 import com.andxyz.logbook.api.receiveRequestBody
 import com.andxyz.logbook.api.response.ProblemException
 import com.andxyz.logbook.api.response.ProblemType
+import com.andxyz.logbook.api.toListResponse
 import com.andxyz.logbook.config.userId
 import com.andxyz.logbook.db.IdPrefix
 import io.ktor.http.*
@@ -28,6 +31,11 @@ fun Tag.toResponse() = TagResponse(publicId.toApiId(IdPrefix.TAG), "tag", name, 
 
 fun Route.tagRoutes(tags: TagRepository) {
   route("/tags") {
+    get {
+      val params = call.listParams(IdPrefix.TAG)
+      val page = tags.listVisible(call.userId, params.limit, params.cursor) ?: cursorNotInList(checkNotNull(params.cursor))
+      call.respond(page.toListResponse { it.toResponse() })
+    }
     post {
       val body = call.receiveRequestBody()
       body.allowFields(writable = setOf("name"))

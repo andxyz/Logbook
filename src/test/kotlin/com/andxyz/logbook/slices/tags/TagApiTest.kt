@@ -29,6 +29,7 @@ class TagApiTest {
     @Container @JvmStatic val postgres = testPostgres()
 
     private val db by lazy { postgres.migratedDatabase() }
+    private val GLOBAL_TAGS = listOf("Boat", "Car", "Cottage", "House", "Motorcycle", "RV", "Truck")
   }
 
   private fun newUserName() = "u-" + UUID.randomUUID().toString().take(8)
@@ -78,6 +79,53 @@ class TagApiTest {
     assertEquals("tag_name_taken", again.json().text("code"))
     assertEquals("tag_name_taken", client.createTag("""{"name":"car"}""").json().text("code"))
     assertEquals(HttpStatusCode.Created, signedIn().createTag("""{"name":"Boat trailer"}""").status)
+  }
+
+  private suspend fun HttpClient.tagNames(query: String = ""): List<String> =
+    get("/v1/tags$query").json().getValue("data").jsonArray.map { it.jsonObject.text("name") }
+
+  @Test
+  fun `a new user sees only the global tags, by name`() = testApplication {
+    application { apiTestModule(db.database) }
+    val response = signedIn().get("/v1/tags")
+    assertEquals(HttpStatusCode.OK, response.status)
+    val list = response.json()
+    assertEquals("list", list.text("object"))
+    assertEquals(false, list.getValue("has_more").jsonPrimitive.boolean)
+    val data = list.getValue("data").jsonArray.map { it.jsonObject }
+    assertEquals(GLOBAL_TAGS, data.map { it.text("name") })
+    assertTrue(data.all { it.getValue("is_global_tag").jsonPrimitive.boolean })
+  }
+
+  @Test
+  fun `the list mixes own and global tags, and pages forward and back`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    listOf("boat trailer", "Zodiac", "aa first").forEach {
+      assertEquals(HttpStatusCode.Created, client.createTag("""{"name":"$it"}""").status)
+    }
+    val all = listOf("aa first", "Boat", "boat trailer", "Car", "Cottage", "House", "Motorcycle", "RV", "Truck", "Zodiac")
+    assertEquals(all, client.tagNames())
+
+    val ids = client.get("/v1/tags").json().getValue("data").jsonArray.map { it.jsonObject.text("id") }
+    val first = client.get("/v1/tags?limit=4").json()
+    assertEquals(true, first.getValue("has_more").jsonPrimitive.boolean)
+    assertEquals(all.take(4), client.tagNames("?limit=4"))
+    assertEquals(all.subList(4, 8), client.tagNames("?limit=4&starting_after=${ids[3]}"))
+    assertEquals(all.subList(8, 10), client.tagNames("?limit=4&starting_after=${ids[7]}"))
+    assertEquals(all.subList(4, 8), client.tagNames("?limit=4&ending_before=${ids[8]}"))
+  }
+
+  @Test
+  fun `another user's tags never show, and cannot be a cursor`() = testApplication {
+    application { apiTestModule(db.database) }
+    val owner = signedIn()
+    val secret = owner.createTag("""{"name":"Secret project"}""").json().text("id")
+    val other = signedIn()
+    assertEquals(GLOBAL_TAGS, other.tagNames())
+    val response = other.get("/v1/tags?starting_after=$secret")
+    assertEquals(HttpStatusCode.BadRequest, response.status)
+    assertEquals("cursor_invalid", response.json().getValue("errors").jsonArray[0].jsonObject.text("code"))
   }
 
   @Test

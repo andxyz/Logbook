@@ -21,3 +21,29 @@ FROM tags
 JOIN logbooks_tags ON logbooks_tags.tag_id = tags.id
 WHERE logbooks_tags.logbook_id = ?
 ORDER BY tags.name ASC;
+
+selectVisible:
+SELECT *
+FROM tags
+WHERE public_id = :public_id AND (user_id = :user_id OR is_global_tag);
+
+selectVisibleFirstPage:
+SELECT *
+FROM tags
+WHERE user_id = :user_id OR is_global_tag
+ORDER BY name ASC, id ASC
+LIMIT :limit;
+
+selectVisiblePageAfter:
+SELECT *
+FROM tags
+WHERE (user_id = :user_id OR is_global_tag) AND (name, id) > (CAST(:name AS citext), :id)
+ORDER BY name ASC, id ASC
+LIMIT :limit;
+
+selectVisiblePageBefore:
+SELECT *
+FROM tags
+WHERE (user_id = :user_id OR is_global_tag) AND (name, id) < (CAST(:name AS citext), :id)
+ORDER BY name DESC, id DESC
+LIMIT :limit;

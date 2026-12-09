@@ -8,6 +8,16 @@ jsonpath "$.code" == "unauthenticated"
 POST {{host}}/dev/login?user={{user}}-tags
 HTTP 204
 
+# A new user sees the global tags
+GET {{host}}/v1/tags
+HTTP 200
+[Asserts]
+jsonpath "$.object" == "list"
+jsonpath "$.data" count == 7
+jsonpath "$.data[1].name" == "Car"
+jsonpath "$.data[1].is_global_tag" == true
+jsonpath "$.has_more" == false
+
 # Create: the user owns the new tag
 POST {{host}}/v1/tags
 {"name": "Boat trailer"}
@@ -20,6 +30,24 @@ jsonpath "$.object" == "tag"
 jsonpath "$.name" == "Boat trailer"
 jsonpath "$.is_global_tag" == false
 jsonpath "$.created_at" endsWith "Z"
+
+# The own tag sorts in with the global tags
+GET {{host}}/v1/tags?limit=2
+HTTP 200
+[Asserts]
+jsonpath "$.data[0].name" == "Boat"
+jsonpath "$.data[1].id" == "{{trailer_id}}"
+jsonpath "$.has_more" == true
+
+GET {{host}}/v1/tags?limit=1&starting_after={{trailer_id}}
+HTTP 200
+[Asserts]
+jsonpath "$.data[0].name" == "Car"
+
+GET {{host}}/v1/tags?limit=0
+HTTP 400
+[Asserts]
+jsonpath "$.errors[0].code" == "limit_invalid"
 
 # The same name in another case is taken
 POST {{host}}/v1/tags
@@ -56,6 +84,17 @@ jsonpath "$.errors[0].code" == "name_invalid"
 # Another user can have the same name
 POST {{host}}/dev/login?user={{user}}-tags-other
 HTTP 204
+
+# The first user's tag does not show, and is not a cursor here
+GET {{host}}/v1/tags
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 7
+
+GET {{host}}/v1/tags?starting_after={{trailer_id}}
+HTTP 400
+[Asserts]
+jsonpath "$.errors[0].code" == "cursor_invalid"
 
 POST {{host}}/v1/tags
 {"name": "Boat trailer"}
