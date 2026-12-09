@@ -53,7 +53,7 @@ Not in this pass:
 - [x] 7. `PATCH /v1/tags/{tag_id}`
 - [x] 8. `DELETE /v1/tags/{tag_id}`
 - [x] 9. `PUT /v1/logbooks/{logbook_id}/tags/{tag_id}`
-- [ ] 10. `GET /v1/logbooks/{logbook_id}/tags`
+- [x] 10. `GET /v1/logbooks/{logbook_id}/tags`
 - [ ] 11. `DELETE /v1/logbooks/{logbook_id}/tags/{tag_id}`
 - [ ] 12. Result section
 

@@ -220,6 +220,16 @@ HTTP 204
 PUT {{host}}/v1/logbooks/{{sienna_id}}/tags/{{van_id}}
 HTTP 204
 
+GET {{host}}/v1/logbooks/{{sienna_id}}/tags
+HTTP 200
+[Asserts]
+jsonpath "$.object" == "list"
+jsonpath "$.data" count == 2
+jsonpath "$.data[0].name" == "Car"
+jsonpath "$.data[0].is_global_tag" == true
+jsonpath "$.data[1].id" == "{{van_id}}"
+jsonpath "$.has_more" == false
+
 PUT {{host}}/v1/logbooks/{{sienna_id}}/tags/{{sienna_id}}
 HTTP 400
 [Asserts]
@@ -230,6 +240,11 @@ POST {{host}}/dev/login?user={{user}}-tags-other
 HTTP 204
 
 PUT {{host}}/v1/logbooks/{{sienna_id}}/tags/{{car_id}}
+HTTP 404
+[Asserts]
+jsonpath "$.code" == "not_found"
+
+GET {{host}}/v1/logbooks/{{sienna_id}}/tags
 HTTP 404
 [Asserts]
 jsonpath "$.code" == "not_found"

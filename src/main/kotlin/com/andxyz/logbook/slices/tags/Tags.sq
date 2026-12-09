@@ -20,7 +20,7 @@ SELECT tags.*
 FROM tags
 JOIN logbooks_tags ON logbooks_tags.tag_id = tags.id
 WHERE logbooks_tags.logbook_id = ?
-ORDER BY tags.name ASC;
+ORDER BY tags.name ASC, tags.id ASC;
 
 selectVisible:
 SELECT *

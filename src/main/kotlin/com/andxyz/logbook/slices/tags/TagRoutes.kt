@@ -10,6 +10,7 @@ import com.andxyz.logbook.api.response.ProblemType
 import com.andxyz.logbook.api.toListResponse
 import com.andxyz.logbook.config.userId
 import com.andxyz.logbook.db.IdPrefix
+import com.andxyz.logbook.db.Page
 import com.andxyz.logbook.slices.logbooks.Logbook
 import com.andxyz.logbook.slices.logbooks.LogbookRepository
 import io.ktor.http.*
@@ -73,8 +74,12 @@ fun Route.tagRoutes(tags: TagRepository) {
 
 /** Tags on one of the user's own logbooks. Another user's logbook is 404, and so is another user's tag. */
 fun Route.logbookTagRoutes(logbooks: LogbookRepository, tags: TagRepository) {
-  route("/logbooks/{logbook_id}/tags/{tag_id}") {
-    put {
+  route("/logbooks/{logbook_id}/tags") {
+    get {
+      val logbook = call.ownLogbook(logbooks)
+      call.respond(Page(tags.tagsFor(logbook.id), hasMore = false).toListResponse { it.toResponse() })
+    }
+    put("/{tag_id}") {
       val (logbook, tag) = call.ownLogbookAndVisibleTag(logbooks, tags)
       tags.tag(logbook.id, tag.id)
       call.respond(HttpStatusCode.NoContent)
@@ -82,10 +87,14 @@ fun Route.logbookTagRoutes(logbooks: LogbookRepository, tags: TagRepository) {
   }
 }
 
-private suspend fun ApplicationCall.ownLogbookAndVisibleTag(logbooks: LogbookRepository, tags: TagRepository): Pair<Logbook, Tag> {
+private suspend fun ApplicationCall.ownLogbook(logbooks: LogbookRepository): Logbook {
   val logbookId = pathId("logbook_id", IdPrefix.LOGBOOK)
+  return logbooks.findForUser(userId, logbookId) ?: throw ProblemException(ProblemType.NOT_FOUND, "No such logbook")
+}
+
+private suspend fun ApplicationCall.ownLogbookAndVisibleTag(logbooks: LogbookRepository, tags: TagRepository): Pair<Logbook, Tag> {
   val tagId = pathId("tag_id", IdPrefix.TAG)
-  val logbook = logbooks.findForUser(userId, logbookId) ?: throw ProblemException(ProblemType.NOT_FOUND, "No such logbook")
+  val logbook = ownLogbook(logbooks)
   val tag = tags.findVisible(userId, tagId) ?: throw ProblemException(ProblemType.NOT_FOUND, "No such tag")
   return logbook to tag
 }

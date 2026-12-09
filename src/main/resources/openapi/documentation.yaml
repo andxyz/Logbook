@@ -830,6 +830,36 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
+  /v1/logbooks/{logbook_id}/tags:
+    parameters:
+      - $ref: '#/components/parameters/LogbookId'
+    get:
+      operationId: listLogbookTags
+      tags: [Tags]
+      summary: List the tags on a logbook
+      description: |
+        By name. The list has no pages yet, so `has_more` is always false. A client must still read `has_more`, because
+        pages can come later.
+      responses:
+        '200':
+          description: Every tag on the logbook.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /v1/logbooks/{logbook_id}/tags/{tag_id}:
     parameters:
       - $ref: '#/components/parameters/LogbookId'

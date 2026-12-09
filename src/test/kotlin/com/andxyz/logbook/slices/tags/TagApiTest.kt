@@ -81,8 +81,8 @@ class TagApiTest {
     assertEquals(HttpStatusCode.Created, signedIn().createTag("""{"name":"Boat trailer"}""").status)
   }
 
-  private suspend fun HttpClient.tagNames(query: String = ""): List<String> =
-    get("/v1/tags$query").json().getValue("data").jsonArray.map { it.jsonObject.text("name") }
+  private suspend fun HttpClient.tagNames(query: String = "", path: String = "/v1/tags"): List<String> =
+    get("$path$query").json().getValue("data").jsonArray.map { it.jsonObject.text("name") }
 
   @Test
   fun `a new user sees only the global tags, by name`() = testApplication {
@@ -270,6 +270,33 @@ class TagApiTest {
     assertEquals("not_found", logbook.json().text("code"))
     assertEquals(HttpStatusCode.NotFound, other.put("/v1/logbooks/$othersLogbook/tags/$ownersTag").status)
     assertEquals("id_invalid", other.put("/v1/logbooks/$othersLogbook/tags/$othersLogbook").json().text("code"))
+  }
+
+  @Test
+  fun `the logbook tag list shows the attached tags by name, and drops a deleted tag`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val logbook = client.createLogbook("Toyota Sienna")
+    assertEquals(emptyList(), client.tagNames("", "/v1/logbooks/$logbook/tags"))
+
+    val van = client.createTag("""{"name":"family van"}""").json().text("id")
+    client.put("/v1/logbooks/$logbook/tags/$van")
+    client.put("/v1/logbooks/$logbook/tags/${client.globalTagId("Car")}")
+    val list = client.get("/v1/logbooks/$logbook/tags").json()
+    assertEquals(false, list.getValue("has_more").jsonPrimitive.boolean)
+    assertEquals(listOf("Car", "family van"), client.tagNames("", "/v1/logbooks/$logbook/tags"))
+
+    client.delete("/v1/tags/$van")
+    assertEquals(listOf("Car"), client.tagNames("", "/v1/logbooks/$logbook/tags"))
+  }
+
+  @Test
+  fun `the logbook tag list hides another user's logbook`() = testApplication {
+    application { apiTestModule(db.database) }
+    val logbook = signedIn().createLogbook("House")
+    val response = signedIn().get("/v1/logbooks/$logbook/tags")
+    assertEquals(HttpStatusCode.NotFound, response.status)
+    assertEquals("not_found", response.json().text("code"))
   }
 
   @Test
