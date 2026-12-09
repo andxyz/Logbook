@@ -47,6 +47,8 @@ tags:
     description: Maintenance records that carry money.
   - name: Providers
     description: The businesses that write txs, and the traits a tx can hold.
+  - name: Tags
+    description: Labels that a user puts on logbooks. Global tags are for every user and cannot be changed.
 security:
   - cookieAuth: []
 paths:
@@ -673,6 +675,44 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '501':
           $ref: '#/components/responses/NotImplemented'
+  /v1/tags:
+    post:
+      operationId: createTag
+      tags: [Tags]
+      summary: Create a tag
+      description: The caller owns the new tag. Its name cannot be the name of one of the caller's tags or of a global tag.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyOptional'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagCreate'
+      responses:
+        '201':
+          description: The new tag.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Idempotent-Replayed:
+              $ref: '#/components/headers/IdempotentReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/IdempotencyKeyReused'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 components:
   securitySchemes:
     cookieAuth:
@@ -823,7 +863,7 @@ components:
             $ref: '#/components/schemas/Problem'
     Conflict:
       description: |
-        Codes: `slug_taken`, `tx_already_exists` and `idempotency_key_in_use`. A `tx_already_exists` body has
+        Codes: `slug_taken`, `tag_name_taken`, `tx_already_exists` and `idempotency_key_in_use`. A `tx_already_exists` body has
         `existing_tx`. An `idempotency_key_in_use` response has `Retry-After`.
       headers:
         X-Request-Id:
@@ -938,6 +978,12 @@ components:
       maxLength: 64
       pattern: '^prv_[0-9A-Z]+$'
       example: prv_1B6D4R9XK2M0A
+    TagId:
+      type: string
+      description: An opaque ID. Send it back exactly as the API sent it.
+      maxLength: 64
+      pattern: '^tag_[0-9A-Z]+$'
+      example: tag_3ZK8M1QW7T4HC
     Slug:
       type: string
       description: The account name in front-end URLs, for example `app.logbook.com/andy`.
@@ -1070,6 +1116,40 @@ components:
           minLength: 1
           maxLength: 100
           example: Toyota Sienna
+    Tag:
+      type: object
+      required: [id, object, name, is_global_tag, created_at, updated_at]
+      properties:
+        id:
+          $ref: '#/components/schemas/TagId'
+        object:
+          type: string
+          enum: [tag]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Unique for the owner, and not the name of a global tag. Case does not matter.
+          example: Boat trailer
+        is_global_tag:
+          type: boolean
+          description: A global tag is for every user. Nobody can rename or delete it through the API.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TagCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: Boat trailer
     LogbookList:
       type: object
       required: [object, data, has_more]
@@ -1533,7 +1613,7 @@ components:
           description: |
             Known values: `body_invalid`, `validation_failed`, `id_invalid`, `idempotency_key_required`,
             `idempotency_key_invalid`, `unauthenticated`, `session_scope`, `origin_not_allowed`,
-            `reauthentication_required`, `not_found`, `method_not_allowed`, `slug_taken`, `tx_already_exists`,
+            `reauthentication_required`, `not_found`, `method_not_allowed`, `slug_taken`, `tag_name_taken`, `tx_already_exists`,
             `idempotency_key_in_use`, `body_too_large`, `media_type_unsupported`, `idempotency_key_reused`,
             `rate_limited`, `internal_error`, `not_implemented`, `unavailable`.
           example: validation_failed

@@ -47,7 +47,7 @@ Not in this pass:
 - [x] 1. Seed the system user "System Seed User"
 - [x] 2. Schema: `tags.public_id`, `tags.user_id`, unique name per owner
 - [x] 3. Seed the global tags
-- [ ] 4. `POST /v1/tags`
+- [x] 4. `POST /v1/tags`
 - [ ] 5. `GET /v1/tags`
 - [ ] 6. `GET /v1/tags/{tag_id}`
 - [ ] 7. `PATCH /v1/tags/{tag_id}`

@@ -18,6 +18,7 @@ enum class ProblemType(val status: HttpStatusCode, val title: String) {
   UNAUTHENTICATED(HttpStatusCode.Unauthorized, "Sign in first"),
   NOT_FOUND(HttpStatusCode.NotFound, "The resource does not exist"),
   METHOD_NOT_ALLOWED(HttpStatusCode.MethodNotAllowed, "The path does not allow this method"),
+  TAG_NAME_TAKEN(HttpStatusCode.Conflict, "The tag name is taken"),
   MEDIA_TYPE_UNSUPPORTED(HttpStatusCode.UnsupportedMediaType, "The body must be application/json"),
   INTERNAL_ERROR(HttpStatusCode.InternalServerError, "The server had an error"),
   NOT_IMPLEMENTED(HttpStatusCode.NotImplemented, "The operation is not implemented yet");

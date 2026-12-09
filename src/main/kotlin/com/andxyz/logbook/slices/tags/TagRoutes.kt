@@ -1,0 +1,48 @@
+package com.andxyz.logbook.slices.tags
+
+import com.andxyz.logbook.api.RequestBody
+import com.andxyz.logbook.api.receiveRequestBody
+import com.andxyz.logbook.api.response.ProblemException
+import com.andxyz.logbook.api.response.ProblemType
+import com.andxyz.logbook.config.userId
+import com.andxyz.logbook.db.IdPrefix
+import io.ktor.http.*
+import io.ktor.server.response.*
+import io.ktor.server.routing.*
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+private const val NAME_MAX_LENGTH = 50
+
+@Serializable
+data class TagResponse(
+  val id: String,
+  @SerialName("object") val objectType: String,
+  val name: String,
+  @SerialName("is_global_tag") val isGlobalTag: Boolean,
+  @SerialName("created_at") val createdAt: String,
+  @SerialName("updated_at") val updatedAt: String,
+)
+
+fun Tag.toResponse() = TagResponse(publicId.toApiId(IdPrefix.TAG), "tag", name, isGlobalTag, createdAt.toString(), updatedAt.toString())
+
+fun Route.tagRoutes(tags: TagRepository) {
+  route("/tags") {
+    post {
+      val body = call.receiveRequestBody()
+      body.allowFields(writable = setOf("name"))
+      val name = body.tagName()
+      body.throwIfInvalid()
+      val tag = tags.create(call.userId, checkNotNull(name)) ?: throw nameTaken(name)
+      call.respond(HttpStatusCode.Created, tag.toResponse())
+    }
+  }
+}
+
+private fun nameTaken(name: String) = ProblemException(ProblemType.TAG_NAME_TAKEN, "You or a global tag already have the name $name")
+
+private fun RequestBody.tagName(): String? {
+  val name = string("name", "name_invalid", NAME_MAX_LENGTH, required = true) ?: return null
+  if (name.isBlank()) error("name", "name_invalid", "name must not be empty or only spaces")
+  return name
+}

@@ -197,11 +197,17 @@ class SchemaTest {
   fun `tag names are unique per owner and case-insensitive`() = runBlocking {
     val sam = newUser()
     val alice = newUser()
-    val samsBoat = tags.create(sam.id, "Boat")
-    tags.create(alice.id, "Boat")
-    val error = assertFailsWith<SQLException> { tags.create(sam.id, "boat") }
+    val samsTrailer = assertNotNull(tags.create(sam.id, "Trailer"))
+    assertNotNull(tags.create(alice.id, "Trailer"))
+    assertEquals(null, tags.create(sam.id, "trailer"))
+    val error = assertFailsWith<SQLException> { db.execute("INSERT INTO tags (user_id, name) VALUES (${sam.id}, 'TRAILER')") }
     assertTrue(error.isUniqueViolation("tags_user_id_name_key"), error.message)
-    assertTrue(samsBoat.publicId.value != samsBoat.id, "public_id should not be the internal id")
+    assertTrue(samsTrailer.publicId.value != samsTrailer.id, "public_id should not be the internal id")
+  }
+
+  @Test
+  fun `a user cannot create a tag with the name of a global tag`() = runBlocking {
+    assertEquals(null, tags.create(newUser().id, "car"))
   }
 
   @Test
@@ -233,7 +239,7 @@ class SchemaTest {
   fun `a tag can be added once per logbook`() = runBlocking {
     val user = newUser()
     val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
-    val tag = tags.create(user.id, "Car")
+    val tag = assertNotNull(tags.create(user.id, "Roof box"))
     tags.tag(logbook.id, tag.id)
     tags.tag(logbook.id, tag.id)
     assertEquals(listOf(tag), tags.tagsFor(logbook.id))
@@ -247,7 +253,7 @@ class SchemaTest {
     val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
     val free = Money(TxEntryType.SPEND, BigDecimal.ZERO)
     val tx = txs.create(NewTx(logbook.id, TxProvidedBy.MANUAL, free, TraitBag.EMPTY, Instant.now()))
-    tags.tag(logbook.id, tags.create(user.id, "House").id)
+    tags.tag(logbook.id, assertNotNull(tags.create(user.id, "Garden shed")).id)
 
     db.execute("DELETE FROM users WHERE id = ${user.id}")
 

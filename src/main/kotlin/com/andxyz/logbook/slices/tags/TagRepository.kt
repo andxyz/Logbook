@@ -2,10 +2,14 @@ package com.andxyz.logbook.slices.tags
 
 import com.andxyz.logbook.db.AppDatabase
 import com.andxyz.logbook.db.io
+import com.andxyz.logbook.db.isUniqueViolation
 import com.andxyz.logbook.db.migrations.Tags as TagRow
+import com.andxyz.logbook.db.retryOnPublicIdCollision
+import java.sql.SQLException
 
 interface TagRepository {
-  suspend fun create(userId: Long, name: String): Tag
+  /** Null when the user or a global tag already has the name. */
+  suspend fun create(userId: Long, name: String): Tag?
 
   suspend fun tag(logbookId: Long, tagId: Long)
 
@@ -15,7 +19,15 @@ interface TagRepository {
 }
 
 class SqlDelightTagRepository(private val db: AppDatabase) : TagRepository {
-  override suspend fun create(userId: Long, name: String): Tag = db.io { tagsQueries.insert(userId, name).executeAsOne().toTag() }
+  override suspend fun create(userId: Long, name: String): Tag? =
+    try {
+      retryOnPublicIdCollision("tags_public_id_key") {
+        db.io { tagsQueries.insertForUser(name = name, user_id = userId).executeAsOneOrNull()?.toTag() }
+      }
+    } catch (e: SQLException) {
+      if (!e.isUniqueViolation("tags_user_id_name_key")) throw e
+      null
+    }
 
   override suspend fun tag(logbookId: Long, tagId: Long) {
     db.io { tagsQueries.tag(logbookId, tagId) }
