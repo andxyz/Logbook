@@ -15,6 +15,7 @@ data class AppConfig(
   val openapi: OpenApiSettings,
   val database: DatabaseSettings,
   val sessions: SessionsSettings,
+  val auth: AuthSettings,
   val redis: RedisSettings,
   val vault: VaultSettings,
   val datadog: DatadogSettings,
@@ -51,6 +52,9 @@ data class AppConfig(
           check(config.sessions.store == SessionStore.REDIS || env !in setOf(KtorEnv.STAGING, KtorEnv.PROD)) {
             "APP_SESSION_STORE=${config.sessions.store.name.lowercase()} is not allowed in ${env.id}. Set APP_SESSION_STORE=redis."
           }
+          check(!config.auth.devLoginEnabled || env !in setOf(KtorEnv.STAGING, KtorEnv.PROD)) {
+            "APP_AUTH_DEV_LOGIN=true is not allowed in ${env.id}. It lets anyone sign in as any user."
+          }
         }
   }
 }
@@ -82,6 +86,8 @@ data class SessionsSettings(val store: SessionStore, val ttl: Duration) {
 }
 
 data class RedisSettings(val url: String)
+
+data class AuthSettings(val devLoginEnabled: Boolean)
 
 data class VaultSettings(
   val enabled: Boolean,

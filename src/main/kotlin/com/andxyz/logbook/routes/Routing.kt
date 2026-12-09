@@ -1,0 +1,29 @@
+package com.andxyz.logbook.routes
+
+import com.andxyz.logbook.config.SESSION_AUTH
+import com.andxyz.logbook.db.AppDatabase
+import com.andxyz.logbook.slices.logbooks.LogbookRepository
+import com.andxyz.logbook.slices.logbooks.SqlDelightLogbookRepository
+import com.andxyz.logbook.slices.logbooks.logbookRoutes
+import com.andxyz.logbook.slices.users.SqlDelightUserRepository
+import com.andxyz.logbook.slices.users.UserRepository
+import io.ktor.server.application.*
+import io.ktor.server.auth.*
+import io.ktor.server.response.*
+import io.ktor.server.routing.*
+
+class Repositories(database: AppDatabase) {
+  val users: UserRepository = SqlDelightUserRepository(database)
+  val logbooks: LogbookRepository = SqlDelightLogbookRepository(database)
+}
+
+fun Application.configureRouting(repositories: Repositories, devLoginEnabled: Boolean = false) {
+  routing {
+    get("/health") { call.respond(mapOf("status" to "UP")) }
+    if (devLoginEnabled) devLoginRoutes(repositories.users)
+    route("/v1") {
+      authenticate(SESSION_AUTH) { logbookRoutes(repositories.logbooks) }
+      apiV1Stubs()
+    }
+  }
+}

@@ -252,8 +252,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
     post:
       operationId: createLogbook
       tags: [Logbooks]
@@ -291,8 +289,6 @@ paths:
           $ref: '#/components/responses/IdempotencyKeyReused'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
   /v1/logbooks/{logbook_id}:
     parameters:
       - $ref: '#/components/parameters/LogbookId'
@@ -352,8 +348,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
     delete:
       operationId: deleteLogbook
       tags: [Logbooks]
@@ -1579,5 +1573,5 @@ components:
         pointer:
           type: string
           maxLength: 500
-          description: A JSON Pointer to the field in the request body.
+          description: A JSON Pointer to the field in the request body, or `?` and the name of a query parameter.
           example: '#/amount'

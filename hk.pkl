@@ -38,6 +38,11 @@ local linters = new Mapping<String, Step> {
         glob = "**/*.pkl"
         check = "pkl eval {{files}} >/dev/null"
     }
+    ["hurlfmt"] {
+        glob = List("**/*.hurl")
+        check = "hurlfmt --check {{ files }}"
+        fix = "hurlfmt --in-place {{ files }}"
+    }
     ["redocly"] {
         glob = List("src/main/resources/openapi/**/*.yaml", "redocly.yaml")
         check = "npx --yes @redocly/cli@2.87.0 lint"

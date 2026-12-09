@@ -9,6 +9,9 @@ docs_enabled = "${APP_OPENAPI_DOCS:-true}"
 [database]
 url = "${APP_DB_URL:-jdbc:postgresql://localhost:5432/logbook}"
 
+[auth]
+dev_login_enabled = "${APP_AUTH_DEV_LOGIN:-true}"
+
 [sessions]
 store = "${APP_SESSION_STORE:-redis}"
 

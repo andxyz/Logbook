@@ -31,7 +31,8 @@ mise tasks --all
 |---|---|
 | `app_build` | Builds the fat jar to run the app with plain `java -jar` |
 | `app_clean` | Removes build outputs and generated OpenAPI docs for a fresh build |
-| `app_db_comments` | Migrates, then generates db comments from Exposed `.comment()` calls |
+| `app_db_comments` | Writes the Exposed `.comment()` texts into the Flyway migrations, then updates `db/test_schema.sql` and the Compose Postgres |
+| `app_db_dump_schema` | Dumps the schema of one environment to `db/<env>_schema.sql` and diffs it with `db/test_schema.sql` |
 | `app_db_migrate` | Applies new Flyway migrations to the local Compose Postgres |
 | `app_db_shell` | Opens a `pgcli` shell on the local Compose Postgres |
 | `app_dev` | Runs the app on the host with auto-reload for fast local edits |
@@ -43,7 +44,7 @@ mise tasks --all
 | `app_stop` | Stops the local app container and backing services |
 | `catchall_compile` | Catchall task for `test_everything`: finds compile errors before any test runs |
 | `catchall_image_build` | Catchall task for `test_everything`: builds the multi-platform app image |
-| `catchall_image_smoke` | Catchall task for `test_everything`: checks the built image answers `/health` |
+| `catchall_image_smoke` | Catchall task for `test_everything`: checks the built image answers `/health` and passes `test_hurl` |
 | `catchall_test_no_skips` | Catchall task for `test_everything`: fails if the last test run skipped tests |
 | `cleanup_disk` | Cleanup task to free Colima disk space |
 | `docs_erd` | Generates ERD documentation in `build-docs/erd` |
@@ -54,5 +55,6 @@ mise tasks --all
 | `setup_serena_index` | Setup task to build the Serena symbol index for the `serena` MCP server |
 | `test_e2e` | Boots the fat jar as the test environment and checks every log line is JSON |
 | `test_e2e_all` | Runs `test_e2e` once for each environment: `dev`, `test`, `staging`, `prod` |
+| `test_hurl` | Runs the Hurl API tests against the app on `127.0.0.1:8080` |
 | `test_everything` | Runs every check in order and stops at the first failure |
 | `test_unit` | Runs unit and integration tests as the test environment |

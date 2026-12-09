@@ -1,0 +1,14 @@
+insert:
+INSERT INTO users (public_url_slug, google_subject, email, display_name)
+VALUES (?, ?, ?, ?)
+RETURNING *;
+
+selectById:
+SELECT *
+FROM users
+WHERE id = ?;
+
+selectByGoogleSubject:
+SELECT *
+FROM users
+WHERE google_subject = ?;

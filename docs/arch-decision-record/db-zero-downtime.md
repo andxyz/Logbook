@@ -66,6 +66,9 @@ because prepare can read both formats. This applies to `txs.payload` trait forma
   migration that cannot get its lock fails fast and does not queue every query behind it.
 - Create indexes with `CREATE INDEX CONCURRENTLY`. It cannot run in a transaction, so put it in its own migration with
   `executeInTransaction=false` in a `.sql.conf` file next to it.
+- Flyway must run with `flyway.postgresql.transactional.lock=false`. Flyway holds its lock in a transaction, and
+  `CREATE INDEX CONCURRENTLY` waits for every open transaction to end. With the lock on, the migration never ends.
+  `migrate()` in `Migrations.kt` and the mise tasks that run `flyway` set it.
 - Add a foreign key or `CHECK` as `NOT VALID`, then `VALIDATE CONSTRAINT` in a later migration.
 - Add `NOT NULL` in steps: a `CHECK (col IS NOT NULL) NOT VALID`, then validate it, then `SET NOT NULL`.
 - Backfill large tables in batches from a job, not in one `UPDATE` inside a migration.
@@ -77,7 +80,9 @@ because prepare can read both formats. This applies to `txs.payload` trait forma
 - Developers keep their `dev` data across migrations. A migration that only works on an empty database fails in `dev`
   first. `docker compose down -v` is for a broken local database, not part of the normal workflow.
 - The schema reset in `LB-3` (`V1` to `V6` replaced the `entries` migrations) is allowed only because nothing ran in
-  `staging` or `prod` yet.
+  `staging` or `prod` yet. The same is true for the second reset: the column comments moved from
+  `V6__update_column_comments.sql` into `V2` to `V5`, and `V7` to `V9` became `V6` to `V8`. Each `dev` database needs
+  `docker compose down -v` one time after it.
 - Code review checks each migration against these rules.
 - The app runs Flyway at boot today (`configureDatabase`). These rules make that safe during a rolling deploy, because
   new instances only expand the schema. Whether `staging` and `prod` move Flyway to a separate deploy step is a later

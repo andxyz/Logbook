@@ -18,8 +18,8 @@ Do these first. They change names and shapes that every later handler uses.
 - Flyway holds its own transaction open while it runs a migration. The index build waits for that transaction to
   end, and Flyway waits for the index. Neither moves, and the app never starts. A reviewer reproduced this with the
   repo's Flyway 13.13.0.
-- Set `flyway.postgresql.transactional.lock=false` in `Migrations.kt` and in the `app_db_comments` and `docs_erd` mise
-  tasks. Add the setting to the ADR.
+- Set `flyway.postgresql.transactional.lock=false` in `Migrations.kt` and in the mise tasks that run `flyway`. Add the
+  setting to the ADR.
 - It comes first because item 5 has index migrations.
 
 ### 2. Trait fields
@@ -74,7 +74,14 @@ How to write them, under the repo's zero-downtime rules:
   writes while the index builds.
 - A foreign key is added as `NOT VALID`, then `VALIDATE CONSTRAINT` in the next migration.
 
-Run `mise run app_db_comments` after the Exposed tables get their `.comment()` calls.
+Each migration is a Flyway `.sql` file (`docs/arch-decision-record/db-sqldelight.md`):
+
+- Give each new column a `.comment()` in the Exposed table of its slice, and run `mise run app_db_comments`. It
+  writes the `COMMENT ON COLUMN` into the migration. `SchemaCommentsTest` fails when they differ.
+- Run `mise run app_db_dump_schema test` and commit `db/test_schema.sql` with the migration.
+- A migration that creates or changes a type, a table or a column also needs an edit to
+  `V1__sqldelight_final_schema.sqm`, for SQLDelight. `SchemaDumpTest` fails when that file and `db/test_schema.sql` give
+  different columns or enums.
 
 ### 6. The `providers` table
 
@@ -194,8 +201,9 @@ No endpoint works without a session, so login comes before the resource handlers
 - The flow in `planning/idempotency-keys.md`, section "The flow": the checks before the transaction, then the
   try-lock, the lock on the user row, the lookup, the tx insert with `ON CONFLICT DO NOTHING`, the `tx_created`
   event and the key insert.
-- Exposed gets `maxAttempts = 1` for this transaction, and the isolation level is set to `READ COMMITTED` in the
-  code. The transaction runs on `Dispatchers.IO`, because a JDBC call blocks its thread.
+- SQLDelight runs a transaction block one time, so this transaction needs no retry setting. The isolation level is
+  set to `READ COMMITTED` in the code. The transaction runs on `Dispatchers.IO` through `inTransaction`, because a
+  JDBC call blocks its thread.
 - The three config keys in `planning/idempotency-keys.md`, section "Config".
 - A scheduled job deletes expired keys in batches.
 - A kiosk session must send `entry_type`, `currency`, `occurred_at` and `external_id`.

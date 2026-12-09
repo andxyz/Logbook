@@ -2,6 +2,7 @@ plugins {
   alias(libs.plugins.kotlin.jvm)
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.ktor)
+  alias(libs.plugins.sqldelight)
   `java-test-fixtures`
 }
 
@@ -28,6 +29,18 @@ repositories {
   mavenCentral()
 }
 
+sqldelight {
+  databases {
+    create("AppDatabase") {
+      packageName = "com.andxyz.logbook.db"
+      srcDirs.setFrom("src/main/kotlin")
+      dialect(libs.sqldelight.postgresql.dialect)
+      deriveSchemaFromMigrations = true
+      verifyMigrations = true
+    }
+  }
+}
+
 dependencies {
   // Web
   implementation(libs.ktor.server.core)
@@ -42,6 +55,7 @@ dependencies {
 
   // Sessions (Redis backed)
   implementation(libs.ktor.server.sessions)
+  implementation(libs.ktor.server.auth)
   implementation(libs.lettuce.core)
 
   // OpenAPI / Swagger UI
@@ -58,6 +72,7 @@ dependencies {
   implementation(libs.ktor.client.content.negotiation)
 
   // Persistence + migrations
+  implementation(libs.sqldelight.jdbc.driver)
   implementation(libs.exposed.core)
   implementation(libs.exposed.jdbc)
   implementation(libs.exposed.java.time)
@@ -118,14 +133,6 @@ tasks.named<JavaExec>("run") {
   if ("APP_OPENAPI_DIR" !in environment) environment("APP_OPENAPI_DIR", openApiOutputDir.asFile.absolutePath)
 }
 
-tasks.register<JavaExec>("generateCommentMigration") {
-  description = "Write a Flyway migration with the COMMENT ON COLUMN statements that APP_DB_URL lacks. Run Flyway first"
-  group = "application"
-  classpath = sourceSets.main.get().runtimeClasspath
-  mainClass = "com.andxyz.logbook.db.MigrationsKt"
-  jvmArgs("--enable-native-access=ALL-UNNAMED")
-}
-
 testing {
   suites {
     register<JvmTestSuite>("e2eTest") {
@@ -163,6 +170,8 @@ tasks.withType<Test> {
   environment("APP_KTOR_ENV", "test")
   environment("APP_OPENAPI_DIR", openApiOutputDir.asFile.absolutePath)
   environment("APP_VAULT_ENABLED", "true")
+  systemProperty("writeSchemaDump", providers.gradleProperty("writeSchemaDump").getOrElse("false"))
+  systemProperty("writeColumnComments", providers.gradleProperty("writeColumnComments").getOrElse("false"))
 }
 
 tasks.named<Delete>("clean") {

@@ -133,8 +133,8 @@ Why each step is written this way:
 - **Step 5.** In Postgres, after one statement fails, every later statement in that transaction is refused. A plain
   insert that hits the `external_id` constraint would end the transaction, and the read of the first tx would fail
   with a 500. `ON CONFLICT DO NOTHING` does not fail.
-- **One attempt.** Exposed runs a failed transaction block again, up to 3 times by default. For this flow the limit
-  is 1. The retry for a `public_id` collision is around the whole flow, not around the insert.
+- **One attempt.** The transaction block runs one time. SQLDelight does not run a failed block again. The retry for a
+  `public_id` collision is around the whole flow, not around the insert.
 
 Errors from the database:
 
@@ -356,7 +356,7 @@ The review is in `planning/2-api-review.md`. The Postgres reviewer ran each of t
 | # | Found                                                                                   | Change                                                        |
 |---|-----------------------------------------------------------------------------------------|---------------------------------------------------------------|
 | 1 | The fingerprint was not defined. A hash of the filled-in request gives 422 on an honest retry | "The fingerprint" section                               |
-| 2 | A failed tx insert ended the transaction, so `tx_already_exists` came back as a 500     | `ON CONFLICT DO NOTHING`, and one attempt in Exposed          |
+| 2 | A failed tx insert ended the transaction, so `tx_already_exists` came back as a 500     | `ON CONFLICT DO NOTHING`, and one attempt per transaction     |
 | 3 | A frozen app kept the lock, and a tx create could deadlock with an account delete       | `transaction_timeout`, and the lock on the user row           |
 | 4 | A request that waited on the lock held a database connection for up to 2 seconds        | A try-lock and an immediate 409, as Stripe does               |
 | 5 | `lock_timeout` also covered later steps, and a wait there was reported as "key in use"  | A lock timeout after the lock is a 503                        |

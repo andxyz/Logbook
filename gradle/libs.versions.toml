@@ -1,6 +1,7 @@
 [versions]
 kotlin = "2.4.21"
 ktor = "3.6.2"
+sqldelight = "2.4.1"
 exposed = "1.6.1"
 flyway = "13.13.0"
 hikari = "7.1.0"
@@ -18,7 +19,7 @@ kotlinx-serialization = "1.11.0"
 swagger-parser = "2.1.48"
 
 [libraries]
-# --- web (spring-boot-starter-webmvc) ---
+# --- web (ktor server + kotlinx serialization) ---
 ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
 ktor-server-netty = { module = "io.ktor:ktor-server-netty", version.ref = "ktor" }
 ktor-server-content-negotiation = { module = "io.ktor:ktor-server-content-negotiation", version.ref = "ktor" }
@@ -28,21 +29,24 @@ ktor-server-call-id = { module = "io.ktor:ktor-server-call-id", version.ref = "k
 ktor-server-default-headers = { module = "io.ktor:ktor-server-default-headers", version.ref = "ktor" }
 ktor-server-request-validation = { module = "io.ktor:ktor-server-request-validation", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
-# --- sessions (spring-session-data-redis) ---
+# --- sessions (ktor auth + ktor sessions + lettuce) ---
+ktor-server-auth = { module = "io.ktor:ktor-server-auth", version.ref = "ktor" }
 ktor-server-sessions = { module = "io.ktor:ktor-server-sessions", version.ref = "ktor" }
 lettuce-core = { module = "io.lettuce:lettuce-core", version.ref = "lettuce" }
-# --- openapi (springdoc-openapi-starter-webmvc-ui) ---
+# --- openapi (ktor openapi + ktor swagger) ---
 ktor-server-openapi = { module = "io.ktor:ktor-server-openapi", version.ref = "ktor" }
 ktor-server-swagger = { module = "io.ktor:ktor-server-swagger", version.ref = "ktor" }
-# --- metrics (spring-boot-starter-micrometer-metrics + micrometer-registry-datadog) ---
+# --- metrics (micrometer + datadog) ---
 ktor-server-metrics-micrometer = { module = "io.ktor:ktor-server-metrics-micrometer", version.ref = "ktor" }
 micrometer-registry-datadog = { module = "io.micrometer:micrometer-registry-datadog", version.ref = "micrometer" }
-# --- http client (spring-boot-starter-restclient) ---
+# --- http client (ktor client) ---
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
-# --- persistence (spring-boot-starter-data-jpa + flyway) ---
+# --- persistence (flyway + sqldelight + exposed) ---
+sqldelight-postgresql-dialect = { module = "app.cash.sqldelight:postgresql-dialect", version.ref = "sqldelight" }
+sqldelight-jdbc-driver = { module = "app.cash.sqldelight:jdbc-driver", version.ref = "sqldelight" }
 exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
 exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed" }
 exposed-java-time = { module = "org.jetbrains.exposed:exposed-java-time", version.ref = "exposed" }
@@ -52,10 +56,10 @@ hikari = { module = "com.zaxxer:HikariCP", version.ref = "hikari" }
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
 flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
 flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
-# --- resilience (spring-cloud-starter-circuitbreaker-resilience4j) ---
+# --- resilience (resilience4j) ---
 resilience4j-circuitbreaker = { module = "io.github.resilience4j:resilience4j-circuitbreaker", version.ref = "resilience4j" }
 resilience4j-kotlin = { module = "io.github.resilience4j:resilience4j-kotlin", version.ref = "resilience4j" }
-# --- secrets (spring-cloud-starter-vault-config) ---
+# --- secrets (vault) ---
 vault-driver = { module = "io.github.jopenlibs:vault-java-driver", version.ref = "vault-driver" }
 # --- config ---
 hoplite-core = { module = "com.sksamuel.hoplite:hoplite-core", version.ref = "hoplite" }
@@ -80,3 +84,4 @@ testcontainers-vault = { module = "org.testcontainers:testcontainers-vault" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ktor = { id = "io.ktor.plugin", version.ref = "ktor" }
+sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
