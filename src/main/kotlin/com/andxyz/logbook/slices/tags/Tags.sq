@@ -1,6 +1,6 @@
 insert:
-INSERT INTO tags (name)
-VALUES (?)
+INSERT INTO tags (user_id, name)
+VALUES (?, ?)
 RETURNING *;
 
 tag:

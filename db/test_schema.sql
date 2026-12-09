@@ -265,7 +265,11 @@ CREATE TABLE public.tags (
     id bigint NOT NULL,
     name public.citext NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    public_id bigint DEFAULT public.random_public_id() NOT NULL,
+    user_id bigint NOT NULL,
+    is_global_tag boolean DEFAULT false NOT NULL,
+    CONSTRAINT tags_is_global_tag_check CHECK ((is_global_tag = (user_id = 999)))
 );
 
 
@@ -273,7 +277,7 @@ CREATE TABLE public.tags (
 -- Name: TABLE tags; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON TABLE public.tags IS 'A label that admins and automation put on logbooks for customer support, e.g. Car';
+COMMENT ON TABLE public.tags IS 'A label that a user puts on their own logbooks, e.g. Boat trailer. The System Seed User (999) owns the global tags';
 
 
 --
@@ -287,7 +291,7 @@ COMMENT ON COLUMN public.tags.id IS 'Internal key for joins. Never shown in the 
 -- Name: COLUMN tags.name; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.tags.name IS 'Unique, case-insensitive, e.g. Car';
+COMMENT ON COLUMN public.tags.name IS 'Unique per owner, case-insensitive, e.g. Car';
 
 
 --
@@ -302,6 +306,27 @@ COMMENT ON COLUMN public.tags.created_at IS 'When the row was inserted';
 --
 
 COMMENT ON COLUMN public.tags.updated_at IS 'When the row last changed. Set by set_updated_at()';
+
+
+--
+-- Name: COLUMN tags.public_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.tags.public_id IS 'Random ID for URLs, sent as Crockford base32, e.g. 3NQ8ZK4T1W0VX';
+
+
+--
+-- Name: COLUMN tags.user_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.tags.user_id IS 'Owner. Deleting the user deletes the tag. 999 is the System Seed User, who owns the global tags';
+
+
+--
+-- Name: COLUMN tags.is_global_tag; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.tags.is_global_tag IS 'Every user can see and use the tag. True exactly when user_id is 999';
 
 
 --
@@ -548,14 +573,6 @@ ALTER TABLE ONLY public.logbooks_tags
 
 
 --
--- Name: tags tags_name_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tags
-    ADD CONSTRAINT tags_name_key UNIQUE (name);
-
-
---
 -- Name: tags tags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -640,6 +657,20 @@ CREATE INDEX logbooks_user_id_idx ON public.logbooks USING btree (user_id);
 
 
 --
+-- Name: tags_public_id_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX tags_public_id_key ON public.tags USING btree (public_id);
+
+
+--
+-- Name: tags_user_id_name_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX tags_user_id_name_key ON public.tags USING btree (user_id, name);
+
+
+--
 -- Name: txs_logbook_id_occurred_at_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -710,6 +741,14 @@ ALTER TABLE ONLY public.logbooks_tags
 
 ALTER TABLE ONLY public.logbooks
     ADD CONSTRAINT logbooks_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: tags tags_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tags
+    ADD CONSTRAINT tags_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --

@@ -193,11 +193,35 @@ class SchemaTest {
   }
 
   @Test
-  fun `tags are case-insensitive and can be added once per logbook`() = runBlocking {
-    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
-    val name = "Car-${UUID.randomUUID()}"
-    val tag = tags.create(name)
-    assertFailsWith<SQLException> { tags.create(name.lowercase()) }
+  fun `tag names are unique per owner and case-insensitive`() = runBlocking {
+    val sam = newUser()
+    val alice = newUser()
+    val samsBoat = tags.create(sam.id, "Boat")
+    tags.create(alice.id, "Boat")
+    val error = assertFailsWith<SQLException> { tags.create(sam.id, "boat") }
+    assertTrue(error.isUniqueViolation("tags_user_id_name_key"), error.message)
+    assertTrue(samsBoat.publicId.value != samsBoat.id, "public_id should not be the internal id")
+  }
+
+  @Test
+  fun `a tag needs an owner, and only the system seed user owns global tags`() {
+    assertFailsWith<SQLException> { db.execute("INSERT INTO tags (name) VALUES ('No owner')") }
+    val user = runBlocking { newUser() }
+    val notGlobal =
+      assertFailsWith<SQLException> { db.execute("INSERT INTO tags (user_id, is_global_tag, name) VALUES (${user.id}, true, 'Mine')") }
+    assertTrue("tags_is_global_tag_check" in notGlobal.message.orEmpty(), notGlobal.message)
+    val mustBeGlobal =
+      assertFailsWith<SQLException> {
+        db.execute("INSERT INTO tags (user_id, is_global_tag, name) VALUES ($SYSTEM_SEED_USER_ID, false, 'Seed')")
+      }
+    assertTrue("tags_is_global_tag_check" in mustBeGlobal.message.orEmpty(), mustBeGlobal.message)
+  }
+
+  @Test
+  fun `a tag can be added once per logbook`() = runBlocking {
+    val user = newUser()
+    val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
+    val tag = tags.create(user.id, "Car")
     tags.tag(logbook.id, tag.id)
     tags.tag(logbook.id, tag.id)
     assertEquals(listOf(tag), tags.tagsFor(logbook.id))
@@ -211,10 +235,11 @@ class SchemaTest {
     val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
     val free = Money(TxEntryType.SPEND, BigDecimal.ZERO)
     val tx = txs.create(NewTx(logbook.id, TxProvidedBy.MANUAL, free, TraitBag.EMPTY, Instant.now()))
-    tags.tag(logbook.id, tags.create("House-${UUID.randomUUID()}").id)
+    tags.tag(logbook.id, tags.create(user.id, "House").id)
 
     db.execute("DELETE FROM users WHERE id = ${user.id}")
 
+    assertEquals(listOf("0"), db.query("SELECT count(*) FROM tags WHERE user_id = ${user.id}"))
     assertEquals(null, logbooks.findForUser(user.id, logbook.publicId))
     assertEquals(null, txs.find(tx.publicId))
     assertEquals(listOf("0"), db.query("SELECT count(*) FROM logbooks_tags WHERE logbook_id = ${logbook.id}"))

@@ -47,10 +47,14 @@ CREATE TABLE txs
 
 CREATE TABLE tags
 (
-    id         bigint                 GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name       citext                 NOT NULL UNIQUE,
-    created_at timestamptz AS Instant NOT NULL DEFAULT now(),
-    updated_at timestamptz AS Instant NOT NULL DEFAULT now()
+    id            bigint                 GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name          citext                 NOT NULL,
+    created_at    timestamptz AS Instant NOT NULL DEFAULT now(),
+    updated_at    timestamptz AS Instant NOT NULL DEFAULT now(),
+    public_id     bigint AS PublicId     NOT NULL UNIQUE DEFAULT random_public_id(),
+    user_id       bigint                 NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    is_global_tag boolean                NOT NULL DEFAULT FALSE CHECK (is_global_tag = (user_id = 999)),
+    UNIQUE (user_id, name)
 );
 
 CREATE TABLE logbooks_tags

@@ -62,6 +62,7 @@ enum class IdPrefix(val text: String) {
   LOGBOOK("lb_"),
   TX("tx_"),
   PROVIDER("prv_"),
+  TAG("tag_"),
 }
 
 object PublicIdSerializer : KSerializer<PublicId> {

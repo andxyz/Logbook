@@ -28,7 +28,7 @@ CREATE TRIGGER logbooks_tags_set_updated_at
 COMMENT ON TABLE tags IS 'A label that admins and automation put on logbooks for customer support, e.g. Car';
 
 COMMENT ON COLUMN tags.id IS 'Internal key for joins. Never shown in the API';
-COMMENT ON COLUMN tags.name IS 'Unique, case-insensitive, e.g. Car';
+COMMENT ON COLUMN tags.name IS 'Unique per owner, case-insensitive, e.g. Car';
 COMMENT ON COLUMN tags.created_at IS 'When the row was inserted';
 COMMENT ON COLUMN tags.updated_at IS 'When the row last changed. Set by set_updated_at()';
 

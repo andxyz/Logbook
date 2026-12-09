@@ -44,7 +44,7 @@ fun appDatabase(dataSource: DataSource): AppDatabase =
     driver = dataSource.asJdbcDriver(),
     logbooksAdapter =
       Logbooks.Adapter(public_idAdapter = PublicIdAdapter, created_atAdapter = InstantAdapter, updated_atAdapter = InstantAdapter),
-    tagsAdapter = Tags.Adapter(created_atAdapter = InstantAdapter, updated_atAdapter = InstantAdapter),
+    tagsAdapter = Tags.Adapter(created_atAdapter = InstantAdapter, updated_atAdapter = InstantAdapter, public_idAdapter = PublicIdAdapter),
     txsAdapter =
       Txs.Adapter(
         public_idAdapter = PublicIdAdapter,
