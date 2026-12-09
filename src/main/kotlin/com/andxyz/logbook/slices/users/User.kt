@@ -7,6 +7,9 @@ import java.security.SecureRandom
 import java.time.Instant
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
 
+/** Seeded by `V9__seed_system_seed_user.sql`. Owns the global tags. No login can make a session for it. */
+const val SYSTEM_SEED_USER_ID = 999L
+
 object Users : LongIdTable("users") {
   init {
     id.comment(INTERNAL_ID)

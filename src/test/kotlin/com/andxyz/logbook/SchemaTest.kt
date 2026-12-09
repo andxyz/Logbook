@@ -1,6 +1,7 @@
 package com.andxyz.logbook
 
 import com.andxyz.logbook.db.isUniqueViolation
+import com.andxyz.logbook.db.migrate
 import com.andxyz.logbook.slices.logbooks.Logbook
 import com.andxyz.logbook.slices.logbooks.NewLogbook
 import com.andxyz.logbook.slices.logbooks.SqlDelightLogbookRepository
@@ -19,6 +20,7 @@ import com.andxyz.logbook.slices.txs.traits.TraitBag
 import com.andxyz.logbook.slices.txs.traits.Warranty
 import com.andxyz.logbook.slices.txs.traits.WarrantyData
 import com.andxyz.logbook.slices.users.NewUser
+import com.andxyz.logbook.slices.users.SYSTEM_SEED_USER_ID
 import com.andxyz.logbook.slices.users.SqlDelightUserRepository
 import com.andxyz.logbook.slices.users.User
 import com.andxyz.logbook.testing.migratedDatabase
@@ -91,6 +93,16 @@ class SchemaTest {
     assertEquals(user, users.findByGoogleSubject(user.googleSubject))
     assertFailsWith<SQLException> { users.create(NewUser(user.googleSubject, "other@example.com", "Other")) }
     Unit
+  }
+
+  @Test
+  fun `the migrations seed the system seed user, and real users start after it`() = runBlocking {
+    val seed = assertNotNull(users.find(SYSTEM_SEED_USER_ID))
+    assertEquals("system:seed", seed.googleSubject)
+    assertEquals("system-seed@logbook.invalid", seed.email)
+    assertEquals("System Seed User", seed.displayName)
+    assertEquals("system", seed.publicUrlSlug)
+    assertTrue(newUser().id >= 1000, "a real user must never get the seed user's id")
   }
 
   @Test
@@ -182,11 +194,52 @@ class SchemaTest {
   }
 
   @Test
-  fun `tags are case-insensitive and can be added once per logbook`() = runBlocking {
-    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
-    val name = "Car-${UUID.randomUUID()}"
-    val tag = tags.create(name)
-    assertFailsWith<SQLException> { tags.create(name.lowercase()) }
+  fun `tag names are unique per owner and case-insensitive`() = runBlocking {
+    val sam = newUser()
+    val alice = newUser()
+    val samsTrailer = assertNotNull(tags.create(sam.id, "Trailer"))
+    assertNotNull(tags.create(alice.id, "Trailer"))
+    assertEquals(null, tags.create(sam.id, "trailer"))
+    val error = assertFailsWith<SQLException> { db.execute("INSERT INTO tags (user_id, name) VALUES (${sam.id}, 'TRAILER')") }
+    assertTrue(error.isUniqueViolation("tags_user_id_name_key"), error.message)
+    assertTrue(samsTrailer.publicId.value != samsTrailer.id, "public_id should not be the internal id")
+  }
+
+  @Test
+  fun `a user cannot create a tag with the name of a global tag`() = runBlocking {
+    assertEquals(null, tags.create(newUser().id, "car"))
+  }
+
+  @Test
+  fun `a tag needs an owner, and only the system seed user owns global tags`() {
+    assertFailsWith<SQLException> { db.execute("INSERT INTO tags (name) VALUES ('No owner')") }
+    val user = runBlocking { newUser() }
+    val notGlobal =
+      assertFailsWith<SQLException> { db.execute("INSERT INTO tags (user_id, is_global_tag, name) VALUES (${user.id}, true, 'Mine')") }
+    assertTrue("tags_is_global_tag_check" in notGlobal.message.orEmpty(), notGlobal.message)
+    val mustBeGlobal =
+      assertFailsWith<SQLException> {
+        db.execute("INSERT INTO tags (user_id, is_global_tag, name) VALUES ($SYSTEM_SEED_USER_ID, false, 'Seed')")
+      }
+    assertTrue("tags_is_global_tag_check" in mustBeGlobal.message.orEmpty(), mustBeGlobal.message)
+  }
+
+  @Test
+  fun `the migrations seed the global tags, and a second run adds no rows`() {
+    val seeded = "SELECT name FROM tags WHERE is_global_tag ORDER BY name"
+    val names = db.query(seeded)
+    assertEquals(listOf("Boat", "Car", "Cottage", "House", "Motorcycle", "RV", "Truck"), names)
+    migrate(db.dataSource)
+    db.execute("UPDATE flyway_schema_history SET checksum = 0 WHERE script = 'R__seed_global_tags.sql'")
+    migrate(db.dataSource)
+    assertEquals(names, db.query(seeded))
+  }
+
+  @Test
+  fun `a tag can be added once per logbook`() = runBlocking {
+    val user = newUser()
+    val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
+    val tag = assertNotNull(tags.create(user.id, "Roof box"))
     tags.tag(logbook.id, tag.id)
     tags.tag(logbook.id, tag.id)
     assertEquals(listOf(tag), tags.tagsFor(logbook.id))
@@ -200,10 +253,11 @@ class SchemaTest {
     val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
     val free = Money(TxEntryType.SPEND, BigDecimal.ZERO)
     val tx = txs.create(NewTx(logbook.id, TxProvidedBy.MANUAL, free, TraitBag.EMPTY, Instant.now()))
-    tags.tag(logbook.id, tags.create("House-${UUID.randomUUID()}").id)
+    tags.tag(logbook.id, assertNotNull(tags.create(user.id, "Garden shed")).id)
 
     db.execute("DELETE FROM users WHERE id = ${user.id}")
 
+    assertEquals(listOf("0"), db.query("SELECT count(*) FROM tags WHERE user_id = ${user.id}"))
     assertEquals(null, logbooks.findForUser(user.id, logbook.publicId))
     assertEquals(null, txs.find(tx.publicId))
     assertEquals(listOf("0"), db.query("SELECT count(*) FROM logbooks_tags WHERE logbook_id = ${logbook.id}"))

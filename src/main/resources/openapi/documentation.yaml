@@ -47,6 +47,8 @@ tags:
     description: Maintenance records that carry money.
   - name: Providers
     description: The businesses that write txs, and the traits a tx can hold.
+  - name: Tags
+    description: Labels that a user puts on logbooks. Global tags are for every user and cannot be changed.
 security:
   - cookieAuth: []
 paths:
@@ -673,6 +675,239 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '501':
           $ref: '#/components/responses/NotImplemented'
+  /v1/tags:
+    get:
+      operationId: listTags
+      tags: [Tags]
+      summary: List the tags the user can use
+      description: The global tags and the user's own tags, by name. Case does not matter in the order.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/StartingAfter'
+        - $ref: '#/components/parameters/EndingBefore'
+      responses:
+        '200':
+          description: One page of tags.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    post:
+      operationId: createTag
+      tags: [Tags]
+      summary: Create a tag
+      description: The caller owns the new tag. Its name cannot be the name of one of the caller's tags or of a global tag.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyOptional'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagCreate'
+      responses:
+        '201':
+          description: The new tag.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Idempotent-Replayed:
+              $ref: '#/components/headers/IdempotentReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/IdempotencyKeyReused'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /v1/tags/{tag_id}:
+    parameters:
+      - $ref: '#/components/parameters/TagId'
+    get:
+      operationId: getTag
+      tags: [Tags]
+      summary: Read one tag
+      description: A global tag or one of the user's own tags. Another user's tag is 404.
+      responses:
+        '200':
+          description: The tag.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    patch:
+      operationId: updateTag
+      tags: [Tags]
+      summary: Rename a tag
+      description: |
+        Only the user's own tags. A global tag is 403 `tag_read_only`. A rename to the same name writes nothing, and a
+        change of case only (`boat` to `Boat`) is saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagUpdate'
+      responses:
+        '200':
+          description: The tag after the change.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    delete:
+      operationId: deleteTag
+      tags: [Tags]
+      summary: Delete a tag
+      description: |
+        Only the user's own tags. The tag also comes off every logbook. A global tag is 403 `tag_read_only`. A second
+        delete returns 404.
+      responses:
+        '200':
+          description: The tag is deleted.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedTag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /v1/logbooks/{logbook_id}/tags:
+    parameters:
+      - $ref: '#/components/parameters/LogbookId'
+    get:
+      operationId: listLogbookTags
+      tags: [Tags]
+      summary: List the tags on a logbook
+      description: |
+        By name. The list has no pages yet, so `has_more` is always false. A client must still read `has_more`, because
+        pages can come later.
+      responses:
+        '200':
+          description: Every tag on the logbook.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /v1/logbooks/{logbook_id}/tags/{tag_id}:
+    parameters:
+      - $ref: '#/components/parameters/LogbookId'
+      - $ref: '#/components/parameters/TagId'
+    put:
+      operationId: attachLogbookTag
+      tags: [Tags]
+      summary: Put a tag on a logbook
+      description: |
+        The logbook must be the user's own. The tag can be a global tag or one of the user's own. A second `PUT`
+        changes nothing and also returns 204.
+      responses:
+        '204':
+          description: The logbook has the tag.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    delete:
+      operationId: detachLogbookTag
+      tags: [Tags]
+      summary: Take a tag off a logbook
+      description: The tag itself stays. A tag that is not on the logbook is 404, so a second `DELETE` is 404.
+      responses:
+        '204':
+          description: The logbook no longer has the tag.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 components:
   securitySchemes:
     cookieAuth:
@@ -695,6 +930,13 @@ components:
       description: The ID of a tx.
       schema:
         $ref: '#/components/schemas/TxId'
+    TagId:
+      name: tag_id
+      in: path
+      required: true
+      description: The ID of a tag.
+      schema:
+        $ref: '#/components/schemas/TagId'
     Limit:
       name: limit
       in: query
@@ -804,7 +1046,8 @@ components:
     Forbidden:
       description: |
         The session may not do this. Codes: `session_scope` for a kiosk session, `origin_not_allowed` for a write
-        from another origin, `reauthentication_required` for an account delete without a recent login.
+        from another origin, `reauthentication_required` for an account delete without a recent login,
+        `tag_read_only` for a change to a global tag.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/XRequestId'
@@ -823,7 +1066,7 @@ components:
             $ref: '#/components/schemas/Problem'
     Conflict:
       description: |
-        Codes: `slug_taken`, `tx_already_exists` and `idempotency_key_in_use`. A `tx_already_exists` body has
+        Codes: `slug_taken`, `tag_name_taken`, `tx_already_exists` and `idempotency_key_in_use`. A `tx_already_exists` body has
         `existing_tx`. An `idempotency_key_in_use` response has `Retry-After`.
       headers:
         X-Request-Id:
@@ -938,6 +1181,12 @@ components:
       maxLength: 64
       pattern: '^prv_[0-9A-Z]+$'
       example: prv_1B6D4R9XK2M0A
+    TagId:
+      type: string
+      description: An opaque ID. Send it back exactly as the API sent it.
+      maxLength: 64
+      pattern: '^tag_[0-9A-Z]+$'
+      example: tag_3ZK8M1QW7T4HC
     Slug:
       type: string
       description: The account name in front-end URLs, for example `app.logbook.com/andy`.
@@ -1070,6 +1319,76 @@ components:
           minLength: 1
           maxLength: 100
           example: Toyota Sienna
+    Tag:
+      type: object
+      required: [id, object, name, is_global_tag, created_at, updated_at]
+      properties:
+        id:
+          $ref: '#/components/schemas/TagId'
+        object:
+          type: string
+          enum: [tag]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Unique for the owner, and not the name of a global tag. Case does not matter.
+          example: Boat trailer
+        is_global_tag:
+          type: boolean
+          description: A global tag is for every user. Nobody can rename or delete it through the API.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TagCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: Boat trailer
+    TagUpdate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: Boat trailer
+    TagList:
+      type: object
+      required: [object, data, has_more]
+      properties:
+        object:
+          type: string
+          enum: [list]
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Tag'
+        has_more:
+          type: boolean
+    DeletedTag:
+      type: object
+      required: [id, object, deleted]
+      properties:
+        id:
+          $ref: '#/components/schemas/TagId'
+        object:
+          type: string
+          enum: [tag]
+        deleted:
+          type: boolean
+          enum: [true]
     LogbookList:
       type: object
       required: [object, data, has_more]
@@ -1533,9 +1852,9 @@ components:
           description: |
             Known values: `body_invalid`, `validation_failed`, `id_invalid`, `idempotency_key_required`,
             `idempotency_key_invalid`, `unauthenticated`, `session_scope`, `origin_not_allowed`,
-            `reauthentication_required`, `not_found`, `method_not_allowed`, `slug_taken`, `tx_already_exists`,
-            `idempotency_key_in_use`, `body_too_large`, `media_type_unsupported`, `idempotency_key_reused`,
-            `rate_limited`, `internal_error`, `not_implemented`, `unavailable`.
+            `reauthentication_required`, `tag_read_only`, `not_found`, `method_not_allowed`, `slug_taken`, `tag_name_taken`,
+            `tx_already_exists`, `idempotency_key_in_use`, `body_too_large`, `media_type_unsupported`,
+            `idempotency_key_reused`, `rate_limited`, `internal_error`, `not_implemented`, `unavailable`.
           example: validation_failed
         request_id:
           type: string

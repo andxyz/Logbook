@@ -1,6 +1,9 @@
-insert:
-INSERT INTO tags (name)
-VALUES (?)
+insertForUser:
+INSERT INTO tags (user_id, name)
+SELECT users.id, :name
+FROM users
+WHERE users.id = :user_id
+  AND NOT EXISTS (SELECT 1 FROM tags WHERE is_global_tag AND name = CAST(:name AS citext))
 RETURNING *;
 
 tag:
@@ -17,4 +20,40 @@ SELECT tags.*
 FROM tags
 JOIN logbooks_tags ON logbooks_tags.tag_id = tags.id
 WHERE logbooks_tags.logbook_id = ?
-ORDER BY tags.name ASC;
+ORDER BY tags.name ASC, tags.id ASC;
+
+selectVisible:
+SELECT *
+FROM tags
+WHERE public_id = :public_id AND (user_id = :user_id OR is_global_tag);
+
+selectVisibleFirstPage:
+SELECT *
+FROM tags
+WHERE user_id = :user_id OR is_global_tag
+ORDER BY name ASC, id ASC
+LIMIT :limit;
+
+selectVisiblePageAfter:
+SELECT *
+FROM tags
+WHERE (user_id = :user_id OR is_global_tag) AND (name, id) > (CAST(:name AS citext), :id)
+ORDER BY name ASC, id ASC
+LIMIT :limit;
+
+selectVisiblePageBefore:
+SELECT *
+FROM tags
+WHERE (user_id = :user_id OR is_global_tag) AND (name, id) < (CAST(:name AS citext), :id)
+ORDER BY name DESC, id DESC
+LIMIT :limit;
+
+renameOwn:
+UPDATE tags
+SET name = :name
+WHERE user_id = :user_id AND public_id = :public_id
+  AND NOT EXISTS (SELECT 1 FROM tags AS global WHERE global.is_global_tag AND global.name = CAST(:name AS citext));
+
+deleteOwn:
+DELETE FROM tags
+WHERE user_id = :user_id AND public_id = :public_id;

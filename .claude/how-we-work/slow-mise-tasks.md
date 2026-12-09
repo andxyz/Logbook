@@ -1,0 +1,8 @@
+# Running mise tasks
+
+- In a Rex terminal, run each mise task in a Rex pane beside the session (`rex split`), so a developer can watch the
+  output. Close the pane when there is no more output to wait for.
+- An AI session may start `mise run app_services_only` and `mise run app_dev` itself.
+- While working, run the quick checks: `lint_only`, `test_unit`, `test_e2e`, and `test_hurl` against `app_dev`.
+- At the end of an implementation, run `mise run test_everything` and wait for it to pass before you report the work
+  as done.

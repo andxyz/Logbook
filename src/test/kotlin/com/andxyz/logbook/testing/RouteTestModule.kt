@@ -1,0 +1,59 @@
+package com.andxyz.logbook.testing
+
+import com.andxyz.logbook.api.response.configureHttp
+import com.andxyz.logbook.config.AppJson
+import com.andxyz.logbook.config.SESSION_AUTH
+import com.andxyz.logbook.config.configureAuthentication
+import com.andxyz.logbook.config.configureSerialization
+import com.andxyz.logbook.plugins.UserSession
+import com.andxyz.logbook.plugins.configureMonitoring
+import com.andxyz.logbook.plugins.configureSessions
+import io.ktor.client.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
+import io.ktor.server.application.*
+import io.ktor.server.auth.*
+import io.ktor.server.response.*
+import io.ktor.server.routing.*
+import io.ktor.server.sessions.*
+import io.ktor.server.testing.*
+import kotlin.test.assertEquals
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/** Mounts [routes] under `/v1` with the real plugins and no database. `POST /test/login/{user_id}` signs in. */
+fun Application.routeTestModule(routes: Route.() -> Unit) {
+  configureSerialization()
+  configureHttp()
+  configureMonitoring(apiTestConfig.datadog)
+  configureSessions(apiTestConfig.sessions, apiTestConfig.redis)
+  configureAuthentication()
+  routing {
+    post("/test/login/{user_id}") {
+      call.sessions.set(UserSession(checkNotNull(call.parameters["user_id"]).toLong()))
+      call.respond(HttpStatusCode.NoContent)
+    }
+    route("/v1") { authenticate(SESSION_AUTH) { routes() } }
+  }
+}
+
+suspend fun ApplicationTestBuilder.signedInAs(userId: Long): HttpClient =
+  cookieClient().also { assertEquals(HttpStatusCode.NoContent, it.post("/test/login/$userId").status) }
+
+suspend fun HttpClient.sendJson(method: HttpMethod, path: String, body: String): HttpResponse =
+  request(path) {
+    this.method = method
+    contentType(ContentType.Application.Json)
+    setBody(body)
+  }
+
+suspend fun HttpResponse.json(): JsonObject = AppJson.parseToJsonElement(bodyAsText()).jsonObject
+
+fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
+
+/** `code` and `pointer` of each entry in a `validation_failed` problem. */
+fun JsonObject.fieldErrors(): List<Pair<String, String>> =
+  getValue("errors").jsonArray.map { it.jsonObject.text("code") to it.jsonObject.text("pointer") }
