@@ -44,7 +44,7 @@ Not in this pass:
 ## Status
 
 - [x] 0. Fetch, rebase on `origin/main`, add this plan
-- [ ] 1. Seed the system user "System Seed User"
+- [x] 1. Seed the system user "System Seed User"
 - [ ] 2. Schema: `tags.public_id`, `tags.user_id`, unique name per owner
 - [ ] 3. Seed the global tags
 - [ ] 4. `POST /v1/tags`

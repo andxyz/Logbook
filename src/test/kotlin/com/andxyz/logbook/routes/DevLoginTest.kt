@@ -4,6 +4,7 @@ import com.andxyz.logbook.config.AppConfig
 import com.andxyz.logbook.config.KtorEnv
 import com.andxyz.logbook.config.SESSION_AUTH
 import com.andxyz.logbook.config.userId
+import com.andxyz.logbook.slices.users.SYSTEM_SEED_USER_ID
 import com.andxyz.logbook.testing.apiTestModule
 import com.andxyz.logbook.testing.cookieClient
 import com.andxyz.logbook.testing.devLogin
@@ -63,6 +64,18 @@ class DevLoginTest {
   fun `dev login rejects a bad user name`() = testApplication {
     appWithWhoAmI()
     assertEquals(HttpStatusCode.BadRequest, client.post("/dev/login?user=Not%20Valid").status)
+  }
+
+  @Test
+  fun `dev login never signs in as the system seed user`() = testApplication {
+    appWithWhoAmI()
+    assertEquals(HttpStatusCode.BadRequest, client.post("/dev/login?user=system:seed").status)
+    val id =
+      cookieClient().run {
+        devLogin("system")
+        get("/whoami").bodyAsText()
+      }
+    assertNotEquals(SYSTEM_SEED_USER_ID.toString(), id)
   }
 
   @Test

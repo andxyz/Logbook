@@ -19,6 +19,7 @@ import com.andxyz.logbook.slices.txs.traits.TraitBag
 import com.andxyz.logbook.slices.txs.traits.Warranty
 import com.andxyz.logbook.slices.txs.traits.WarrantyData
 import com.andxyz.logbook.slices.users.NewUser
+import com.andxyz.logbook.slices.users.SYSTEM_SEED_USER_ID
 import com.andxyz.logbook.slices.users.SqlDelightUserRepository
 import com.andxyz.logbook.slices.users.User
 import com.andxyz.logbook.testing.migratedDatabase
@@ -91,6 +92,16 @@ class SchemaTest {
     assertEquals(user, users.findByGoogleSubject(user.googleSubject))
     assertFailsWith<SQLException> { users.create(NewUser(user.googleSubject, "other@example.com", "Other")) }
     Unit
+  }
+
+  @Test
+  fun `the migrations seed the system seed user, and real users start after it`() = runBlocking {
+    val seed = assertNotNull(users.find(SYSTEM_SEED_USER_ID))
+    assertEquals("system:seed", seed.googleSubject)
+    assertEquals("system-seed@logbook.invalid", seed.email)
+    assertEquals("System Seed User", seed.displayName)
+    assertEquals("system", seed.publicUrlSlug)
+    assertTrue(newUser().id >= 1000, "a real user must never get the seed user's id")
   }
 
   @Test
