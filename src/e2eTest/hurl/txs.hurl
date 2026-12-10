@@ -165,11 +165,6 @@ HTTP 200
 jsonpath "$.data" count == 1
 jsonpath "$.data[0].id" == "{{oil_id}}"
 
-GET {{host}}/v1/logbooks/{{logbook_id}}/txs?external_id=
-HTTP 400
-[Asserts]
-jsonpath "$.errors[0].pointer" == "?external_id"
-
 GET {{host}}/v1/logbooks/{{logbook_id}}/txs?starting_after=lb_0000000000001
 HTTP 400
 [Asserts]

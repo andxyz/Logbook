@@ -5,7 +5,6 @@ import com.andxyz.logbook.api.cursorNotInList
 import com.andxyz.logbook.api.listParams
 import com.andxyz.logbook.api.pathId
 import com.andxyz.logbook.api.receiveRequestBody
-import com.andxyz.logbook.api.response.FieldError
 import com.andxyz.logbook.api.response.ProblemException
 import com.andxyz.logbook.api.response.ProblemType
 import com.andxyz.logbook.api.toListResponse
@@ -127,9 +126,10 @@ fun Route.logbookTxRoutes(logbooks: LogbookRepository, txs: TxRepository) {
   route("/logbooks/{logbook_id}/txs") {
     get {
       val params = call.listParams(IdPrefix.TX)
-      val externalId = call.externalIdFilter()
       val logbook = call.ownLogbook(logbooks)
-      val page = txs.listForLogbook(logbook, params.limit, params.cursor, externalId) ?: cursorNotInList(checkNotNull(params.cursor))
+      val page =
+        txs.listForLogbook(logbook, params.limit, params.cursor, call.request.queryParameters["external_id"])
+          ?: cursorNotInList(checkNotNull(params.cursor))
       call.respond(page.toListResponse { it.toResponse() })
     }
     post {
@@ -153,18 +153,6 @@ fun Route.logbookTxRoutes(logbooks: LogbookRepository, txs: TxRepository) {
   }
 }
 
-private fun ApplicationCall.externalIdFilter(): String? {
-  val text = request.queryParameters["external_id"] ?: return null
-  val error =
-    when {
-      text.isEmpty() -> FieldError("field_invalid", "external_id must not be empty", "?external_id")
-      text.codePointCount(0, text.length) > EXTERNAL_ID_MAX_LENGTH ->
-        FieldError("too_long", "external_id is over $EXTERNAL_ID_MAX_LENGTH characters", "?external_id")
-      else -> return text
-    }
-  throw ProblemException(ProblemType.VALIDATION_FAILED, "The list parameters are invalid", listOf(error))
-}
-
 /** Every session is a normal session for now, so `manual` writes every tx. A kiosk session will give the provider of its business. */
 private fun ApplicationCall.sessionProvider(): TxProvider = TxProviders.Manual
 
@@ -185,7 +173,7 @@ private fun RequestBody.newTx(provider: TxProvider): NewTx? {
   val externalId = text("external_id", EXTERNAL_ID_MAX_LENGTH, allowEmpty = false)
   val title = text("title", TITLE_MAX_LENGTH, allowEmpty = false)
   val body = text("body", BODY_MAX_LENGTH, allowEmpty = true)
-  val traits = if (json["traits"] == null) TraitBag.EMPTY else traits(provider)
+  val traits = traits(provider)
   val meta = if (json["meta"] == null) emptyMap() else meta()
   if (amount == null || traits == null || meta == null) return null
   return NewTx(
@@ -208,28 +196,16 @@ private fun RequestBody.txChanges(provider: TxProvider): TxChanges? {
   val title = textChange("title", TITLE_MAX_LENGTH, allowEmpty = false)
   val body = textChange("body", BODY_MAX_LENGTH, allowEmpty = true)
   val removedTraits = removedTraitKeys()
-  val traits = if (json["traits"] == null) TraitBag.EMPTY else traits(provider, removedTraits)
+  val traits = traits(provider, removedTraits)
   val meta = if (json["meta"] == null) null else meta()
   if (traits == null || (json["meta"] != null && meta == null)) return null
   return TxChanges(provider, entryType, amount, currency, occurredAt, title, body, traits, removedTraits, meta)
 }
 
-private fun RequestBody.readString(field: String, code: String, detail: String): String? {
-  val value = json[field] ?: return null
-  val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
-  if (text == null) error(field, code, detail)
-  return text
-}
-
 private fun RequestBody.amount(required: Boolean): BigDecimal? {
-  if (json["amount"] == null) {
-    if (required) error("amount", "field_required", "amount is required")
-    return null
-  }
-  val detail = "amount must be a decimal string such as \"89.99\", with up to 15 digits before the point"
-  val text = readString("amount", "amount_invalid", detail) ?: return null
+  val text = string("amount", "amount_invalid", required = required) ?: return null
   if (!AMOUNT_PATTERN.matches(text)) {
-    error("amount", "amount_invalid", detail)
+    error("amount", "amount_invalid", "amount must be a decimal string such as \"89.99\", with up to 15 digits before the point")
     return null
   }
   val amount = BigDecimal(text)
@@ -241,35 +217,36 @@ private fun RequestBody.amount(required: Boolean): BigDecimal? {
 }
 
 private fun RequestBody.entryType(): TxEntryType? {
-  val text = readString("entry_type", "entry_type_invalid", "entry_type must be spend or fund") ?: return null
+  val text = string("entry_type", "entry_type_invalid") ?: return null
   val entryType = TxEntryType.entries.firstOrNull { it.name.lowercase() == text }
   if (entryType == null) error("entry_type", "entry_type_invalid", "entry_type must be spend or fund")
   return entryType
 }
 
 private fun RequestBody.currency(): String? {
-  val detail = "currency must be 3 capital letters, such as CAD"
-  val text = readString("currency", "currency_invalid", detail) ?: return null
+  val text = string("currency", "currency_invalid") ?: return null
   if (!CURRENCY_PATTERN.matches(text)) {
-    error("currency", "currency_invalid", detail)
+    error("currency", "currency_invalid", "currency must be 3 capital letters, such as CAD")
     return null
   }
   return text
 }
 
 private fun RequestBody.occurredAt(): Instant? {
-  val detail = "occurred_at must be an RFC 3339 timestamp with an offset, such as 2026-12-01T15:30:00-05:00"
-  val text = readString("occurred_at", "occurred_at_invalid", detail) ?: return null
+  val text = string("occurred_at", "occurred_at_invalid") ?: return null
   return try {
     OffsetDateTime.parse(text).toInstant()
   } catch (_: DateTimeParseException) {
-    error("occurred_at", "occurred_at_invalid", detail)
+    error(
+      "occurred_at",
+      "occurred_at_invalid",
+      "occurred_at must be an RFC 3339 timestamp with an offset, such as 2026-12-01T15:30:00-05:00",
+    )
     null
   }
 }
 
 private fun RequestBody.text(field: String, maxLength: Int, allowEmpty: Boolean): String? {
-  if (json[field] == null) return null
   val text = string(field, "field_invalid", maxLength) ?: return null
   if (text.isEmpty() && !allowEmpty) {
     error(field, "field_invalid", "$field must not be empty")
@@ -289,7 +266,7 @@ private fun RequestBody.textChange(field: String, maxLength: Int, allowEmpty: Bo
 private fun RequestBody.removedTraitKeys(): Set<String> = (json["traits"] as? JsonObject)?.filterValues { it == JsonNull }?.keys.orEmpty()
 
 private fun RequestBody.traits(provider: TxProvider, removedKeys: Set<String> = emptySet()): TraitBag? {
-  val value = json["traits"]
+  val value = json["traits"] ?: return TraitBag.EMPTY
   if (value !is JsonObject) {
     error("traits", "field_invalid", "traits must be an object")
     return null
@@ -319,7 +296,7 @@ private fun RequestBody.meta(): Map<String, String>? {
 
 private fun RequestBody.metaValue(key: String, element: JsonElement): String? {
   val path = listOf("meta", key)
-  val text = (element as? JsonPrimitive)?.takeIf { it.isString && it !is JsonNull }?.content
+  val text = (element as? JsonPrimitive)?.takeIf { it.isString }?.content
   when {
     key.isEmpty() -> error(path, "field_invalid", "A meta key must not be empty")
     key.codePointCount(0, key.length) > META_KEY_MAX_LENGTH -> error(path, "too_long", "A meta key is over $META_KEY_MAX_LENGTH characters")

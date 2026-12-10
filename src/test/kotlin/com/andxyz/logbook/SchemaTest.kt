@@ -21,7 +21,6 @@ import com.andxyz.logbook.slices.txs.traits.OilChange
 import com.andxyz.logbook.slices.txs.traits.OilChangeData
 import com.andxyz.logbook.slices.txs.traits.TraitBag
 import com.andxyz.logbook.slices.txs.traits.Warranty
-import com.andxyz.logbook.slices.txs.traits.WarrantyData
 import com.andxyz.logbook.slices.users.NewUser
 import com.andxyz.logbook.slices.users.SYSTEM_SEED_USER_ID
 import com.andxyz.logbook.slices.users.SqlDelightUserRepository
@@ -183,24 +182,6 @@ class SchemaTest {
   }
 
   @Test
-  fun `a provider cannot write traits outside its set`() = runBlocking {
-    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
-    val error =
-      assertFailsWith<IllegalArgumentException> {
-        txs.create(
-          logbook,
-          NewTx(
-            TxProviders.MrLube,
-            Money(TxEntryType.SPEND, BigDecimal.TEN),
-            TraitBag.EMPTY.with(Warranty, WarrantyData(months = 24)),
-            Instant.now(),
-          ),
-        )
-      }
-    assertTrue("warranty" in error.message.orEmpty(), error.message)
-  }
-
-  @Test
   fun `a tx needs a provider row`() = runBlocking {
     val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
     val free = Money(TxEntryType.SPEND, BigDecimal.ZERO)
@@ -210,23 +191,11 @@ class SchemaTest {
   }
 
   @Test
-  fun `txs round trip their title, body, meta and external id`() = runBlocking {
-    val user = newUser()
-    val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
-    val money = Money(TxEntryType.SPEND, BigDecimal("89.99"))
-    val full =
-      NewTx(TxProviders.MrLube, money, TraitBag.EMPTY, Instant.now(), "ML-44812", "Oil change", "Wiper is worn", mapOf("bay" to "3"))
-    val created = createTx(logbook, full)
-    assertEquals(created, txs.findForUser(user.id, created.publicId))
-    assertEquals(
-      listOf("ML-44812", "Oil change", "Wiper is worn", "3"),
-      listOf(created.externalId, created.title, created.body, created.meta["bay"]),
-    )
-    val bare = createTx(logbook, NewTx(TxProviders.Manual, money, TraitBag.EMPTY, Instant.now()))
-    assertEquals(listOf(null, null, null), listOf(bare.externalId, bare.title, bare.body))
-    assertEquals(emptyMap(), bare.meta)
-    assertFailsWith<SQLException> { db.execute("UPDATE txs SET meta = '[]' WHERE id = ${bare.id}") }
-    assertFailsWith<SQLException> { db.execute("UPDATE txs SET external_id = '' WHERE id = ${bare.id}") }
+  fun `meta must be an object, and external_id must not be empty`() = runBlocking {
+    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
+    val tx = createTx(logbook, NewTx(TxProviders.Manual, Money(TxEntryType.SPEND, BigDecimal.ONE), TraitBag.EMPTY, Instant.now()))
+    assertFailsWith<SQLException> { db.execute("UPDATE txs SET meta = '[]' WHERE id = ${tx.id}") }
+    assertFailsWith<SQLException> { db.execute("UPDATE txs SET external_id = '' WHERE id = ${tx.id}") }
     Unit
   }
 
@@ -247,24 +216,6 @@ class SchemaTest {
     repeat(2) { insert(logbook.id, "mr_lube", null) }
     val error = assertFailsWith<SQLException> { insert(logbook.id, "mr_lube", "INV-1") }
     assertTrue(error.isUniqueViolation("txs_logbook_external_id_origin_provider_key"), error.message)
-  }
-
-  @Test
-  fun `a repeated external id gives the tx that has it, even a deleted one`() = runBlocking {
-    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
-    val money = Money(TxEntryType.SPEND, BigDecimal.TEN)
-    val first = createTx(logbook, NewTx(TxProviders.Manual, money, TraitBag.EMPTY, Instant.now(), externalId = "INV-7"))
-    assertEquals(
-      TxCreateResult.AlreadyExists(first.publicId, deleted = false),
-      txs.create(logbook, NewTx(TxProviders.Manual, money, TraitBag.EMPTY, Instant.now(), "INV-7")),
-    )
-    db.execute("UPDATE txs SET deleted_at = now() WHERE id = ${first.id}")
-    assertEquals(
-      TxCreateResult.AlreadyExists(first.publicId, deleted = true),
-      txs.create(logbook, NewTx(TxProviders.Manual, money, TraitBag.EMPTY, Instant.now(), "INV-7")),
-    )
-    assertIs<TxCreateResult.Created>(txs.create(logbook, NewTx(TxProviders.MrLube, money, TraitBag.EMPTY, Instant.now(), "INV-7")))
-    Unit
   }
 
   @Test

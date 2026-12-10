@@ -1,11 +1,9 @@
 package com.andxyz.logbook.slices.txs.traits
 
-import java.time.DateTimeException
 import java.time.LocalDate
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
@@ -17,14 +15,7 @@ object LocalDateSerializer : KSerializer<LocalDate> {
 
   override fun serialize(encoder: Encoder, value: LocalDate) = encoder.encodeString(value.toString())
 
-  override fun deserialize(decoder: Decoder): LocalDate {
-    val text = decoder.decodeString()
-    return try {
-      LocalDate.parse(text)
-    } catch (e: DateTimeException) {
-      throw SerializationException("$text is not a date such as 2027-06-01", e)
-    }
-  }
+  override fun deserialize(decoder: Decoder): LocalDate = LocalDate.parse(decoder.decodeString())
 }
 
 @Serializable data class OdometerData(val km: Int)

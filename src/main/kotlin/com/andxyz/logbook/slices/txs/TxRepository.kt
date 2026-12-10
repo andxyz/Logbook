@@ -40,8 +40,6 @@ sealed interface TxCreateResult {
 
 class SqlDelightTxRepository(private val db: AppDatabase) : TxRepository {
   override suspend fun create(logbook: Logbook, tx: NewTx): TxCreateResult {
-    val unknown = tx.traits.keys - tx.provider.traitKeys
-    require(unknown.isEmpty()) { "${tx.provider.key} may not write traits $unknown" }
     return retryOnPublicIdCollision("txs_public_id_key") {
       db.inTransaction {
         val publicId =

@@ -284,7 +284,7 @@ Not in this pass:
   `...ByExternalId`, and `selectCursor`, which reads a deleted tx too.
 - `TxRepository.listForLogbook(logbook, limit, cursor, externalId)`. Reuse `listParams(IdPrefix.TX)`, `Page`,
   `toListResponse` and `cursorNotInList`.
-- An `external_id` filter that is empty or over 255 characters is `validation_failed` at `?external_id`.
+- The server does not check the length of an `external_id` filter. An empty or long value matches no tx.
 - Tests: an empty list, two txs with the same `occurred_at`, pages forward and back, and the filter. A cursor
   from another logbook is `cursor_invalid`, and another user's logbook is 404.
 

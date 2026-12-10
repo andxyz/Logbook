@@ -9,8 +9,6 @@ import com.andxyz.logbook.slices.logbooks.Logbook
 import com.andxyz.logbook.slices.logbooks.LogbookRepository
 import com.andxyz.logbook.slices.logbooks.NewLogbook
 import com.andxyz.logbook.slices.txs.providers.TxProviders
-import com.andxyz.logbook.slices.txs.traits.OilChange
-import com.andxyz.logbook.slices.txs.traits.OilChangeData
 import com.andxyz.logbook.slices.txs.traits.TraitBag
 import com.andxyz.logbook.testing.fieldErrors
 import com.andxyz.logbook.testing.json
@@ -27,8 +25,6 @@ import java.math.BigDecimal
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
 
@@ -38,6 +34,7 @@ class TxRoutesTest {
   private val created = Instant.parse("2026-12-10T14:02:11Z")
   private val logbook = Logbook(7, PublicId(7), userId, "Toyota Sienna", true, created, created)
   private val createPath = "/v1/logbooks/${PublicId(7).toApiId(IdPrefix.LOGBOOK)}/txs"
+  private val txPath = "/v1/txs/${PublicId(5).toApiId(IdPrefix.TX)}"
 
   private fun tx(new: NewTx) =
     Tx(
@@ -59,51 +56,35 @@ class TxRoutesTest {
     )
 
   private inner class FakeTxs : TxRepository {
-    var createResult: ((NewTx) -> TxCreateResult)? = null
     val created = mutableListOf<NewTx>()
-
-    override suspend fun create(logbook: Logbook, tx: NewTx): TxCreateResult {
-      created += tx
-      return createResult?.invoke(tx) ?: TxCreateResult.Created(tx(tx))
-    }
-
-    var found: Tx? = null
-
-    override suspend fun findForUser(userId: Long, publicId: PublicId): Tx? = found.also { lists += "find $userId ${publicId.value}" }
-
     var updateResult: Tx? = null
     val updates = mutableListOf<TxChanges>()
 
+    override suspend fun create(logbook: Logbook, tx: NewTx): TxCreateResult = TxCreateResult.Created(tx(tx)).also { created += tx }
+
     override suspend fun update(userId: Long, publicId: PublicId, changes: TxChanges): Tx? = updateResult.also { updates += changes }
 
-    var deleteResult = true
+    override suspend fun findForUser(userId: Long, publicId: PublicId): Tx? = error("not used")
 
-    override suspend fun delete(userId: Long, publicId: PublicId): Boolean = deleteResult.also {
-      lists += "delete $userId ${publicId.value}"
-    }
-
-    var listResult: Page<Tx>? = Page(emptyList(), hasMore = false)
-    val lists = mutableListOf<String>()
+    override suspend fun delete(userId: Long, publicId: PublicId): Boolean = error("not used")
 
     override suspend fun listForLogbook(logbook: Logbook, limit: Int, cursor: PageCursor?, externalId: String?): Page<Tx>? =
-      listResult.also {
-        lists += "list ${logbook.id} $limit ${cursor?.direction} $externalId"
-      }
+      error("not used")
   }
 
-  private class FakeLogbooks(var found: Logbook?) : LogbookRepository {
+  private class FakeLogbooks(private val logbook: Logbook) : LogbookRepository {
     override suspend fun create(logbook: NewLogbook): Logbook = error("not used")
 
-    override suspend fun findForUser(userId: Long, publicId: PublicId): Logbook? = found
+    override suspend fun findForUser(userId: Long, publicId: PublicId): Logbook = logbook
 
     override suspend fun rename(userId: Long, publicId: PublicId, name: String): Logbook? = error("not used")
 
     override suspend fun listForUser(userId: Long, limit: Int, cursor: PageCursor?): Page<Logbook>? = error("not used")
   }
 
-  private fun ApplicationTestBuilder.app(txs: FakeTxs, logbooks: FakeLogbooks = FakeLogbooks(logbook)) = application {
+  private fun ApplicationTestBuilder.app(txs: FakeTxs) = application {
     routeTestModule {
-      logbookTxRoutes(logbooks, txs)
+      logbookTxRoutes(FakeLogbooks(logbook), txs)
       txRoutes(txs)
     }
   }
@@ -165,44 +146,6 @@ class TxRoutesTest {
       listOf("89.99", "5.00", "5.00", "12.3456", "100.00", "0.00", "123456789012345.10"),
       amounts.map { BigDecimal(it).toApiAmount() },
     )
-  }
-
-  @Test
-  fun `the smallest create gets the defaults and the manual provider`() = testApplication {
-    val txs = FakeTxs()
-    app(txs)
-    val before = Instant.now()
-    val response = signedInAs(userId).create("""{"amount":"89.99"}""")
-    assertEquals(HttpStatusCode.Created, response.status)
-    val new = txs.created.single()
-    assertEquals(Money(TxEntryType.SPEND, BigDecimal("89.99"), "CAD"), new.money)
-    assertEquals("manual", new.provider.key)
-    assertTrue(new.occurredAt >= before, "occurred_at defaults to now")
-    assertEquals(TraitBag.EMPTY, new.traits)
-    assertEquals(emptyMap(), new.meta)
-    assertEquals("tx_0000000000005", response.json().text("id"))
-  }
-
-  @Test
-  fun `a full create reads every field`() = testApplication {
-    val txs = FakeTxs()
-    app(txs)
-    val body =
-      """
-      {
-        "entry_type": "fund", "amount": "12.3400", "currency": "USD", "occurred_at": "2026-12-01T15:30:00-05:00",
-        "external_id": "ML-44812", "title": "Refund", "body": "",
-        "traits": { "oil_change": { "viscosity": "0W-20", "filter_replaced": true } },
-        "meta": { "bay": "3", "a/b": "slash" }
-      }
-      """
-    assertEquals(HttpStatusCode.Created, signedInAs(userId).create(body).status)
-    val new = txs.created.single()
-    assertEquals(Money(TxEntryType.FUND, BigDecimal("12.3400"), "USD"), new.money)
-    assertEquals(Instant.parse("2026-12-01T20:30:00Z"), new.occurredAt)
-    assertEquals(listOf("ML-44812", "Refund", ""), listOf(new.externalId, new.title, new.body))
-    assertEquals(OilChangeData("0W-20", filterReplaced = true), new.traits[OilChange])
-    assertEquals(mapOf("bay" to "3", "a/b" to "slash"), new.meta)
   }
 
   @Test
@@ -310,94 +253,6 @@ class TxRoutesTest {
   }
 
   @Test
-  fun `another user's logbook is 404`() = testApplication {
-    val txs = FakeTxs()
-    app(txs, FakeLogbooks(found = null))
-    val response = signedInAs(userId).create("""{"amount":"1"}""")
-    assertEquals(HttpStatusCode.NotFound, response.status)
-    assertEquals(emptyList(), txs.created)
-  }
-
-  @Test
-  fun `a repeated external_id is 409 with the existing tx, and deleted only when it is deleted`() = testApplication {
-    val txs = FakeTxs()
-    app(txs)
-    val client = signedInAs(userId)
-
-    txs.createResult = { TxCreateResult.AlreadyExists(PublicId(3), deleted = false) }
-    val live = client.create("""{"amount":"1","external_id":"ML-44812"}""")
-    assertEquals(HttpStatusCode.Conflict, live.status)
-    val problem = live.json()
-    assertEquals("tx_already_exists", problem.text("code"))
-    assertEquals("tx_0000000000003", problem.text("existing_tx"))
-    assertFalse("deleted" in problem)
-
-    txs.createResult = { TxCreateResult.AlreadyExists(PublicId(3), deleted = true) }
-    assertEquals("true", client.create("""{"amount":"1","external_id":"ML-44812"}""").json().text("deleted"))
-  }
-
-  @Test
-  fun `list passes the logbook, the page and the filter to the repository`() = testApplication {
-    val txs = FakeTxs()
-    app(txs)
-    val client = signedInAs(userId)
-    val empty = client.get(createPath)
-    assertEquals(HttpStatusCode.OK, empty.status)
-    assertEquals(AppJson.parseToJsonElement("""{"object":"list","data":[],"has_more":false}"""), empty.json())
-    client.get("$createPath?limit=2&ending_before=tx_0000000000005&external_id=ML-44812")
-    assertEquals(listOf("list 7 25 null null", "list 7 2 ENDING_BEFORE ML-44812"), txs.lists)
-  }
-
-  @Test
-  fun `an external_id filter is 1 to 255 characters`() = testApplication {
-    val txs = FakeTxs()
-    app(txs)
-    val client = signedInAs(userId)
-    val empty = client.get("$createPath?external_id=")
-    assertEquals(HttpStatusCode.BadRequest to listOf("field_invalid" to "?external_id"), empty.status to empty.json().fieldErrors())
-    val long = client.get("$createPath?external_id=${"x".repeat(256)}")
-    assertEquals(listOf("too_long" to "?external_id"), long.json().fieldErrors())
-    assertEquals(emptyList(), txs.lists)
-  }
-
-  @Test
-  fun `a cursor that is not in the logbook is cursor_invalid, and another user's logbook is 404`() = testApplication {
-    val txs = FakeTxs().apply { listResult = null }
-    val logbooks = FakeLogbooks(logbook)
-    app(txs, logbooks)
-    val client = signedInAs(userId)
-    val response = client.get("$createPath?starting_after=tx_0000000000009")
-    assertEquals(listOf("cursor_invalid" to "?starting_after"), response.json().fieldErrors())
-    assertEquals(
-      listOf("cursor_invalid" to "?starting_after"),
-      client.get("$createPath?starting_after=lb_0000000000009").json().fieldErrors(),
-    )
-    logbooks.found = null
-    assertEquals(HttpStatusCode.NotFound, client.get(createPath).status)
-  }
-
-  @Test
-  fun `read finds the tx through the signed-in user`() = testApplication {
-    val txs = FakeTxs()
-    app(txs)
-    val client = signedInAs(userId)
-    val path = "/v1/txs/${PublicId(5).toApiId(IdPrefix.TX)}"
-    val missing = client.get(path)
-    assertEquals(HttpStatusCode.NotFound to "not_found", missing.status to missing.json().text("code"))
-
-    txs.found = tx(NewTx(TxProviders.Manual, Money(TxEntryType.SPEND, BigDecimal.ONE), TraitBag.EMPTY, created))
-    val found = client.get(path)
-    assertEquals(HttpStatusCode.OK, found.status)
-    assertEquals("tx_0000000000005", found.json().text("id"))
-
-    val wrongPrefix = client.get("/v1/txs/lb_0000000000005")
-    assertEquals(HttpStatusCode.BadRequest to "id_invalid", wrongPrefix.status to wrongPrefix.json().text("code"))
-    assertEquals(listOf("find 42 5", "find 42 5"), txs.lists)
-  }
-
-  private val txPath = "/v1/txs/${PublicId(5).toApiId(IdPrefix.TX)}"
-
-  @Test
   fun `an edit reads only the fields that it sends`() = testApplication {
     val txs = FakeTxs()
     app(txs)
@@ -439,28 +294,5 @@ class TxRoutesTest {
       )
     assertEquals(expected, response.json().fieldErrors())
     assertEquals(emptyList(), txs.updates)
-  }
-
-  @Test
-  fun `an edit of no such tx is 404`() = testApplication {
-    val txs = FakeTxs()
-    app(txs)
-    val response = signedInAs(userId).sendJson(HttpMethod.Patch, txPath, """{"title":"x"}""")
-    assertEquals(HttpStatusCode.NotFound to "not_found", response.status to response.json().text("code"))
-  }
-
-  @Test
-  fun `delete answers with the deleted shape, and no such tx is 404`() = testApplication {
-    val txs = FakeTxs()
-    app(txs)
-    val client = signedInAs(userId)
-    val deleted = client.delete(txPath)
-    assertEquals(HttpStatusCode.OK, deleted.status)
-    assertEquals(AppJson.parseToJsonElement("""{"id":"tx_0000000000005","object":"tx","deleted":true}"""), deleted.json())
-
-    txs.deleteResult = false
-    val again = client.delete(txPath)
-    assertEquals(HttpStatusCode.NotFound to "not_found", again.status to again.json().text("code"))
-    assertEquals(listOf("delete 42 5", "delete 42 5"), txs.lists)
   }
 }

@@ -54,7 +54,7 @@ class RequestBody(val json: JsonObject) {
     }
   }
 
-  fun string(field: String, invalidCode: String, maxLength: Int, required: Boolean = false): String? {
+  fun string(field: String, invalidCode: String, maxLength: Int = Int.MAX_VALUE, required: Boolean = false): String? {
     val value = json[field]
     if (value == null) {
       if (required) error(field, "field_required", "$field is required")

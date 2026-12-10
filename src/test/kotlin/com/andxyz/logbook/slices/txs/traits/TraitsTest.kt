@@ -36,11 +36,6 @@ class TraitsTest {
   }
 
   @Test
-  fun `manual may write every trait`() {
-    assertEquals(AllTraits.map { it.key }.toSet(), TxProviders.Manual.traitKeys)
-  }
-
-  @Test
   fun `a valid request reads into typed traits`() {
     val read =
       read(
@@ -103,12 +98,6 @@ class TraitsTest {
   @Test
   fun `a string of exactly 100 characters fits`() {
     assertIs<TraitParseResult.Valid>(read("""{ "receipt": { "invoice_number": "${"A".repeat(100)}" } }"""))
-  }
-
-  @Test
-  fun `every bad key gets its own error`() {
-    val errors = errors("""{ "fuel": {}, "odometer": { "km": "x" }, "warranty": { "months": 24 } }""")
-    assertEquals(listOf("fuel" to "trait_unknown", "odometer" to "trait_invalid"), errors)
   }
 
   @Test

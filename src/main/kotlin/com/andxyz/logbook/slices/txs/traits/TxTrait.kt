@@ -2,10 +2,9 @@ package com.andxyz.logbook.slices.txs.traits
 
 import com.andxyz.logbook.config.AppJson
 import com.andxyz.logbook.slices.txs.providers.TxProvider
+import java.time.DateTimeException
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -62,25 +61,23 @@ class TraitBag private constructor(val json: JsonObject) {
     }
 
     private fun <D : Any> TxTrait<D>.canonicalOrNull(value: JsonElement): JsonElement? {
-      if (value !is JsonObject || value.hasLongString()) return null
+      if (value !is JsonObject) return null
+      if (
+        value.values.any { it is JsonPrimitive && it.isString && it.content.codePointCount(0, it.content.length) > TRAIT_STRING_MAX_LENGTH }
+      ) {
+        return null
+      }
       val data =
         try {
           RequestTraitJson.decodeFromJsonElement(serializer, value)
-        } catch (_: SerializationException) {
-          return null
         } catch (_: IllegalArgumentException) {
+          return null // a SerializationException is an IllegalArgumentException
+        } catch (_: DateTimeException) {
           return null
         }
       val encoded = RequestTraitJson.encodeToJsonElement(serializer, data)
       return encoded.takeIf { it == JsonObject(value.filterValues { v -> v != JsonNull }) }
     }
-
-    private fun JsonElement.hasLongString(): Boolean =
-      when (this) {
-        is JsonObject -> values.any { it.hasLongString() }
-        is JsonArray -> any { it.hasLongString() }
-        is JsonPrimitive -> isString && content.codePointCount(0, content.length) > TRAIT_STRING_MAX_LENGTH
-      }
   }
 }
 

@@ -39,9 +39,4 @@ object TxProviders {
   val MrLube = TxProvider("mr_lube", setOf(OilChange, EngineAirFilter, CabinAirFilter, Odometer, Receipt, NextService))
 
   val all = listOf(Manual, ToyotaDealership, MrLube)
-
-  private val byKey = all.associateBy { it.key }
-
-  /** A provider row that the code does not know has no traits. */
-  operator fun get(key: String): TxProvider = byKey[key] ?: TxProvider(key, emptySet())
 }
