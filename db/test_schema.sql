@@ -425,7 +425,7 @@ COMMENT ON COLUMN public.txs.currency_code IS 'ISO 4217, e.g. CAD';
 -- Name: COLUMN txs.payload; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.txs.payload IS 'Trait bag, e.g. {"odometer":{"km":85000},"oil_change":{"spec":"0W-20","filterReplaced":true}}';
+COMMENT ON COLUMN public.txs.payload IS 'Trait bag, e.g. {"odometer":{"km":85000},"oil_change":{"viscosity":"0W-20","filter_replaced":true}}';
 
 
 --

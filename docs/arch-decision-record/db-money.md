@@ -24,7 +24,7 @@ Canadian funds with up to 2 decimal places?
 - `NUMERIC(12,2)` matches CAD receipts exactly and holds up to 9,999,999,999.99.
 - The declared precision is only a limit. Storage depends on the actual digits, so `129.99` takes about the same space in
   `(12,2)` and in `(19,4)`.
-- Unit prices with more decimals, such as gas at $1.459/L, go in a trait (`fuel: {"pricePerLitre": 1.459}`), not in
+- Unit prices with more decimals, such as gas at $1.459/L, go in a trait (`fuel: {"price_per_litre": "1.459"}`), not in
   `total_amount`.
 
 ## Rounding

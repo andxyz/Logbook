@@ -155,7 +155,7 @@ class SchemaTest {
     val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
     val occurredAt = Instant.now().truncatedTo(ChronoUnit.MICROS)
     val traits =
-      TraitBag.EMPTY.with(OilChange, OilChangeData(spec = "0W-20", filterReplaced = true))
+      TraitBag.EMPTY.with(OilChange, OilChangeData(viscosity = "0W-20", filterReplaced = true))
         .with(CabinAirFilter, Unit)
         .with(Odometer, OdometerData(km = 85_000))
     val created =

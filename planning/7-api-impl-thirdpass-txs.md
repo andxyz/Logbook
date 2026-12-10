@@ -44,7 +44,7 @@ Not in this pass:
 ## Status
 
 - [x] 0. Rebase on `origin/main`, add this plan
-- [ ] 1. Trait names and checks
+- [x] 1. Trait names and checks
 - [ ] 2. The `providers` table
 - [ ] 3. `txs.provider_id` and `txs.origin_provider_id` replace `txs.provided_by`
 - [ ] 4. The new `txs` columns and indexes

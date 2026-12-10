@@ -52,7 +52,7 @@ object Txs : LongIdTable("txs") {
   val currencyCode = char("currency_code", 3).comment("ISO 4217, e.g. CAD")
   val payload =
     jsonb<JsonObject>("payload", AppJson)
-      .comment("""Trait bag, e.g. {"odometer":{"km":85000},"oil_change":{"spec":"0W-20","filterReplaced":true}}""")
+      .comment("""Trait bag, e.g. {"odometer":{"km":85000},"oil_change":{"viscosity":"0W-20","filter_replaced":true}}""")
   val occurredAt = timestampWithTimeZone("occurred_at").comment("When the work was done, e.g. a tire change logged a month later")
   val createdAt = createdAt()
   val updatedAt = updatedAt()

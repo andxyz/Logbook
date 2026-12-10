@@ -457,7 +457,7 @@ paths:
                   body: Synthetic oil. Rear wiper blade is worn.
                   traits:
                     oil_change:
-                      spec: 0W-20
+                      viscosity: 0W-20
                       filter_replaced: true
                     engine_air_filter: {}
                     odometer:

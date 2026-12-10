@@ -120,10 +120,10 @@ interface TxTrait<D : Any> {
 }
 
 object Odometer       : TxTrait<OdometerData>        // {"km": 85000}
-object Receipt        : TxTrait<ReceiptData>         // {"invoiceNo": "ML-44812"}
+object Receipt        : TxTrait<ReceiptData>         // {"invoice_number": "ML-44812"}
 object Warranty       : TxTrait<WarrantyData>        // {"months": 24}
 object NextService    : TxTrait<NextServiceData>     // {"km": 93000, "date": "2027-06-01"}
-object OilChange      : TxTrait<OilChangeData>       // {"spec": "0W-20", "filterReplaced": true}
+object OilChange      : TxTrait<OilChangeData>       // {"viscosity": "0W-20", "filter_replaced": true}
 object EngineAirFilter : TxTrait<Unit>               // {}
 object CabinAirFilter : TxTrait<Unit>                // {}
 
@@ -157,7 +157,7 @@ tx.traits[Odometer]?.km
 ### Reading the trait bag (later)
 
 - A later web app, behind the Google login, gets a master-detail view of txs. A saved query pulls the trait keys and the
-  main trait fields (`odometer.km`, `oil_change.spec`, `receipt.invoiceNo`) into columns, with the logbook name in place
+  main trait fields (`odometer.km`, `oil_change.viscosity`, `receipt.invoice_number`) into columns, with the logbook name in place
   of `logbook_id`.
 - The detail view shows every field in the trait bag.
 
@@ -196,9 +196,9 @@ All on one logbook named "Toyota Sienna":
 |---------------------|--------------|--------------------------------------------------------------------------------------|
 | `toyota_dealership` | `spend`      | `{"tire_purchase":{"size":"235/60R17","quantity":4},"receipt":{...}}`                |
 | `toyota_dealership` | `spend`      | `{"tire_change":{"season":"winter"},"odometer":{"km":84210}}`                        |
-| `mr_lube`           | `spend`      | `{"oil_change":{"spec":"0W-20","filterReplaced":true},"engine_air_filter":{},"cabin_air_filter":{},"odometer":{"km":85000}}` |
+| `mr_lube`           | `spend`      | `{"oil_change":{"viscosity":"0W-20","filter_replaced":true},"engine_air_filter":{},"cabin_air_filter":{},"odometer":{"km":85000}}` |
 | `toyota_dealership` | `spend`      | `{"transmission_fluid_change":{"spec":"WS"},"odometer":{"km":96000}}`                |
-| `manual`            | `spend` (0)  | `{"tire_pressure":{"fl":35,"fr":35,"rl":35,"rr":35}}`                                |
+| `manual`            | `spend` (0)  | `{"tire_pressure":{"front_left_psi":35,"front_right_psi":35,"rear_left_psi":35,"rear_right_psi":35}}` |
 
 The Mr. Lube visit (oil, oil filter, engine air filter, cabin air filter) is one tx.
 

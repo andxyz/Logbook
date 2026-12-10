@@ -29,7 +29,7 @@ COMMENT ON COLUMN txs.provided_by IS 'Who reported it, e.g. mr_lube. Limits whic
 COMMENT ON COLUMN txs.entry_type IS 'spend or fund';
 COMMENT ON COLUMN txs.total_amount IS 'Whole amount, never negative, e.g. 129.9900. See docs/arch-decision-record/db-money.md';
 COMMENT ON COLUMN txs.currency_code IS 'ISO 4217, e.g. CAD';
-COMMENT ON COLUMN txs.payload IS 'Trait bag, e.g. {"odometer":{"km":85000},"oil_change":{"spec":"0W-20","filterReplaced":true}}';
+COMMENT ON COLUMN txs.payload IS 'Trait bag, e.g. {"odometer":{"km":85000},"oil_change":{"viscosity":"0W-20","filter_replaced":true}}';
 COMMENT ON COLUMN txs.occurred_at IS 'When the work was done, e.g. a tire change logged a month later';
 COMMENT ON COLUMN txs.created_at IS 'When the row was inserted';
 COMMENT ON COLUMN txs.updated_at IS 'When the row last changed. Set by set_updated_at()';
