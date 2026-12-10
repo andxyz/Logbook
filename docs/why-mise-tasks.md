@@ -35,11 +35,12 @@ mise tasks --all
 | `app_db_dump_schema` | Dumps the schema of one environment to `db/<env>_schema.sql` and diffs it with `db/test_schema.sql` |
 | `app_db_migrate` | Applies new Flyway migrations to the local Compose Postgres |
 | `app_db_shell` | Opens a `pgcli` shell on the local Compose Postgres |
-| `app_dev` | Runs the app on the host with auto-reload for fast local edits |
+| `app_dev_incontainer` | Builds and starts only the app container, against the services from `app_services_only` |
+| `app_dev_onlocal_fs` | Runs the app on the host with auto-reload for fast local edits |
 | `app_health` | Checks that the local app is up through its `/health` endpoint |
 | `app_image_build` | Builds the multi-platform app image without starting services |
 | `app_logs` | Follows the logs of the local Compose stack |
-| `app_services_only` | Starts only the backing services, so `app_dev` can run on the host |
+| `app_services_only` | Starts only the backing services, for `app_dev_onlocal_fs` or `app_dev_incontainer` |
 | `app_stack` | Builds and starts the backing services and the app container |
 | `app_stop` | Stops the local app container and backing services |
 | `catchall_compile` | Catchall task for `test_everything`: finds compile errors before any test runs |

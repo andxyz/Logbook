@@ -5,11 +5,13 @@ import com.andxyz.logbook.config.AppConfig
 import com.andxyz.logbook.config.AppJson
 import com.andxyz.logbook.config.KtorEnv
 import com.andxyz.logbook.config.OpenApiSettings
+import com.andxyz.logbook.config.SAME_ORIGIN_SERVER_URL
 import com.andxyz.logbook.config.SessionStore
 import com.andxyz.logbook.config.SessionsSettings
 import com.andxyz.logbook.config.configureAuthentication
 import com.andxyz.logbook.config.configureOpenApi
 import com.andxyz.logbook.config.configureSerialization
+import com.andxyz.logbook.config.openApiSpec
 import com.andxyz.logbook.db.appDatabase
 import com.andxyz.logbook.plugins.configureMonitoring
 import com.andxyz.logbook.plugins.configureSessions
@@ -25,6 +27,7 @@ import io.swagger.v3.parser.OpenAPIV3Parser
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.serialization.json.jsonObject
@@ -35,29 +38,33 @@ import org.postgresql.ds.PGSimpleDataSource
 class OpenApiRoutesTest {
   private val config = load(KtorEnv.TEST)
 
-  private val specOperations: Set<String> = run {
-    val text = checkNotNull(javaClass.classLoader.getResource(SPEC)) { "$SPEC is not on the classpath" }.readText()
-    val result = OpenAPIV3Parser().readContents(text)
-    val openApi = checkNotNull(result.openAPI) { "$SPEC does not parse: ${result.messages}" }
-    assertTrue(result.messages.isEmpty(), "$SPEC has parser messages: ${result.messages}")
-    openApi.paths.flatMap { (path, item) -> item.readOperationsMap().keys.map { method -> "${method.name} $path" } }.toSet()
+  private fun specOperations(devLoginEnabled: Boolean): Set<String> {
+    val result = OpenAPIV3Parser().readContents(openApiSpec(javaClass.classLoader, devLoginEnabled))
+    val openApi = checkNotNull(result.openAPI) { "the served spec does not parse: ${result.messages}" }
+    assertTrue(result.messages.isEmpty(), "the served spec has parser messages: ${result.messages}")
+    return openApi.paths.flatMap { (path, item) -> item.readOperationsMap().keys.map { method -> "${method.name} $path" } }.toSet()
   }
 
-  private fun Application.apiModule(docsEnabled: Boolean, outputDir: File) {
+  private fun Application.apiModule(docsEnabled: Boolean, outputDir: File, devLoginEnabled: Boolean = false) {
     configureSerialization()
     configureHttp()
     configureMonitoring(config.datadog)
     configureSessions(SessionsSettings(SessionStore.MEMORY, 30.minutes), config.redis)
     configureAuthentication()
-    configureOpenApi(OpenApiSettings(outputDir.path, docsEnabled))
-    configureRouting(Repositories(appDatabase(PGSimpleDataSource()))) // no test here runs a query, so nothing connects
+    configureOpenApi(OpenApiSettings(outputDir.path, docsEnabled), devLoginEnabled)
+    configureRouting(Repositories(appDatabase(PGSimpleDataSource())), devLoginEnabled) // no test here runs a query, so nothing connects
   }
 
+  @Test fun `the spec and the ktor routes list the same operations`(@TempDir outputDir: File) = assertSpecMatchesRoutes(false, outputDir)
+
   @Test
-  fun `the spec and the ktor routes list the same operations`(@TempDir outputDir: File) = testApplication {
+  fun `with dev login on, the spec and the ktor routes list the same operations`(@TempDir outputDir: File) =
+    assertSpecMatchesRoutes(true, outputDir)
+
+  private fun assertSpecMatchesRoutes(devLoginEnabled: Boolean, outputDir: File) = testApplication {
     var routeOperations = emptySet<String>()
     application {
-      apiModule(docsEnabled = false, outputDir)
+      apiModule(docsEnabled = false, outputDir, devLoginEnabled)
       routeOperations =
         routing {}
           .getAllRoutes()
@@ -69,13 +76,14 @@ class OpenApiRoutesTest {
     }
     startApplication()
 
-    assertEquals(emptySet(), specOperations - routeOperations, "in $SPEC but not a Ktor route")
-    assertEquals(emptySet(), routeOperations - specOperations, "a Ktor route but not in $SPEC")
+    val specOperations = specOperations(devLoginEnabled)
+    assertEquals(emptySet(), specOperations - routeOperations, "in the served spec but not a Ktor route")
+    assertEquals(emptySet(), routeOperations - specOperations, "a Ktor route but not in the served spec")
   }
 
   @Test
   fun `every operation has an operationId that is used once`() {
-    val text = javaClass.classLoader.getResource(SPEC)!!.readText()
+    val text = openApiSpec(javaClass.classLoader, devLoginEnabled = true)
     val ids = OpenAPIV3Parser().readContents(text).openAPI.paths.values.flatMap { it.readOperations() }.map { it.operationId }
     assertTrue(ids.none { it.isNullOrBlank() }, "an operation has no operationId")
     assertEquals(ids.size, ids.toSet().size, "an operationId is used twice: $ids")
@@ -103,11 +111,28 @@ class OpenApiRoutesTest {
       assertEquals(HttpStatusCode.OK, client.get("/openapi").status)
       assertEquals(HttpStatusCode.OK, client.get("/swagger").status)
       assertTrue(outputDir.resolve("openapi.yaml").isFile, "no openapi.yaml copy in $outputDir")
+      assertFalse("/dev/login" in client.get("/swagger/documentation.yaml").bodyAsText(), "dev login is off but in the spec")
+    }
+    testApplication {
+      application { apiModule(docsEnabled = true, outputDir, devLoginEnabled = true) }
+      assertTrue("/dev/login" in client.get("/swagger/documentation.yaml").bodyAsText(), "dev login is on but not in the spec")
     }
     testApplication {
       application { apiModule(docsEnabled = false, outputDir) }
       assertEquals(HttpStatusCode.NotFound, client.get("/openapi").status)
       assertEquals(HttpStatusCode.NotFound, client.get("/swagger").status)
+    }
+  }
+
+  @Test
+  fun `swagger sends try it out to the host that serves the docs`(@TempDir outputDir: File) {
+    for (devLoginEnabled in listOf(false, true)) {
+      testApplication {
+        application { apiModule(docsEnabled = true, outputDir, devLoginEnabled) }
+        val servers = OpenAPIV3Parser().readContents(client.get("/swagger/documentation.yaml").bodyAsText()).openAPI.servers
+        assertEquals(SAME_ORIGIN_SERVER_URL, servers.first().url, "dev login $devLoginEnabled: the first server is not same-origin")
+        assertTrue(servers.size > 1, "dev login $devLoginEnabled: the servers of documentation.yaml are missing")
+      }
     }
   }
 
@@ -131,8 +156,6 @@ class OpenApiRoutesTest {
       .joinToString("/", prefix = "/")
 
   private companion object {
-    const val SPEC = "openapi/documentation.yaml"
-
     fun load(env: KtorEnv) =
       AppConfig.load(
         env,

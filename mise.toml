@@ -73,10 +73,14 @@ description = "Opens a pgcli shell on the local Compose Postgres"
 env = { PGPASSWORD = "logbook" }
 run = "pgcli 'postgresql://logbook@postgres.logbook.localhost:5432/logbook?sslmode=verify-full&sslrootcert={{env.LOGBOOK_TLS_DIR}}/rootCA.pem'"
 
-[tasks.app_dev]
+[tasks.app_dev_onlocal_fs]
 description = "Runs the app on the host with auto-reload for fast local edits"
 # --console=auto lets Gradle detect color support
 run = "./gradlew run --console=auto"
+
+[tasks.app_dev_incontainer]
+description = "Builds and starts only the app container, against the services from app_services_only"
+run = "docker compose --profile app up -d --build --no-deps app"
 
 [tasks.app_health]
 description = "Checks that the local app is up through its /health endpoint"
@@ -91,14 +95,14 @@ description = "Follows the logs of the local Compose stack"
 run = "docker compose --profile app logs -f"
 
 [tasks.app_services_only]
-description = "Starts only the backing services, so app_dev can run on the host"
-depends = [ "setup_local_tls" ]
+description = "Starts only the backing services, for app_dev_onlocal_fs or app_dev_incontainer"
+depends = [ "setup_local_tls", "lint_nginx" ]
 # Services: postgres, redis, vault, nginx
 run = "docker compose up -d"
 
 [tasks.app_stack]
 description = "Builds and starts the backing services and the app container"
-depends = [ "setup_local_tls" ]
+depends = [ "setup_local_tls", "lint_nginx" ]
 run = "docker compose --profile app up -d --build"
 
 [tasks.app_stop]
@@ -127,7 +131,7 @@ run = "./gradlew e2eTest --rerun --console=auto"
 
 [tasks.test_hurl]
 description = "Runs the Hurl API tests against the app on 127.0.0.1:8080"
-# Start the app first, for example with mise run app_dev. Each run signs in as new dev users and leaves their logbooks
+# Start the app first, for example with mise run app_dev_onlocal_fs. Each run signs in as new dev users and leaves their logbooks
 run = """
 set -e
 for _ in $(seq 1 60); do curl --fail --silent --output /dev/null http://127.0.0.1:8080/health && break; sleep 1; done
@@ -176,6 +180,7 @@ description = "Runs every check in order and stops at the first failure"
 # Order: lint, compile, tests, e2e for each environment, skipped tests, image build, image smoke test
 run = [
   { task = "lint_only" },
+  { task = "lint_nginx" },
   { task = "catchall_compile" },
   { task = "test_unit --rerun" },
   { task = "test_e2e_all" },
@@ -233,9 +238,14 @@ run = "claude -p 'Commit the staged changes. Read AGENTS.md and follow its git c
 
 [tasks.lint_only]
 description = "Checks every tracked file before a commit, without changes"
-# Linters in hk.pkl: ktfmt, taplo, markdownlint, yamllint, gofmt, go vet, shellcheck, shfmt, pkl, redocly
+# Linters in hk.pkl: ktfmt, taplo, markdownlint, yamllint, gofmt, go vet, shellcheck, shfmt, pkl, redocly, compose
 env = { HK_FAIL_FAST = "0" }
 run = "hk check --all"
+
+[tasks.lint_nginx]
+description = "Checks nginx.conf with nginx -t in a one-off nginx container"
+depends = [ "setup_local_tls" ]
+run = "docker compose --progress quiet run --rm --no-deps -T --entrypoint nginx nginx -t"
 
 [tasks.lint_fix]
 description = "Fixes what hk can fix, then reports what is left"

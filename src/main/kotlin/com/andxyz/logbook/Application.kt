@@ -49,6 +49,6 @@ fun Application.module(config: AppConfig) {
   configureMonitoring(config.datadog)
   configureSessions(config.sessions, config.redis)
   configureAuthentication()
-  configureOpenApi(config.openapi)
+  configureOpenApi(config.openapi, config.auth.devLoginEnabled)
   configureRouting(Repositories(database), config.auth.devLoginEnabled)
 }

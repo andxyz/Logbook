@@ -61,6 +61,7 @@ dependencies {
   // OpenAPI / Swagger UI
   implementation(libs.ktor.server.openapi)
   implementation(libs.ktor.server.swagger)
+  implementation(libs.swagger.parser)
 
   // Metrics
   implementation(libs.ktor.server.metrics.micrometer)
@@ -107,7 +108,6 @@ dependencies {
 
   testImplementation(libs.ktor.server.test.host)
   testImplementation(libs.ktor.client.mock)
-  testImplementation(libs.swagger.parser)
   testImplementation(libs.kotlin.test.junit5)
   testImplementation(platform(libs.junit.bom))
   testRuntimeOnly(libs.junit.platform.launcher)
