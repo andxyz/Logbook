@@ -5,6 +5,7 @@ import com.andxyz.logbook.config.AppConfig
 import com.andxyz.logbook.config.AppJson
 import com.andxyz.logbook.config.KtorEnv
 import com.andxyz.logbook.config.OpenApiSettings
+import com.andxyz.logbook.config.SAME_ORIGIN_SERVER_URL
 import com.andxyz.logbook.config.SessionStore
 import com.andxyz.logbook.config.SessionsSettings
 import com.andxyz.logbook.config.configureAuthentication
@@ -120,6 +121,18 @@ class OpenApiRoutesTest {
       application { apiModule(docsEnabled = false, outputDir) }
       assertEquals(HttpStatusCode.NotFound, client.get("/openapi").status)
       assertEquals(HttpStatusCode.NotFound, client.get("/swagger").status)
+    }
+  }
+
+  @Test
+  fun `swagger sends try it out to the host that serves the docs`(@TempDir outputDir: File) {
+    for (devLoginEnabled in listOf(false, true)) {
+      testApplication {
+        application { apiModule(docsEnabled = true, outputDir, devLoginEnabled) }
+        val servers = OpenAPIV3Parser().readContents(client.get("/swagger/documentation.yaml").bodyAsText()).openAPI.servers
+        assertEquals(SAME_ORIGIN_SERVER_URL, servers.first().url, "dev login $devLoginEnabled: the first server is not same-origin")
+        assertTrue(servers.size > 1, "dev login $devLoginEnabled: the servers of documentation.yaml are missing")
+      }
     }
   }
 

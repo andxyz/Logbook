@@ -8,12 +8,14 @@ import io.ktor.server.routing.*
 import io.ktor.server.routing.openapi.OpenApiDocSource
 import io.swagger.v3.core.util.Yaml
 import io.swagger.v3.oas.models.OpenAPI
+import io.swagger.v3.oas.models.servers.Server
 import io.swagger.v3.parser.OpenAPIV3Parser
 import java.io.File
 
 const val OPENAPI_SPEC = "openapi/documentation.yaml"
 const val DEV_LOGIN_SPEC = "openapi/dev-login.yaml"
 private const val MAIN_SPEC_REF = "./documentation.yaml#"
+const val SAME_ORIGIN_SERVER_URL = "/"
 
 /** springdoc equivalent: serves the spec at /openapi and Swagger UI at /swagger when `openapi.docs_enabled` is true. */
 fun Application.configureOpenApi(config: OpenApiSettings, devLoginEnabled: Boolean) {
@@ -33,17 +35,21 @@ fun Application.configureOpenApi(config: OpenApiSettings, devLoginEnabled: Boole
   }
 }
 
-/** The spec as served: `documentation.yaml`, plus the paths and tags of `dev-login.yaml` when dev login is on. */
+/**
+ * The spec as served: `documentation.yaml` with a same-origin server first, plus the paths and tags of `dev-login.yaml` when dev login is
+ * on.
+ */
 fun openApiSpec(classLoader: ClassLoader, devLoginEnabled: Boolean): String {
-  val main = classLoader.readSpec(OPENAPI_SPEC)
-  if (!devLoginEnabled) return main
-  val api = parseSpec(main, OPENAPI_SPEC)
-  val devLogin = parseSpec(classLoader.readSpec(DEV_LOGIN_SPEC).replace(MAIN_SPEC_REF, "#"), DEV_LOGIN_SPEC)
-  devLogin.paths.forEach { (path, item) ->
-    check(path !in api.paths) { "$DEV_LOGIN_SPEC and $OPENAPI_SPEC both have $path" }
-    api.paths.addPathItem(path, item)
+  val api = parseSpec(classLoader.readSpec(OPENAPI_SPEC), OPENAPI_SPEC)
+  api.servers = listOf(Server().url(SAME_ORIGIN_SERVER_URL).description("The host that serves these docs")) + api.servers.orEmpty()
+  if (devLoginEnabled) {
+    val devLogin = parseSpec(classLoader.readSpec(DEV_LOGIN_SPEC).replace(MAIN_SPEC_REF, "#"), DEV_LOGIN_SPEC)
+    devLogin.paths.forEach { (path, item) ->
+      check(path !in api.paths) { "$DEV_LOGIN_SPEC and $OPENAPI_SPEC both have $path" }
+      api.paths.addPathItem(path, item)
+    }
+    api.tags = api.tags.orEmpty() + devLogin.tags.orEmpty()
   }
-  api.tags = api.tags.orEmpty() + devLogin.tags.orEmpty()
   return Yaml.pretty(api)
 }
 
