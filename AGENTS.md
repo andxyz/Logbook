@@ -63,6 +63,17 @@ To work around these "code comments" rules, if the git commit does not merit thi
 - Start the env var with a short group prefix, such as `DB_`, `HTTP_` or `BREAKER_`
 - Do not use abbreviations that a human reader cannot guess
 
+## How the team likes to work
+
+These notes are guiding suggestions, not hard rules. Use judgement when a note does not fit the task.
+
+@.claude/how-we-work/design-choices.md
+@.claude/how-we-work/planning-docs.md
+@.claude/how-we-work/markdown-file-names.md
+@.claude/how-we-work/privacy-law.md
+@.claude/how-we-work/slow-mise-tasks.md
+@.claude/how-we-work/colima-testcontainers.md
+
 ## MCP servers: `intellij` and `serena`
 
 ### Which server to use

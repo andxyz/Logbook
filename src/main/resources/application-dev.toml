@@ -7,7 +7,7 @@ watch_paths = [ "classes" ]
 docs_enabled = "${APP_OPENAPI_DOCS:-true}"
 
 [database]
-url = "${APP_DB_URL:-jdbc:postgresql://localhost:5432/logbook}"
+url = "${APP_DB_URL:-jdbc:postgresql://postgres.logbook.localhost:5432/logbook?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory}"
 
 [auth]
 dev_login_enabled = "${APP_AUTH_DEV_LOGIN:-true}"
@@ -16,9 +16,9 @@ dev_login_enabled = "${APP_AUTH_DEV_LOGIN:-true}"
 store = "${APP_SESSION_STORE:-redis}"
 
 [redis]
-url = "${APP_REDIS_URL:-redis://localhost:6379}"
+url = "${APP_REDIS_URL:-rediss://redis.logbook.localhost:6379}"
 
 [vault]
-address = "${APP_VAULT_ADDR:-http://localhost:8200}"
+address = "${APP_VAULT_ADDR:-https://vault.logbook.localhost}"
 token = "${APP_VAULT_TOKEN:-dev-root-token}"
 path = "${APP_VAULT_PATH:-secret/logbook/dev}"

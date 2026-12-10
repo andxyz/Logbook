@@ -1,5 +1,6 @@
 [env]
 HK_MISE = 1
+LOGBOOK_TLS_DIR = "{{ get_env(name='LOGBOOK_TLS_DIR', default=env.HOME ~ '/.local/share/logbook/tls') }}"
 
 [tools]
 flyway = "13.13.0"
@@ -11,6 +12,7 @@ hk = "2.15.0"
 hurl = "8.1.0"
 java = "corretto-25.0.5.1.2" # 25 LTS
 maven = "3.10.2"
+mkcert = "1.4.4"
 node = "26.7.0"
 "npm:markdownlint-cli" = "0.50.1"
 "pipx:pgcli" = { version = "4.7.1", uvx_args = "--with psycopg[binary]" }
@@ -22,6 +24,9 @@ shfmt = "3.15.0"
 taplo = "0.10.0"
 tbls = "1.97.0"
 uv = "0.13.12"
+
+[hooks]
+postinstall = "bin/setup_local_tls_java_trust.sh"
 
 [tool_alias]
 uv = "github:astral-sh/uv"
@@ -37,21 +42,23 @@ run = "./gradlew clean --console=auto"
 
 [tasks.app_db_migrate]
 description = "Applies new Flyway migrations to the local Compose Postgres"
-env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false" }
+depends = [ "setup_local_tls" ]
+env = { FLYWAY_URL = "jdbc:postgresql://postgres.logbook.localhost:5432/logbook?sslmode=verify-full&sslrootcert={{env.LOGBOOK_TLS_DIR}}/rootCA.pem", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false" }
 run = """
 set -e
-docker compose up -d --wait postgres
+docker compose up -d --wait postgres nginx
 flyway migrate
 """
 
 [tasks.app_db_comments]
 description = "Writes the Exposed .comment() texts into the Flyway migrations, then updates db/test_schema.sql and the Compose Postgres"
-env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false" }
+depends = [ "setup_local_tls" ]
+env = { FLYWAY_URL = "jdbc:postgresql://postgres.logbook.localhost:5432/logbook?sslmode=verify-full&sslrootcert={{env.LOGBOOK_TLS_DIR}}/rootCA.pem", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false" }
 run = """
 set -e
 ./gradlew test --tests com.andxyz.logbook.SchemaCommentsTest --rerun -PwriteColumnComments=true --console=auto
 mise run app_db_dump_schema test
-docker compose up -d --wait postgres
+docker compose up -d --wait postgres nginx
 flyway repair
 flyway migrate
 docker compose exec -T postgres psql --username=logbook --dbname=logbook --set=ON_ERROR_STOP=1 --quiet <build/column-comments.sql
@@ -64,7 +71,7 @@ run = "bin/db_dump_schema.sh"
 [tasks.app_db_shell]
 description = "Opens a pgcli shell on the local Compose Postgres"
 env = { PGPASSWORD = "logbook" }
-run = "pgcli -h 127.0.0.1 -p 5432 -U logbook -d logbook"
+run = "pgcli 'postgresql://logbook@postgres.logbook.localhost:5432/logbook?sslmode=verify-full&sslrootcert={{env.LOGBOOK_TLS_DIR}}/rootCA.pem'"
 
 [tasks.app_dev]
 description = "Runs the app on the host with auto-reload for fast local edits"
@@ -85,11 +92,13 @@ run = "docker compose --profile app logs -f"
 
 [tasks.app_services_only]
 description = "Starts only the backing services, so app_dev can run on the host"
-# Services: postgres, redis, vault
+depends = [ "setup_local_tls" ]
+# Services: postgres, redis, vault, nginx
 run = "docker compose up -d"
 
 [tasks.app_stack]
 description = "Builds and starts the backing services and the app container"
+depends = [ "setup_local_tls" ]
 run = "docker compose --profile app up -d --build"
 
 [tasks.app_stop]
@@ -144,6 +153,7 @@ run = "docker compose --profile app build app"
 
 [tasks.catchall_image_smoke]
 description = "Catchall task for test_everything: checks the built image answers /health and passes test_hurl"
+depends = [ "setup_local_tls" ]
 # Starts the app image from catchall_image_build, waits for GET /health, runs test_hurl, then removes the app container
 run = """
 set -e
@@ -174,6 +184,9 @@ run = [
   { task = "catchall_image_smoke" },
 ]
 
+[tasks.setup_local_tls]
+description = "Setup task to make or renew the mkcert certificate in LOGBOOK_TLS_DIR for nginx, Postgres and Redis"
+run = "bin/setup_local_tls.sh"
 [tasks.setup_serena_index]
 description = "Setup task to build the Serena symbol index for the serena MCP server"
 # Indexes the Kotlin and TOML files
@@ -186,11 +199,12 @@ run = "bin/selfheal_fix_serena.sh"
 
 [tasks.docs_erd]
 description = "Generates ERD documentation in build-docs/erd"
+depends = [ "setup_local_tls" ]
 # Migrates the Compose Postgres with Flyway first. Then tbls writes Markdown docs with a Mermaid ERD
-env = { FLYWAY_URL = "jdbc:postgresql://localhost:5432/logbook", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false" }
+env = { FLYWAY_URL = "jdbc:postgresql://postgres.logbook.localhost:5432/logbook?sslmode=verify-full&sslrootcert={{env.LOGBOOK_TLS_DIR}}/rootCA.pem", FLYWAY_USER = "logbook", FLYWAY_PASSWORD = "logbook", FLYWAY_LOCATIONS = "filesystem:src/main/resources/db/migration", FLYWAY_POSTGRESQL_TRANSACTIONAL_LOCK = "false" }
 run = """
 set -e
-docker compose up -d --wait postgres
+docker compose up -d --wait postgres nginx
 flyway migrate
 tbls doc --rm-dist
 """

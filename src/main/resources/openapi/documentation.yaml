@@ -30,9 +30,11 @@ info:
     - Wait 500 ms, then 1 s, 2 s and 4 s, each as a random time between 0 and that value. Stop after 4 retries.
     - When the response has `Retry-After`, wait at least that long.
 servers:
-  - url: https://api.logbook.com
+  - url: https://api.logbook.andxyz.com
     description: Production
-  - url: http://localhost:8080
+  - url: https://staging-api.logbook.andxyz.com
+    description: Staging
+  - url: https://backend.logbook.localhost
     description: Local development
 tags:
   - name: Health
@@ -1021,7 +1023,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.logbook.com/problems/validation_failed
+            type: https://api.logbook.andxyz.com/problems/validation_failed
             title: The request has invalid fields
             status: 400
             detail: 2 fields are invalid
@@ -1078,7 +1080,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.logbook.com/problems/tx_already_exists
+            type: https://api.logbook.andxyz.com/problems/tx_already_exists
             title: A tx with that external_id exists
             status: 409
             code: tx_already_exists
@@ -1132,7 +1134,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.logbook.com/problems/not_implemented
+            type: https://api.logbook.andxyz.com/problems/not_implemented
             title: The operation is not implemented yet
             status: 501
             code: not_implemented
@@ -1833,7 +1835,7 @@ components:
           type: string
           format: uri
           maxLength: 200
-          description: '`https://api.logbook.com/problems/<code>`. It never changes for a code.'
+          description: '`https://api.logbook.andxyz.com/problems/<code>`. It never changes for a code.'
         title:
           type: string
           maxLength: 200

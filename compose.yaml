@@ -2,15 +2,33 @@
 # Full stack incl. the app image:  `docker compose --profile app up -d --build`
 # Builds go through buildx (bake) on the `multi` builder from bin/osx-setup-docker
 
+x-tls-entrypoint: &tls-entrypoint
+  - sh
+  - -c
+  - install -o "$$TLS_KEY_USER" -m 600 /certs/logbook-local-key.pem /tmp/server.key && exec docker-entrypoint.sh "$$@"
+  - --
+
+x-tls-volume: &tls-volume
+  type: bind
+  source: ${LOGBOOK_TLS_DIR:-${HOME}/.local/share/logbook/tls}
+  target: /certs
+  read_only: true
+  bind:
+    create_host_path: false
+
 services:
   postgres:
     image: postgres:18
+    entrypoint: *tls-entrypoint
+    command: ["postgres", "-c", "ssl=on", "-c", "ssl_cert_file=/certs/logbook-local.pem", "-c", "ssl_key_file=/tmp/server.key"]
     environment:
       POSTGRES_DB: logbook
       POSTGRES_USER: logbook
       POSTGRES_PASSWORD: logbook
-    ports: ["127.0.0.1:5432:5432"]
-    volumes: ["postgres-data:/var/lib/postgresql"]
+      TLS_KEY_USER: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - *tls-volume
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U logbook -d logbook"]
       interval: 2s
@@ -18,7 +36,22 @@ services:
       retries: 30
   redis:
     image: redis:8
-    ports: ["127.0.0.1:6379:6379"]
+    entrypoint: *tls-entrypoint
+    environment:
+      TLS_KEY_USER: redis
+    command:
+      - redis-server
+      - --tls-port
+      - "6380"
+      - --tls-cert-file
+      - /certs/logbook-local.pem
+      - --tls-key-file
+      - /tmp/server.key
+      - --tls-ca-cert-file
+      - /certs/rootCA.pem
+      - --tls-auth-clients
+      - "no"
+    volumes: [*tls-volume]
   vault:
     image: hashicorp/vault:1.21
     environment:
@@ -65,6 +98,13 @@ services:
       postgres: { condition: service_healthy }
       redis: { condition: service_started }
       vault-seed: { condition: service_completed_successfully }
+
+  nginx:
+    image: nginx:1
+    ports: ["127.0.0.1:80:80", "127.0.0.1:443:443", "127.0.0.1:5432:5432", "127.0.0.1:6379:6379"]
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - *tls-volume
 
 volumes:
   postgres-data:
