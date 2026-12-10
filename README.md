@@ -11,7 +11,7 @@ See [`support/osx_m4/README.md`](support/osx_m4/README.md) to set up Docker on C
 ## 2. Application Runtime Notes, Ktor+Kotlin: Ktor 3.6+ / Kotlin 2.4+ web app on Gradle 9.4+ / Java 25+ JVM
 
 ```sh
-mise run app_services_only              # postgres, redis, vault (docker compose up -d)
+mise run app_services_only              # postgres, redis, vault, nginx (docker compose up -d)
 mise run app_stack                      # deps + app image (linux/arm64 + linux/amd64)
 mise run app_stop                       # stop local compose app and backing services
 mise run app_dev                        # dev mode with auto-reload
@@ -32,11 +32,24 @@ mise run test_everything                # every check in order: lint, compile, t
 
 ```shell
 mise install
+mise exec -- mkcert -install   # once per machine: trusts the mkcert CA in the macOS keychain and the mise Java
+mise run setup_local_tls       # makes or renews the shared certificate in LOGBOOK_TLS_DIR
 mise run setup_serena_index    # builds index of Kotlin code for the serena MCP server (currently local wt cli fires the hook for this)
 mise run lint_only             # run hk full lint
 mise run lint_fix              # run hk full fix
 mise tasks --all               # list all tasks
 ```
+
+`app_dev` connects to the Compose services over TLS at `*.logbook.localhost`, for example
+`https://vault.logbook.localhost` and `postgres.logbook.localhost:5432`. macOS resolves these names to `127.0.0.1`, so
+`/etc/hosts` needs no change.
+
+- `mkcert -install` asks for your password, because it adds the CA to the System keychain. Firefox also needs
+  `brew install nss`.
+- All worktrees share one certificate in `LOGBOOK_TLS_DIR`, which defaults to `~/.local/share/logbook/tls`. The tasks
+  that start Compose run `setup_local_tls` first.
+- When mise installs a new Java, a `postinstall` hook adds the mkcert CA to its truststore.
+- Keep worktrees under `$HOME`. Colima mounts only `$HOME` into the VM.
 
 ## 4. Install these plugins in IntelliJ IDEA
 
