@@ -1,3 +1,10 @@
+A single logbook, a maintenance logbook, is for something like a plane, boat, car, or other vehicle.
+
+## Goals
+
+- Step one, Make logbooks are cheap/easy/centralized, you could maintain them for other ones offs: house, furnace/AC, toolshed.
+- Keeping track of maintenance is a good thing! however "spending" will become an issue. Logbook has no plans on becoming a budgeting app, but we will allow well formatted data export (jsonc, toml, xlsx)
+
 A typical logbook will log maintenance tasks for someone "maintaining" something.
 For example, an end-user might have 3 logbooks:
 

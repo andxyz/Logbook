@@ -17,8 +17,9 @@ indent_size = 2
 
 [*.go]
 indent_style = tab
+indent_size = 2
 
-[*.{toml,yaml,yml,json,pkl}]
+[*.{toml,yaml,yml,pkl,json,conf}]
 indent_style = space
 indent_size = 2
 
