@@ -96,13 +96,13 @@ run = "docker compose --profile app logs -f"
 
 [tasks.app_services_only]
 description = "Starts only the backing services, for app_dev_onlocal_fs or app_dev_incontainer"
-depends = [ "setup_local_tls" ]
+depends = [ "setup_local_tls", "lint_nginx" ]
 # Services: postgres, redis, vault, nginx
 run = "docker compose up -d"
 
 [tasks.app_stack]
 description = "Builds and starts the backing services and the app container"
-depends = [ "setup_local_tls" ]
+depends = [ "setup_local_tls", "lint_nginx" ]
 run = "docker compose --profile app up -d --build"
 
 [tasks.app_stop]
@@ -180,6 +180,7 @@ description = "Runs every check in order and stops at the first failure"
 # Order: lint, compile, tests, e2e for each environment, skipped tests, image build, image smoke test
 run = [
   { task = "lint_only" },
+  { task = "lint_nginx" },
   { task = "catchall_compile" },
   { task = "test_unit --rerun" },
   { task = "test_e2e_all" },
@@ -240,6 +241,11 @@ description = "Checks every tracked file before a commit, without changes"
 # Linters in hk.pkl: ktfmt, taplo, markdownlint, yamllint, gofmt, go vet, shellcheck, shfmt, pkl, redocly, compose
 env = { HK_FAIL_FAST = "0" }
 run = "hk check --all"
+
+[tasks.lint_nginx]
+description = "Checks nginx.conf with nginx -t in a one-off nginx container"
+depends = [ "setup_local_tls" ]
+run = "docker compose --progress quiet run --rm --no-deps -T --entrypoint nginx nginx -t"
 
 [tasks.lint_fix]
 description = "Fixes what hk can fix, then reports what is left"
