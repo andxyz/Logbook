@@ -6,7 +6,7 @@ info:
     The Logbook API. A user keeps logbooks for things they maintain, such as a car or a house. Each logbook holds
     txs: maintenance records that carry money.
 
-    Every operation under `/v1` is a stub for now and returns 501 `not_implemented`.
+    An operation that is a stub for now returns 501 `not_implemented`. Its responses list 501.
 
     ## Compatibility
 
@@ -203,6 +203,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/MediaTypeUnsupported'
         '429':
           $ref: '#/components/responses/RateLimited'
         '501':
@@ -291,6 +293,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/IdempotencyKeyReused'
+        '415':
+          $ref: '#/components/responses/MediaTypeUnsupported'
         '429':
           $ref: '#/components/responses/RateLimited'
   /v1/logbooks/{logbook_id}:
@@ -350,6 +354,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/MediaTypeUnsupported'
         '429':
           $ref: '#/components/responses/RateLimited'
     delete:
@@ -562,6 +568,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/MediaTypeUnsupported'
         '429':
           $ref: '#/components/responses/RateLimited'
         '501':
@@ -740,6 +748,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/IdempotencyKeyReused'
+        '415':
+          $ref: '#/components/responses/MediaTypeUnsupported'
         '429':
           $ref: '#/components/responses/RateLimited'
   /v1/tags/{tag_id}:
@@ -803,6 +813,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/MediaTypeUnsupported'
         '429':
           $ref: '#/components/responses/RateLimited'
     delete:
@@ -915,7 +927,7 @@ components:
     cookieAuth:
       type: apiKey
       in: cookie
-      name: __Host-LOGBOOK_SESSION
+      name: LOGBOOK_SESSION
       description: The session cookie that a login sets.
   parameters:
     LogbookId:
@@ -1705,127 +1717,15 @@ components:
     Traits:
       type: object
       description: |
-        The structured data of a tx. Each key is a trait key. A tx holds only the traits that apply to it, and the
-        provider's trait set limits the keys. A response can have a trait key that this list does not know yet.
-      properties:
+        The structured data of a tx. Each key is a trait key, and its value is the data of that trait. A tx holds only
+        the traits that apply to it, and the provider's trait set limits the keys. `GET /v1/traits` lists every trait
+        key and the schema of its data. A response can have a trait key that a client does not know yet.
+      additionalProperties:
+        type: object
+      example:
         odometer:
-          $ref: '#/components/schemas/OdometerTrait'
-        receipt:
-          $ref: '#/components/schemas/ReceiptTrait'
-        warranty:
-          $ref: '#/components/schemas/WarrantyTrait'
-        next_service:
-          $ref: '#/components/schemas/NextServiceTrait'
-        oil_change:
-          $ref: '#/components/schemas/OilChangeTrait'
-        engine_air_filter:
-          $ref: '#/components/schemas/EmptyTrait'
-        cabin_air_filter:
-          $ref: '#/components/schemas/EmptyTrait'
-        tire_purchase:
-          $ref: '#/components/schemas/TirePurchaseTrait'
-        tire_change:
-          $ref: '#/components/schemas/TireChangeTrait'
-        transmission_fluid_change:
-          $ref: '#/components/schemas/TransmissionFluidChangeTrait'
-        tire_pressure:
-          $ref: '#/components/schemas/TirePressureTrait'
-    EmptyTrait:
-      type: object
-      description: A trait with no data. The key alone says that the work was done.
-    OdometerTrait:
-      type: object
-      required: [km]
-      properties:
-        km:
-          type: integer
-          minimum: 0
-          example: 85000
-    ReceiptTrait:
-      type: object
-      required: [invoice_no]
-      properties:
-        invoice_no:
-          type: string
-          maxLength: 100
-          example: ML-44812
-    WarrantyTrait:
-      type: object
-      required: [months]
-      properties:
-        months:
-          type: integer
-          minimum: 0
-          example: 24
-    NextServiceTrait:
-      type: object
-      properties:
-        km:
-          type: integer
-          minimum: 0
-          example: 93000
-        date:
-          type: string
-          maxLength: 100
-          example: '2027-06-01'
-    OilChangeTrait:
-      type: object
-      required: [spec, filter_replaced]
-      properties:
-        spec:
-          type: string
-          maxLength: 100
-          example: 0W-20
-        filter_replaced:
-          type: boolean
-    TirePurchaseTrait:
-      type: object
-      required: [size, quantity]
-      properties:
-        size:
-          type: string
-          maxLength: 100
-          example: 235/60R17
-        quantity:
-          type: integer
-          minimum: 1
-          example: 4
-    TireChangeTrait:
-      type: object
-      required: [season]
-      properties:
-        season:
-          type: string
-          maxLength: 100
-          example: winter
-    TransmissionFluidChangeTrait:
-      type: object
-      required: [spec]
-      properties:
-        spec:
-          type: string
-          maxLength: 100
-          example: WS
-    TirePressureTrait:
-      type: object
-      required: [fl, fr, rl, rr]
-      properties:
-        fl:
-          type: integer
-          minimum: 0
-          example: 35
-        fr:
-          type: integer
-          minimum: 0
-          example: 35
-        rl:
-          type: integer
-          minimum: 0
-          example: 35
-        rr:
-          type: integer
-          minimum: 0
-          example: 35
+          km: 85000
+        engine_air_filter: {}
     Problem:
       type: object
       description: An RFC 9457 problem. `code` is the stable value to match in client code.

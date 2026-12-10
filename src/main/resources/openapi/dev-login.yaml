@@ -1,0 +1,47 @@
+openapi: 3.0.3
+info:
+  title: Logbook API, dev login
+  version: 0.1.0
+  description: |
+    The server adds these operations to `documentation.yaml` only when `auth.dev_login_enabled` is on. Staging and
+    prod refuse to start with it on.
+servers:
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: Dev
+    description: |
+      Routes for local development and tests only. Use `POST /dev/login` here first, then "Try it out" on the other
+      operations sends the session cookie.
+security: []
+paths:
+  /dev/login:
+    post:
+      operationId: devLogin
+      tags: [Dev]
+      summary: Sign in as a dev user
+      description: |
+        Stands in for the Google login. Finds or creates the user with the Google subject `dev:<user>`, then sets the
+        session cookie. A second call with the same `user` signs in as the same user.
+      security: []
+      parameters:
+        - name: user
+          in: query
+          description: The dev user name. The email of a new user is `<user>@dev.logbook.test`.
+          schema:
+            type: string
+            pattern: '^[a-z0-9-]{1,30}$'
+            default: dev
+            example: andy
+      responses:
+        '204':
+          description: The session cookie is set.
+          headers:
+            Set-Cookie:
+              description: The `LOGBOOK_SESSION` cookie.
+              schema:
+                type: string
+            X-Request-Id:
+              $ref: './documentation.yaml#/components/headers/XRequestId'
+        '400':
+          $ref: './documentation.yaml#/components/responses/BadRequest'
