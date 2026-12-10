@@ -1,6 +1,8 @@
 package com.andxyz.logbook.slices.txs
 
 import com.andxyz.logbook.db.AppDatabase
+import com.andxyz.logbook.db.Page
+import com.andxyz.logbook.db.PageCursor
 import com.andxyz.logbook.db.PublicId
 import com.andxyz.logbook.db.inTransaction
 import com.andxyz.logbook.db.io
@@ -20,7 +22,8 @@ interface TxRepository {
   /** Null for another user's tx, so its existence stays hidden. */
   suspend fun findForUser(userId: Long, publicId: PublicId): Tx?
 
-  suspend fun listForLogbook(logbook: Logbook): List<Tx>
+  /** Newest `occurred_at` first, with no deleted tx. Null when the cursor is not a tx of the logbook. A deleted tx is still a cursor. */
+  suspend fun listForLogbook(logbook: Logbook, limit: Int, cursor: PageCursor? = null, externalId: String? = null): Page<Tx>?
 }
 
 sealed interface TxCreate {
@@ -63,9 +66,27 @@ class SqlDelightTxRepository(private val db: AppDatabase) : TxRepository {
     txsQueries.selectForUser(publicId, userId, ::toTx).executeAsOneOrNull()
   }
 
-  override suspend fun listForLogbook(logbook: Logbook): List<Tx> = db.io {
-    txsQueries.selectForLogbook(logbook.id, ::toTx).executeAsList()
-  }
+  override suspend fun listForLogbook(logbook: Logbook, limit: Int, cursor: PageCursor?, externalId: String?): Page<Tx>? =
+    db.inTransaction {
+      val after = cursor?.direction != PageCursor.Direction.ENDING_BEFORE
+      val fetch = limit + 1L
+      val query =
+        if (cursor == null) {
+          if (externalId == null) txsQueries.selectPageFirst(logbook.id, fetch, ::toTx)
+          else txsQueries.selectPageFirstByExternalId(logbook.id, externalId, fetch, ::toTx)
+        } else {
+          val past = txsQueries.selectCursor(logbook.id, cursor.id).executeAsOneOrNull() ?: return@inTransaction null
+          when {
+            after && externalId == null -> txsQueries.selectPageAfter(logbook.id, past.occurred_at, past.id, fetch, ::toTx)
+            after -> txsQueries.selectPageAfterByExternalId(logbook.id, externalId, past.occurred_at, past.id, fetch, ::toTx)
+            externalId == null -> txsQueries.selectPageBefore(logbook.id, past.occurred_at, past.id, fetch, ::toTx)
+            else -> txsQueries.selectPageBeforeByExternalId(logbook.id, externalId, past.occurred_at, past.id, fetch, ::toTx)
+          }
+        }
+      val rows = query.executeAsList()
+      val page = rows.take(limit)
+      Page(if (after) page else page.asReversed(), hasMore = rows.size > limit)
+    }
 }
 
 @Suppress("UNUSED_PARAMETER", "LongParameterList")

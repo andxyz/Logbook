@@ -20,7 +20,6 @@ fun Route.apiV1Stubs() { // one stub per operation in openapi/documentation.yaml
     route("/{logbook_id}") {
       get { call.notImplemented() }
       delete { call.notImplemented() }
-      get("/txs") { call.notImplemented() }
     }
   }
   route("/txs/{tx_id}") {

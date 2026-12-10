@@ -1,9 +1,13 @@
 package com.andxyz.logbook.slices.txs
 
 import com.andxyz.logbook.api.RequestBody
+import com.andxyz.logbook.api.cursorNotInList
+import com.andxyz.logbook.api.listParams
 import com.andxyz.logbook.api.receiveRequestBody
+import com.andxyz.logbook.api.response.FieldError
 import com.andxyz.logbook.api.response.ProblemException
 import com.andxyz.logbook.api.response.ProblemType
+import com.andxyz.logbook.api.toListResponse
 import com.andxyz.logbook.db.IdPrefix
 import com.andxyz.logbook.slices.logbooks.LogbookRepository
 import com.andxyz.logbook.slices.logbooks.ownLogbook
@@ -89,6 +93,13 @@ fun BigDecimal.toApiAmount(): String {
 /** Txs of one of the caller's own logbooks. Another user's logbook is 404. */
 fun Route.logbookTxRoutes(logbooks: LogbookRepository, txs: TxRepository) {
   route("/logbooks/{logbook_id}/txs") {
+    get {
+      val params = call.listParams(IdPrefix.TX)
+      val externalId = call.externalIdFilter()
+      val logbook = call.ownLogbook(logbooks)
+      val page = txs.listForLogbook(logbook, params.limit, params.cursor, externalId) ?: cursorNotInList(checkNotNull(params.cursor))
+      call.respond(page.toListResponse { it.toResponse() })
+    }
     post {
       call.requireIdempotencyKey()
       val logbook = call.ownLogbook(logbooks)
@@ -108,6 +119,18 @@ fun Route.logbookTxRoutes(logbooks: LogbookRepository, txs: TxRepository) {
       }
     }
   }
+}
+
+private fun ApplicationCall.externalIdFilter(): String? {
+  val text = request.queryParameters["external_id"] ?: return null
+  val error =
+    when {
+      text.isEmpty() -> FieldError("field_invalid", "external_id must not be empty", "?external_id")
+      text.codePointCount(0, text.length) > EXTERNAL_ID_MAX_LENGTH ->
+        FieldError("too_long", "external_id is over $EXTERNAL_ID_MAX_LENGTH characters", "?external_id")
+      else -> return text
+    }
+  throw ProblemException(ProblemType.VALIDATION_FAILED, "The list parameters are invalid", listOf(error))
 }
 
 /** Every session is a normal session for now, so `manual` writes every tx. A kiosk session gives its business later. */

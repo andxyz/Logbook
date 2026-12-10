@@ -18,6 +18,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.testcontainers.junit.jupiter.Container
@@ -129,5 +130,64 @@ class TxApiTest {
     val response = signedIn().createTx(logbook, """{"amount":"1"}""")
     assertEquals(HttpStatusCode.NotFound, response.status)
     assertEquals("not_found", response.json().text("code"))
+  }
+
+  private suspend fun HttpClient.ids(path: String): List<String> =
+    get(path).json().getValue("data").jsonArray.map { it.jsonObject.text("id") }
+
+  @Test
+  fun `a new logbook has an empty list`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val response = client.get("/v1/logbooks/${client.newLogbook()}/txs")
+    assertEquals(HttpStatusCode.OK, response.status)
+    assertEquals(AppJson.parseToJsonElement("""{"object":"list","data":[],"has_more":false}"""), response.json())
+  }
+
+  @Test
+  fun `the list is newest occurred_at first, with pages forward and back`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val logbook = client.newLogbook()
+    fun at(day: Int) = """{"amount":"1","occurred_at":"2026-11-${"%02d".format(day)}T12:00:00Z"}"""
+    val old = client.createTx(logbook, at(1)).json().text("id")
+    val sameA = client.createTx(logbook, at(5)).json().text("id")
+    val sameB = client.createTx(logbook, at(5)).json().text("id")
+    val newest = client.createTx(logbook, at(9)).json().text("id")
+    val path = "/v1/logbooks/$logbook/txs"
+    val sameDay = listOf(sameB, sameA)
+    assertEquals(listOf(newest) + sameDay + old, client.ids(path))
+
+    val first = client.get("$path?limit=2").json()
+    assertEquals("true", first.text("has_more"))
+    assertEquals(listOf(newest, sameDay[0]), first.getValue("data").jsonArray.map { it.jsonObject.text("id") })
+    assertEquals(listOf(sameDay[1], old), client.ids("$path?limit=2&starting_after=${sameDay[0]}"))
+    assertEquals(listOf(newest, sameDay[0]), client.ids("$path?limit=2&ending_before=${sameDay[1]}"))
+    assertEquals(listOf(sameDay[0], sameDay[1]), client.ids("$path?limit=2&ending_before=$old"))
+  }
+
+  @Test
+  fun `the external_id filter keeps only the txs with that value`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val logbook = client.newLogbook()
+    val tagged = client.createTx(logbook, """{"amount":"1","external_id":"ML-44812"}""").json().text("id")
+    client.createTx(logbook, """{"amount":"1","external_id":"ML-44813"}""")
+    client.createTx(logbook, """{"amount":"1"}""")
+    assertEquals(listOf(tagged), client.ids("/v1/logbooks/$logbook/txs?external_id=ML-44812"))
+    assertEquals(emptyList(), client.ids("/v1/logbooks/$logbook/txs?external_id=ML-44812&starting_after=$tagged"))
+    assertEquals(3, client.ids("/v1/logbooks/$logbook/txs").size)
+  }
+
+  @Test
+  fun `a cursor from another logbook is cursor_invalid, and another user's logbook is 404`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val logbook = client.newLogbook()
+    val elsewhere = client.createTx(client.newLogbook(), """{"amount":"1"}""").json().text("id")
+    val response = client.get("/v1/logbooks/$logbook/txs?starting_after=$elsewhere")
+    assertEquals(HttpStatusCode.BadRequest, response.status)
+    assertEquals("cursor_invalid", response.json().getValue("errors").jsonArray[0].jsonObject.text("code"))
+    assertEquals(HttpStatusCode.NotFound, signedIn().get("/v1/logbooks/$logbook/txs").status)
   }
 }

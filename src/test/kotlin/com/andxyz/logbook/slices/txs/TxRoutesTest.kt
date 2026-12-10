@@ -68,7 +68,13 @@ class TxRoutesTest {
 
     override suspend fun findForUser(userId: Long, publicId: PublicId): Tx? = error("not used")
 
-    override suspend fun listForLogbook(logbook: Logbook): List<Tx> = error("not used")
+    var listResult: Page<Tx>? = Page(emptyList(), hasMore = false)
+    val lists = mutableListOf<String>()
+
+    override suspend fun listForLogbook(logbook: Logbook, limit: Int, cursor: PageCursor?, externalId: String?): Page<Tx>? =
+      listResult.also {
+        lists += "list ${logbook.id} $limit ${cursor?.direction} $externalId"
+      }
   }
 
   private class FakeLogbooks(var found: Logbook?) : LogbookRepository {
@@ -311,5 +317,45 @@ class TxRoutesTest {
 
     txs.createResult = { TxCreate.Exists(PublicId(3), deleted = true) }
     assertEquals("true", client.create("""{"amount":"1","external_id":"ML-44812"}""").json().text("deleted"))
+  }
+
+  @Test
+  fun `list passes the logbook, the page and the filter to the repository`() = testApplication {
+    val txs = FakeTxs()
+    app(txs)
+    val client = signedInAs(userId)
+    val empty = client.get(createPath)
+    assertEquals(HttpStatusCode.OK, empty.status)
+    assertEquals(AppJson.parseToJsonElement("""{"object":"list","data":[],"has_more":false}"""), empty.json())
+    client.get("$createPath?limit=2&ending_before=tx_0000000000005&external_id=ML-44812")
+    assertEquals(listOf("list 7 25 null null", "list 7 2 ENDING_BEFORE ML-44812"), txs.lists)
+  }
+
+  @Test
+  fun `an external_id filter is 1 to 255 characters`() = testApplication {
+    val txs = FakeTxs()
+    app(txs)
+    val client = signedInAs(userId)
+    val empty = client.get("$createPath?external_id=")
+    assertEquals(HttpStatusCode.BadRequest to listOf("field_invalid" to "?external_id"), empty.status to empty.json().fieldErrors())
+    val long = client.get("$createPath?external_id=${"x".repeat(256)}")
+    assertEquals(listOf("too_long" to "?external_id"), long.json().fieldErrors())
+    assertEquals(emptyList(), txs.lists)
+  }
+
+  @Test
+  fun `a cursor that is not in the logbook is cursor_invalid, and another user's logbook is 404`() = testApplication {
+    val txs = FakeTxs().apply { listResult = null }
+    val logbooks = FakeLogbooks(logbook)
+    app(txs, logbooks)
+    val client = signedInAs(userId)
+    val response = client.get("$createPath?starting_after=tx_0000000000009")
+    assertEquals(listOf("cursor_invalid" to "?starting_after"), response.json().fieldErrors())
+    assertEquals(
+      listOf("cursor_invalid" to "?starting_after"),
+      client.get("$createPath?starting_after=lb_0000000000009").json().fieldErrors(),
+    )
+    logbooks.found = null
+    assertEquals(HttpStatusCode.NotFound, client.get(createPath).status)
   }
 }

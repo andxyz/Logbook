@@ -132,6 +132,49 @@ HTTP 404
 [Asserts]
 jsonpath "$.code" == "not_found"
 
+# List: newest occurred_at first
+GET {{host}}/v1/logbooks/{{logbook_id}}/txs
+HTTP 200
+[Asserts]
+jsonpath "$.object" == "list"
+jsonpath "$.data" count == 2
+jsonpath "$.data[0].id" == "{{small_id}}"
+jsonpath "$.data[1].id" == "{{oil_id}}"
+jsonpath "$.has_more" == false
+
+GET {{host}}/v1/logbooks/{{logbook_id}}/txs?limit=1
+HTTP 200
+[Asserts]
+jsonpath "$.data[0].id" == "{{small_id}}"
+jsonpath "$.has_more" == true
+
+GET {{host}}/v1/logbooks/{{logbook_id}}/txs?limit=1&starting_after={{small_id}}
+HTTP 200
+[Asserts]
+jsonpath "$.data[0].id" == "{{oil_id}}"
+jsonpath "$.has_more" == false
+
+GET {{host}}/v1/logbooks/{{logbook_id}}/txs?ending_before={{oil_id}}
+HTTP 200
+[Asserts]
+jsonpath "$.data[0].id" == "{{small_id}}"
+
+GET {{host}}/v1/logbooks/{{logbook_id}}/txs?external_id=ML-44812
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 1
+jsonpath "$.data[0].id" == "{{oil_id}}"
+
+GET {{host}}/v1/logbooks/{{logbook_id}}/txs?external_id=
+HTTP 400
+[Asserts]
+jsonpath "$.errors[0].pointer" == "?external_id"
+
+GET {{host}}/v1/logbooks/{{logbook_id}}/txs?starting_after=lb_0000000000001
+HTTP 400
+[Asserts]
+jsonpath "$.errors[0].code" == "cursor_invalid"
+
 # Another user cannot add a tx to the logbook
 POST {{host}}/dev/login?user={{user}}-txs-other
 HTTP 204
@@ -139,6 +182,11 @@ HTTP 204
 POST {{host}}/v1/logbooks/{{logbook_id}}/txs
 Idempotency-Key: {{newUuid}}
 {"amount": "1"}
+HTTP 404
+[Asserts]
+jsonpath "$.code" == "not_found"
+
+GET {{host}}/v1/logbooks/{{logbook_id}}/txs
 HTTP 404
 [Asserts]
 jsonpath "$.code" == "not_found"

@@ -392,7 +392,9 @@ paths:
       operationId: listLogbookTxs
       tags: [Txs]
       summary: List the txs of a logbook
-      description: Newest `occurred_at` first. A soft-deleted tx is not in the list.
+      description: |
+        Newest `occurred_at` first, and the newest ID first for one `occurred_at`. A soft-deleted tx is not in the
+        list, but it still works as a cursor.
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/StartingAfter'
@@ -418,8 +420,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
     post:
       operationId: createTx
       tags: [Txs]
