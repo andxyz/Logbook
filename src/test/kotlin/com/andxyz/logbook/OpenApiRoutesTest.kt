@@ -91,7 +91,7 @@ class OpenApiRoutesTest {
     assertEquals(ContentType.Application.ProblemJson, response.contentType()?.withoutParameters())
     val problem = AppJson.parseToJsonElement(response.bodyAsText()).jsonObject
     assertEquals("not_implemented", problem.getValue("code").jsonPrimitive.content)
-    assertEquals("https://api.logbook.com/problems/not_implemented", problem.getValue("type").jsonPrimitive.content)
+    assertEquals("https://api.logbook.andxyz.com/problems/not_implemented", problem.getValue("type").jsonPrimitive.content)
     assertEquals(501, problem.getValue("status").jsonPrimitive.content.toInt())
     assertEquals(response.headers["X-Request-Id"], problem.getValue("request_id").jsonPrimitive.content)
   }

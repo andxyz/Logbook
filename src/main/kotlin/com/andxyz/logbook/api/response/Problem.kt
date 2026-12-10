@@ -9,7 +9,7 @@ import io.ktor.util.*
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-private const val PROBLEM_TYPE_BASE = "https://api.logbook.com/problems/"
+private const val PROBLEM_TYPE_BASE = "https://api.logbook.andxyz.com/problems/"
 
 enum class ProblemType(val status: HttpStatusCode, val title: String) {
   BODY_INVALID(HttpStatusCode.BadRequest, "The body is not a JSON object"),
