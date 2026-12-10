@@ -45,6 +45,7 @@ private val AMOUNT = Regex("""^\d{1,15}(\.\d+)?$""")
 private val CURRENCY = Regex("^[A-Z]{3}$")
 
 private val CREATE_FIELDS = setOf("entry_type", "amount", "currency", "occurred_at", "external_id", "title", "body", "traits", "meta")
+private val UPDATE_FIELDS = CREATE_FIELDS - "external_id"
 private val SERVER_FIELDS = setOf("id", "object", "logbook", "provided_by", "original_provided_by", "created_at", "updated_at")
 
 @Serializable
@@ -97,11 +98,22 @@ fun Route.txRoutes(txs: TxRepository) {
   route("/txs/{tx_id}") {
     get {
       val id = call.pathId("tx_id", IdPrefix.TX)
-      val tx = txs.findForUser(call.userId, id) ?: throw ProblemException(ProblemType.NOT_FOUND, "No such tx")
+      val tx = txs.findForUser(call.userId, id) ?: throw noSuchTx()
+      call.respond(tx.toResponse())
+    }
+    patch {
+      val id = call.pathId("tx_id", IdPrefix.TX)
+      val body = call.receiveRequestBody()
+      body.allowFields(writable = UPDATE_FIELDS, readOnly = SERVER_FIELDS + "external_id")
+      val changes = body.txChanges(call.sessionProvider())
+      body.throwIfInvalid()
+      val tx = txs.update(call.userId, id, checkNotNull(changes)) ?: throw noSuchTx()
       call.respond(tx.toResponse())
     }
   }
 }
+
+private fun noSuchTx() = ProblemException(ProblemType.NOT_FOUND, "No such tx")
 
 /** Txs of one of the caller's own logbooks. Another user's logbook is 404. */
 fun Route.logbookTxRoutes(logbooks: LogbookRepository, txs: TxRepository) {
@@ -166,8 +178,8 @@ private fun RequestBody.newTx(provider: TxProvider): NewTx? {
   val externalId = text("external_id", EXTERNAL_ID_MAX_LENGTH, allowEmpty = false)
   val title = text("title", TITLE_MAX_LENGTH, allowEmpty = false)
   val body = text("body", BODY_MAX_LENGTH, allowEmpty = true)
-  val traits = traits(provider)
-  val meta = meta()
+  val traits = if (json["traits"] == null) TraitBag.EMPTY else traits(provider)?.first
+  val meta = if (json["meta"] == null) emptyMap() else meta()
   if (amount == null || traits == null || meta == null) return null
   return NewTx(
     provider = provider,
@@ -179,6 +191,19 @@ private fun RequestBody.newTx(provider: TxProvider): NewTx? {
     body = body,
     meta = meta,
   )
+}
+
+private fun RequestBody.txChanges(provider: TxProvider): TxChanges? {
+  val amount = amount(required = false)
+  val entryType = entryType()
+  val currency = currency()
+  val occurredAt = occurredAt()
+  val title = nullableText("title", TITLE_MAX_LENGTH, allowEmpty = false)
+  val body = nullableText("body", BODY_MAX_LENGTH, allowEmpty = true)
+  val traits = if (json["traits"] == null) TraitBag.EMPTY to emptySet() else traits(provider, removable = true)
+  val meta = if (json["meta"] == null) null else meta()
+  if (traits == null || (json["meta"] != null && meta == null)) return null
+  return TxChanges(provider, entryType, amount, currency, occurredAt, title, body, traits.first, traits.second, meta)
 }
 
 private fun RequestBody.stringOrError(field: String, code: String, detail: String): String? {
@@ -239,20 +264,29 @@ private fun RequestBody.text(field: String, maxLength: Int, allowEmpty: Boolean)
   return text
 }
 
-private fun RequestBody.traits(provider: TxProvider): TraitBag? {
-  val value = json["traits"] ?: return TraitBag.EMPTY
+private fun RequestBody.nullableText(field: String, maxLength: Int, allowEmpty: Boolean): Sent<String?>? =
+  when (json[field]) {
+    null -> null
+    JsonNull -> Sent(null)
+    else -> text(field, maxLength, allowEmpty)?.let { Sent(it) }
+  }
+
+/** The traits to write, and in an edit the keys to remove, which the request sends as `null`. */
+private fun RequestBody.traits(provider: TxProvider, removable: Boolean = false): Pair<TraitBag, Set<String>>? {
+  val value = json["traits"]
   if (value !is JsonObject) {
     error("traits", "field_invalid", "traits must be an object")
     return null
   }
-  return when (val read = TraitBag.readRequest(value, provider)) {
-    is TraitsRead.Valid -> read.traits
+  val removed = if (removable) value.filterValues { it == JsonNull }.keys else emptySet()
+  return when (val read = TraitBag.readRequest(JsonObject(value - removed), provider)) {
+    is TraitsRead.Valid -> read.traits to removed
     is TraitsRead.Invalid -> null.also { read.errors.forEach { error(listOf("traits", it.key), it.code, it.detail) } }
   }
 }
 
 private fun RequestBody.meta(): Map<String, String>? {
-  val value = json["meta"] ?: return emptyMap()
+  val value = json["meta"]
   if (value !is JsonObject) {
     error("meta", "field_invalid", "meta must be an object")
     return null

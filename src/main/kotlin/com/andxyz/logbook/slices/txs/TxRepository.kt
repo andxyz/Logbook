@@ -22,6 +22,9 @@ interface TxRepository {
   /** Null for another user's tx, so its existence stays hidden. */
   suspend fun findForUser(userId: Long, publicId: PublicId): Tx?
 
+  /** Null for no such tx. An edit that changes no value writes nothing, so `updated_at` and `provided_by` stay. */
+  suspend fun update(userId: Long, publicId: PublicId, changes: TxChanges): Tx?
+
   /** Newest `occurred_at` first, with no deleted tx. Null when the cursor is not a tx of the logbook. A deleted tx is still a cursor. */
   suspend fun listForLogbook(logbook: Logbook, limit: Int, cursor: PageCursor? = null, externalId: String? = null): Page<Tx>?
 }
@@ -64,6 +67,25 @@ class SqlDelightTxRepository(private val db: AppDatabase) : TxRepository {
 
   override suspend fun findForUser(userId: Long, publicId: PublicId): Tx? = db.io {
     txsQueries.selectForUser(publicId, userId, ::toTx).executeAsOneOrNull()
+  }
+
+  override suspend fun update(userId: Long, publicId: PublicId, changes: TxChanges): Tx? = db.inTransaction {
+    val tx = txsQueries.selectForUserForUpdate(publicId, userId, ::toTx).executeAsOneOrNull() ?: return@inTransaction null
+    val merged = tx.merge(changes)
+    if (merged == tx) return@inTransaction tx
+    txsQueries.update(
+      provider_key = changes.provider.key,
+      entry_type = merged.money.entryType,
+      total_amount = merged.money.totalAmount,
+      currency_code = merged.money.currencyCode,
+      occurred_at = merged.occurredAt,
+      title = merged.title,
+      body = merged.body,
+      payload = merged.traits.json,
+      meta = merged.meta.toJson(),
+      id = tx.id,
+    )
+    txsQueries.selectForUser(publicId, userId, ::toTx).executeAsOne()
   }
 
   override suspend fun listForLogbook(logbook: Logbook, limit: Int, cursor: PageCursor?, externalId: String?): Page<Tx>? =
@@ -132,3 +154,16 @@ private fun toTx(
   )
 
 private fun Map<String, String>.toJson() = JsonObject(mapValues { JsonPrimitive(it.value) })
+
+private fun Tx.merge(changes: TxChanges): Tx {
+  val amount = changes.amount?.takeIf { it.compareTo(money.totalAmount) != 0 } ?: money.totalAmount
+  val traits = JsonObject(traits.json - changes.removedTraits + changes.traits.json)
+  return copy(
+    money = Money(changes.entryType ?: money.entryType, amount, changes.currency ?: money.currencyCode),
+    occurredAt = changes.occurredAt ?: occurredAt,
+    title = if (changes.title != null) changes.title.value else title,
+    body = if (changes.body != null) changes.body.value else body,
+    traits = TraitBag.of(traits),
+    meta = changes.meta ?: meta,
+  )
+}

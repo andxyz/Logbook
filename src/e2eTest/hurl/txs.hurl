@@ -188,6 +188,38 @@ HTTP 400
 [Asserts]
 jsonpath "$.code" == "id_invalid"
 
+# Edit: only the sent fields change
+PATCH {{host}}/v1/txs/{{oil_id}}
+{"amount": "95", "body": null, "traits": {"odometer": {"km": 85100}, "engine_air_filter": null}, "meta": {"bay": "4"}}
+HTTP 200
+[Captures]
+edited_at: jsonpath "$.updated_at"
+[Asserts]
+jsonpath "$.amount" == "95.00"
+jsonpath "$.title" == "Oil change"
+jsonpath "$.body" == null
+jsonpath "$.traits.odometer.km" == 85100
+jsonpath "$.traits.oil_change.viscosity" == "0W-20"
+jsonpath "$.traits.engine_air_filter" not exists
+jsonpath "$.meta.bay" == "4"
+jsonpath "$.meta.technician" not exists
+jsonpath "$.provided_by" == "manual"
+
+# The same edit again writes nothing
+PATCH {{host}}/v1/txs/{{oil_id}}
+{"amount": "95.00", "meta": {"bay": "4"}}
+HTTP 200
+[Asserts]
+jsonpath "$.updated_at" == "{{edited_at}}"
+
+PATCH {{host}}/v1/txs/{{oil_id}}
+{"external_id": "ML-1", "amount": null}
+HTTP 400
+[Asserts]
+jsonpath "$.errors[0].code" == "field_read_only"
+jsonpath "$.errors[0].pointer" == "#/external_id"
+jsonpath "$.errors[1].code" == "amount_invalid"
+
 # Another user cannot add a tx to the logbook
 POST {{host}}/dev/login?user={{user}}-txs-other
 HTTP 204
@@ -205,6 +237,12 @@ HTTP 404
 jsonpath "$.code" == "not_found"
 
 GET {{host}}/v1/txs/{{oil_id}}
+HTTP 404
+[Asserts]
+jsonpath "$.code" == "not_found"
+
+PATCH {{host}}/v1/txs/{{oil_id}}
+{"title": "Mine now"}
 HTTP 404
 [Asserts]
 jsonpath "$.code" == "not_found"

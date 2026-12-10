@@ -1,6 +1,8 @@
 package com.andxyz.logbook.slices.txs
 
 import com.andxyz.logbook.config.AppJson
+import com.andxyz.logbook.db.IdPrefix
+import com.andxyz.logbook.db.PublicId
 import com.andxyz.logbook.testing.apiTestModule
 import com.andxyz.logbook.testing.cookieClient
 import com.andxyz.logbook.testing.devLogin
@@ -204,5 +206,91 @@ class TxApiTest {
     val other = signedIn().get(path)
     assertEquals(HttpStatusCode.NotFound to "not_found", other.status to other.json().text("code"))
     assertEquals("id_invalid", client.get("/v1/txs/lb_0000000000005").json().text("code"))
+  }
+
+  private suspend fun HttpClient.patch(path: String, body: String): HttpResponse =
+    patch(path) {
+      contentType(ContentType.Application.Json)
+      setBody(body)
+    }
+
+  @Test
+  fun `an edit changes only the fields that it sends`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val body =
+      """
+      {
+        "amount": "89.99", "title": "Oil change", "body": "Synthetic", "external_id": "ML-1",
+        "traits": { "oil_change": { "viscosity": "0W-20", "filter_replaced": true }, "odometer": { "km": 85000 } },
+        "meta": { "bay": "3", "technician": "T-118" }
+      }
+      """
+    val created = client.createTx(client.newLogbook(), body).json()
+    val path = "/v1/txs/${created.text("id")}"
+    val edit =
+      """{"amount":"95","body":null,"traits":{"odometer":{"km":85100},"oil_change":null,"engine_air_filter":{}},"meta":{"bay":"4"}}"""
+    val response = client.patch(path, edit)
+    assertEquals(HttpStatusCode.OK, response.status)
+    val tx = response.json()
+    assertEquals(listOf("95.00", "Oil change", "ML-1"), listOf(tx.text("amount"), tx.text("title"), tx.text("external_id")))
+    assertEquals(JsonNull, tx["body"])
+    assertEquals(AppJson.parseToJsonElement("""{"odometer":{"km":85100},"engine_air_filter":{}}"""), tx["traits"])
+    assertEquals(AppJson.parseToJsonElement("""{"bay":"4"}"""), tx["meta"])
+    assertEquals(created.text("occurred_at"), tx.text("occurred_at"))
+    assertNotEquals(created.text("updated_at"), tx.text("updated_at"))
+    assertEquals(tx, client.get(path).json())
+  }
+
+  @Test
+  fun `an edit that changes nothing writes nothing`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val created = client.createTx(client.newLogbook(), """{"amount":"89.99","title":"Oil change","meta":{"bay":"3"}}""").json()
+    val path = "/v1/txs/${created.text("id")}"
+    assertEquals(created, client.patch(path, """{"amount":"89.9900","title":"Oil change","meta":{"bay":"3"}}""").json())
+    assertEquals(created, client.patch(path, "{}").json())
+    val changed = client.patch(path, """{"title":"Oil and filter"}""").json()
+    assertEquals(changed, client.patch(path, """{"title":"Oil and filter"}""").json())
+  }
+
+  @Test
+  fun `an edit of a mr_lube tx makes manual the provider, and keeps the original`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val created = client.createTx(client.newLogbook(), """{"amount":"89.99","external_id":"ML-44812"}""").json()
+    val publicId = checkNotNull(PublicId.parseApiId(IdPrefix.TX, created.text("id"))).value
+    db.execute(
+      "UPDATE txs SET provider_id = p.id, origin_provider_id = p.id FROM providers p WHERE p.key = 'mr_lube' AND txs.public_id = $publicId",
+    )
+    val path = "/v1/txs/${created.text("id")}"
+    val same = client.patch(path, """{"amount":"89.99"}""").json()
+    assertEquals(listOf("mr_lube", "mr_lube"), listOf(same.text("provided_by"), same.text("original_provided_by")))
+    val edited = client.patch(path, """{"title":"Oil change"}""").json()
+    assertEquals(listOf("manual", "mr_lube"), listOf(edited.text("provided_by"), edited.text("original_provided_by")))
+  }
+
+  @Test
+  fun `a new occurred_at moves the tx in the list`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val logbook = client.newLogbook()
+    val older = client.createTx(logbook, """{"amount":"1","occurred_at":"2026-11-01T12:00:00Z"}""").json().text("id")
+    val newer = client.createTx(logbook, """{"amount":"1","occurred_at":"2026-11-05T12:00:00Z"}""").json().text("id")
+    assertEquals(listOf(newer, older), client.ids("/v1/logbooks/$logbook/txs"))
+    client.patch("/v1/txs/$older", """{"occurred_at":"2026-11-09T07:00:00-05:00"}""")
+    assertEquals(listOf(older, newer), client.ids("/v1/logbooks/$logbook/txs"))
+  }
+
+  @Test
+  fun `an edit of another user's tx is 404, and external_id is read-only`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val created = client.createTx(client.newLogbook(), """{"amount":"1"}""").json()
+    val path = "/v1/txs/${created.text("id")}"
+    assertEquals(HttpStatusCode.NotFound, signedIn().patch(path, """{"title":"Mine now"}""").status)
+    val readOnly = client.patch(path, """{"external_id":"ML-1"}""")
+    assertEquals(HttpStatusCode.BadRequest, readOnly.status)
+    assertEquals(created, client.get(path).json())
   }
 }

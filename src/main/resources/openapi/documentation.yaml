@@ -530,14 +530,16 @@ paths:
       tags: [Txs]
       summary: Edit a tx
       description: |
-        The edit does not overwrite. The tx keeps its ID, the earlier version is kept, and `version` goes up by 1.
-        The new version always has `provided_by: manual`.
+        The edit changes the tx in place, and the tx keeps its ID. The server keeps no copy of the earlier values
+        yet. A later release keeps each earlier version and adds `version`. An edit that changes a value sets
+        `provided_by` to the provider of the session, which is `manual`. `original_provided_by` never changes.
 
         - A field that is not sent stays as it is.
         - `title` or `body` set to `null` is cleared.
         - A key inside `traits` replaces that whole trait. A key set to `null` removes that trait.
         - `meta` replaces the whole object.
-        - An edit that changes nothing makes no new version.
+        - `external_id` cannot change.
+        - An edit that changes nothing writes nothing, so `updated_at` stays. An empty object changes nothing.
 
         Only a normal session of the owner can edit.
       requestBody:
@@ -568,8 +570,6 @@ paths:
           $ref: '#/components/responses/MediaTypeUnsupported'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
     delete:
       operationId: deleteTx
       tags: [Txs]
@@ -1546,7 +1546,6 @@ components:
     TxUpdate:
       type: object
       additionalProperties: false
-      minProperties: 1
       properties:
         entry_type:
           $ref: '#/components/schemas/EntryType'

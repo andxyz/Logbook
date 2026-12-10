@@ -15,6 +15,7 @@ import com.andxyz.logbook.slices.txs.traits.TraitBag
 import com.andxyz.logbook.testing.fieldErrors
 import com.andxyz.logbook.testing.json
 import com.andxyz.logbook.testing.routeTestModule
+import com.andxyz.logbook.testing.sendJson
 import com.andxyz.logbook.testing.signedInAs
 import com.andxyz.logbook.testing.text
 import io.ktor.client.*
@@ -69,6 +70,11 @@ class TxRoutesTest {
     var found: Tx? = null
 
     override suspend fun findForUser(userId: Long, publicId: PublicId): Tx? = found.also { lists += "find $userId ${publicId.value}" }
+
+    var updateResult: Tx? = null
+    val updates = mutableListOf<TxChanges>()
+
+    override suspend fun update(userId: Long, publicId: PublicId, changes: TxChanges): Tx? = updateResult.also { updates += changes }
 
     var listResult: Page<Tx>? = Page(emptyList(), hasMore = false)
     val lists = mutableListOf<String>()
@@ -381,5 +387,59 @@ class TxRoutesTest {
     val wrongPrefix = client.get("/v1/txs/lb_0000000000005")
     assertEquals(HttpStatusCode.BadRequest to "id_invalid", wrongPrefix.status to wrongPrefix.json().text("code"))
     assertEquals(listOf("find 42 5", "find 42 5"), txs.lists)
+  }
+
+  private val txPath = "/v1/txs/${PublicId(5).toApiId(IdPrefix.TX)}"
+
+  @Test
+  fun `an edit reads only the fields that it sends`() = testApplication {
+    val txs = FakeTxs()
+    app(txs)
+    txs.updateResult = tx(NewTx(TxProviders.Manual, Money(TxEntryType.SPEND, BigDecimal.ONE), TraitBag.EMPTY, created))
+    val client = signedInAs(userId)
+    val body = """{"amount":"2.50","title":null,"body":"New","traits":{"odometer":{"km":1},"oil_change":null},"meta":{"a":"b"}}"""
+    assertEquals(HttpStatusCode.OK, client.sendJson(HttpMethod.Patch, txPath, body).status)
+    val changes = txs.updates.single()
+    assertEquals("manual", changes.provider.key)
+    assertEquals(BigDecimal("2.50"), changes.amount)
+    assertEquals(listOf(null, null, null), listOf(changes.entryType, changes.currency, changes.occurredAt))
+    assertEquals(Sent<String?>(null), changes.title)
+    assertEquals(Sent<String?>("New"), changes.body)
+    assertEquals("""{"odometer":{"km":1}}""", changes.traits.toString())
+    assertEquals(setOf("oil_change"), changes.removedTraits)
+    assertEquals(mapOf("a" to "b"), changes.meta)
+
+    assertEquals(HttpStatusCode.OK, client.sendJson(HttpMethod.Patch, txPath, "{}").status)
+    assertEquals(TxChanges(TxProviders.Manual), txs.updates.last())
+  }
+
+  @Test
+  fun `an edit cannot change external_id or a server field, and null is not a value of a required field`() = testApplication {
+    val txs = FakeTxs()
+    app(txs)
+    val body =
+      """{"external_id":"x","id":"x","updated_at":"x","amount":null,"entry_type":null,"traits":{"fuel":null,"odometer":{}},"meta":null}"""
+    val response = signedInAs(userId).sendJson(HttpMethod.Patch, txPath, body)
+    assertEquals(HttpStatusCode.BadRequest, response.status)
+    val expected =
+      listOf(
+        "field_read_only" to "#/external_id",
+        "field_read_only" to "#/id",
+        "field_read_only" to "#/updated_at",
+        "amount_invalid" to "#/amount",
+        "entry_type_invalid" to "#/entry_type",
+        "trait_invalid" to "#/traits/odometer",
+        "field_invalid" to "#/meta",
+      )
+    assertEquals(expected, response.json().fieldErrors())
+    assertEquals(emptyList(), txs.updates)
+  }
+
+  @Test
+  fun `an edit of no such tx is 404`() = testApplication {
+    val txs = FakeTxs()
+    app(txs)
+    val response = signedInAs(userId).sendJson(HttpMethod.Patch, txPath, """{"title":"x"}""")
+    assertEquals(HttpStatusCode.NotFound to "not_found", response.status to response.json().text("code"))
   }
 }

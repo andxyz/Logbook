@@ -33,6 +33,28 @@ JOIN providers AS provider ON provider.id = txs.provider_id
 JOIN providers AS origin ON origin.id = txs.origin_provider_id
 WHERE txs.public_id = :public_id AND logbooks.user_id = :user_id;
 
+selectForUserForUpdate:
+SELECT txs.*, logbooks.public_id AS logbook_public_id, provider.key AS provided_by, origin.key AS original_provided_by
+FROM txs
+JOIN logbooks ON logbooks.id = txs.logbook_id
+JOIN providers AS provider ON provider.id = txs.provider_id
+JOIN providers AS origin ON origin.id = txs.origin_provider_id
+WHERE txs.public_id = :public_id AND logbooks.user_id = :user_id
+FOR UPDATE OF txs;
+
+update:
+UPDATE txs
+SET provider_id = (SELECT id FROM providers WHERE key = :provider_key),
+    entry_type = :entry_type,
+    total_amount = :total_amount,
+    currency_code = :currency_code,
+    occurred_at = :occurred_at,
+    title = :title,
+    body = :body,
+    payload = :payload,
+    meta = :meta
+WHERE id = :id;
+
 selectPageFirst:
 SELECT txs.*, logbooks.public_id AS logbook_public_id, provider.key AS provided_by, origin.key AS original_provided_by
 FROM txs
