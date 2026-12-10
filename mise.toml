@@ -237,7 +237,7 @@ run = "claude -p 'Commit the staged changes. Read AGENTS.md and follow its git c
 
 [tasks.lint_only]
 description = "Checks every tracked file before a commit, without changes"
-# Linters in hk.pkl: ktfmt, taplo, markdownlint, yamllint, gofmt, go vet, shellcheck, shfmt, pkl, redocly
+# Linters in hk.pkl: ktfmt, taplo, markdownlint, yamllint, gofmt, go vet, shellcheck, shfmt, pkl, redocly, compose
 env = { HK_FAIL_FAST = "0" }
 run = "hk check --all"
 
