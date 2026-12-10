@@ -1,3 +1,5 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+
 [env]
 HK_MISE = 1
 LOGBOOK_TLS_DIR = "{{ get_env(name='LOGBOOK_TLS_DIR', default=env.HOME ~ '/.local/share/logbook/tls') }}"
@@ -83,8 +85,8 @@ description = "Builds and starts only the app container, against the services fr
 run = "docker compose --profile app up -d --build --no-deps app"
 
 [tasks.app_health]
-description = "Checks that the local app is up through its /health endpoint"
-run = "curl -fsS http://127.0.0.1:8080/health"
+description = "Checks that the local app is up through nginx at backend.logbook.localhost"
+run = "curl -fsS https://backend.logbook.localhost/health"
 
 [tasks.app_image_build]
 description = "Builds the multi-platform app image without starting services"
@@ -130,12 +132,12 @@ env = { APP_KTOR_ENV = "" }
 run = "./gradlew e2eTest --rerun --console=auto"
 
 [tasks.test_hurl]
-description = "Runs the Hurl API tests against the app on 127.0.0.1:8080"
+description = "Runs the Hurl API tests against the app through nginx at backend.logbook.localhost"
 # Start the app first, for example with mise run app_dev_onlocal_fs. Each run signs in as new dev users and leaves their logbooks
 run = """
 set -e
-for _ in $(seq 1 60); do curl --fail --silent --output /dev/null http://127.0.0.1:8080/health && break; sleep 1; done
-hurl --test --variable host=http://127.0.0.1:8080 --variable user="hurl-$(date +%s)" src/e2eTest/hurl/*.hurl
+for _ in $(seq 1 60); do curl --fail --silent --output /dev/null https://backend.logbook.localhost/health && break; sleep 1; done
+hurl --test --variable host=https://backend.logbook.localhost --variable user="hurl-$(date +%s)" src/e2eTest/hurl/*.hurl
 """
 
 [tasks.catchall_test_no_skips]
@@ -158,13 +160,13 @@ run = "docker compose --profile app build app"
 [tasks.catchall_image_smoke]
 description = "Catchall task for test_everything: checks the built image answers /health and passes test_hurl"
 depends = [ "setup_local_tls" ]
-# Starts the app image from catchall_image_build, waits for GET /health, runs test_hurl, then removes the app container
+# Starts the catchall_image_build image and nginx, waits for /health inside the app container, runs test_hurl, then removes the app container
 run = """
 set -e
 trap 'docker compose --profile app rm --stop --force app' EXIT
-docker compose --profile app up --detach --no-build --wait app
+docker compose --profile app up --detach --no-build --wait app nginx
 for _ in $(seq 1 60); do
-  if curl --fail --silent http://127.0.0.1:8080/health; then
+  if docker compose exec app curl --fail --silent http://localhost:8080/health; then
     echo
     mise run test_hurl
     exit 0

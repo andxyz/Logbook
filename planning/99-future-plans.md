@@ -4,7 +4,7 @@ These items are not in the OpenAPI spec ticket.
 
 - The design for each one is in `planning/1-planning-api.md`.
 - The idempotency design is in `planning/idempotency-keys.md`.
-- The expert review that many of these items come from is in `planning/2-api-review.md`.
+- The expert review that many of these items come from is in `planning/2-outdated-api-review.md`.
 
 The order is the order to build them in. Each item needs the items above it.
 

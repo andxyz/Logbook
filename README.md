@@ -1,44 +1,24 @@
 # Logbook
 
-The purpose of this application is to provide a way for an end-user to manage "logbooks"
+The purpose of this application is to provide a way for an end-user to manage "logbooks".
 
-See `docs/application-purpose.md` for more information, if interested.
+- See [`docs/application-purpose.md`](docs/application-purpose.md) for more information, if interested.
+- See [`docs/application-architecture.md`](docs/application-architecture.md) (pending)
+- See [`docs/application-feature-log.md`](docs/application-feature-log.md) (pending)
 
-## 1. Docker Setup (macOS, Apple Silicon)
+## 1a. Docker Setup (macOS, Apple Silicon)
 
-See [`support/osx_m4/README.md`](support/osx_m4/README.md) to set up Docker on Colima with `bin/osx-setup-docker.go`.
+See [`support/osx_m4/README.md`](support/osx_m4/README.md) to set up Docker on Colima with [`bin/osx-setup-docker.go`](bin/osx-setup-docker.go).
 
-## 2. Application Runtime Notes, Ktor+Kotlin: Ktor 3.6+ / Kotlin 2.4+ web app on Gradle 9.4+ / Java 25+ JVM
+## 1b. Local develop docker cert setup
 
-```sh
-mise run app_services_only              # postgres, redis, vault, nginx (docker compose up -d)
-mise run app_stack                      # deps + app image (linux/arm64 + linux/amd64)
-mise run app_stop                       # stop local compose app and backing services
-mise run app_dev_onlocal_fs             # dev mode with auto-reload
-mise run app_dev_incontainer            # build and start only the app container (start services first)
-mise run app_db_migrate                 # run Flyway migrations against compose Postgres
-mise run app_db_shell                   # pgcli in docker-compose Postgres
-mise run app_db_comments                # Exposed .comment() texts into the Flyway migrations
-mise run app_db_dump_schema test        # pg_dump of the Flyway schema to db/test_schema.sql (dev, staging, prod: diff with it)
-mise run test_e2e_all                   # once per env: dev, test, staging, prod
-mise run test_hurl                      # Hurl API tests in src/e2eTest/hurl against the app on 127.0.0.1:8080
-mise run test_everything                # every check in order: lint, compile, tests, e2e, image build, image smoke + Hurl
-```
-
-- Health: `http://localhost:8080/health` (`mise run app_health`)
-- Swagger UI: `http://localhost:8080/swagger`, spec at `/openapi`. Both are on only in dev (`APP_OPENAPI_DOCS`)
-- Config: `src/main/resources/application.toml`, with per-environment overrides in `application-{dev,test,staging,prod}.toml`
-
-## 3. Local develop mise setup
+For first time devs (We also need certs, however the cert stuff did not make it into `bin/osx-setup-docker.go` yet it's a WIP)
 
 ```shell
 mise install
+## cert dance
 mise exec -- mkcert -install   # once per machine: trusts the mkcert CA in the macOS keychain and the mise Java
 mise run setup_local_tls       # makes or renews the shared certificate in LOGBOOK_TLS_DIR
-mise run setup_serena_index    # builds index of Kotlin code for the serena MCP server (currently local wt cli fires the hook for this)
-mise run lint_only             # run hk full lint
-mise run lint_fix              # run hk full fix
-mise tasks --all               # list all tasks
 ```
 
 `app_dev_onlocal_fs` connects to the Compose services over TLS at `*.logbook.localhost`, for example
@@ -56,9 +36,54 @@ nginx first tries the `app` container. When that container does not run, nginx s
 - When mise installs a new Java, a `postinstall` hook adds the mkcert CA to its truststore.
 - Keep worktrees under `$HOME`. Colima mounts only `$HOME` into the VM.
 
+## 2. Application Runtime Notes, Ktor+Kotlin: Ktor 3.6+ / Kotlin 2.4+ web app on Gradle 9.4+ / Java 25+ JVM
+
+```sh
+## Entire app
+mise run app_stack                      # deps + app image (linux/arm64 + linux/amd64)
+mise run app_stop                       # stop local compose app and backing services
+
+## Dev pieces
+mise run app_services_only              # postgres, redis, vault, nginx (docker compose up -d)
+mise run app_dev_onlocal_fs             # dev mode with auto-reload
+## OR
+mise run app_dev_incontainer            # build and start only the app container (start services first)
+
+## Useful admin
+mise run app_db_migrate                 # run Flyway migrations against compose Postgres
+mise run app_db_shell                   # pgcli in docker-compose Postgres
+
+## Schema comments (A small sample of task wrappers to keep the kotlin in sync with flyway, annotating the columns in the db)
+mise run app_db_comments                # Exposed .comment() texts into the Flyway migrations
+mise run app_db_dump_schema test        # pg_dump of the Flyway schema to db/test_schema.sql (dev, staging, prod: diff with it)
+
+## Linting
+mise run lint_only                      # run hk full lint
+mise run lint_fix                       # run hk full fix
+
+## List all possible tasks (Some are more for DevUsers, some are more for Agents, some we both use)
+mise tasks --all                        # list all tasks
+
+## Testing (These probably need further breakdown, but right now they are big one shots)
+mise run test_e2e_all                   # once per env: dev, test, staging, prod
+mise run test_hurl                      # Hurl API tests in src/e2eTest/hurl against https://backend.logbook.localhost
+
+# Testing AI. Live in fear of changes. Every test check we can think of, in order: lint, compile, tests, e2e, image build, image smoke, hurl_e2e
+mise run test_everything
+```
+
+- Health: [`https://backend.logbook.localhost/health`](https://backend.logbook.localhost/health) (`mise run app_health`)
+- Swagger UI: [`https://backend.logbook.localhost/swagger`](https://backend.logbook.localhost/swagger), spec at
+  [`/openapi`](https://backend.logbook.localhost/openapi). Swagger links are available only in dev (`APP_OPENAPI_DOCS=true`)
+- Config: [`src/main/resources/application.toml`](src/main/resources/application.toml), with per-environment overrides in:
+  - [`application-dev.toml`](src/main/resources/application-dev.toml),
+  - [`application-test.toml`](src/main/resources/application-test.toml),
+  - [`application-staging.toml`](src/main/resources/application-staging.toml) and
+  - [`application-prod.toml`](src/main/resources/application-prod.toml)
+
 ## 4. Install these plugins in IntelliJ IDEA
 
-- [ktfmt](https://plugins.jetbrains.com/plugin/14912-ktfmt): `.idea/ktfmt.xml` sets it to match `mise run lint_fix`
+- [ktfmt](https://plugins.jetbrains.com/plugin/14912-ktfmt): [`.idea/ktfmt.xml`](.idea/ktfmt.xml) sets it to match `mise run lint_fix`
 - [IDE Index MCP Server](https://plugins.jetbrains.com/plugin/29174-ide-index-mcp-server)
 - [mise](https://plugins.jetbrains.com/plugin/24904-mise)
 - [SQLDelight](https://plugins.jetbrains.com/plugin/8191-sqldelight)

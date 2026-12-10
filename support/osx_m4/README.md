@@ -148,7 +148,8 @@ docker image inspect logbook:dev --format '{{json .Manifests}}'   # (or `docker 
 
 ## Testcontainers
 
-`mise run test_unit` (`./gradlew test`) runs Postgres through Testcontainers as the `test` environment. With Colima, Testcontainers needs two settings:
+`mise run test_unit` (`./gradlew test`) runs Postgres through Testcontainers as the `test` environment.
+With Colima, Testcontainers needs two settings:
 
 - The socket on the host. Testcontainers does not read Docker contexts, so `~/.testcontainers.properties` sets
   `docker.host=unix://$HOME/.colima/default/docker.sock`. Every JVM reads it, including IntelliJ.

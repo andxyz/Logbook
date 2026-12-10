@@ -351,7 +351,7 @@ Three notes on this table:
 
 ## What the expert review changed
 
-The review is in `planning/2-api-review.md`. The Postgres reviewer ran each of these on PostgreSQL 18.
+The review is in `planning/2-outdated-api-review.md`. The Postgres reviewer ran each of these on PostgreSQL 18.
 
 | # | Found                                                                                   | Change                                                        |
 |---|-----------------------------------------------------------------------------------------|---------------------------------------------------------------|
