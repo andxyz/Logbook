@@ -5,32 +5,18 @@ for the team of 5 developers. Each developer has an M4 MacBook with 16 GB of RAM
 
 For how the current setup works, see [`why-vm-and-containers.md`](why-vm-and-containers.md).
 
-## Business case in short
+## Business Case
 
-**Do not switch now.** Tune Colima, which costs about CA$1,500 once. At the same time, run OrbStack on two laptops.
+**Recommendation: don't switch now.** Tune Colima, which costs about CA$1,500 once, and try OrbStack on 2 laptops at the same time.
 
-- **True microVMs do not fit this stack.** Firecracker and Kata need Linux KVM, so they cannot run on a Mac. Apple
-  `container` runs one VM per container. It has no Docker API, so Ryuk and Testcontainers do not work, and it never
-  gives memory back. Podman with libkrun gives memory back, but it has no Rosetta. The `linux/amd64` image build would
-  run about 5x slower.
-- **The largest cost is the port forwarder, not RAM.** When it breaks, Testcontainers tests skip until
-  `colima restart`. The estimate is about CA$4,000 a year for the team, but nobody has counted the failures yet. Two
-  cheap fixes can stop it: `network.address` with `TESTCONTAINERS_HOST_OVERRIDE`, or the gRPC port forwarder.
-- **Memory.** Apple's Virtualization.framework does not give freed memory back to macOS. After a test run, the VM
-  keeps its high-water mark, up to 8 GiB, until `colima stop`. A 6 GiB limit caps the worst case.
-- **OrbStack is the best drop-in.** It gives memory back, keeps Rosetta and starts fastest. Five seats cost about
-  CA$662 a year. That pays for itself even in the low failure case, but only if tuned Colima does not fix the
-  forwarder.
-- **Docker Desktop can be free.** That is true only if the company has fewer than 250 staff and less than US$10M
-  revenue.
-- **More RAM is the long-term fix.** Make 24 GB the minimum at the next laptop refresh.
+- **True microVMs don't fit this stack.** Firecracker and Kata need Linux KVM, so they can't run on a Mac. Apple `container` runs a VM per container, but it has no Docker API, so Ryuk and Testcontainers don't work. It also never gives memory back. Podman with libkrun does give memory back but loses Rosetta, so your `linux/amd64` image build would be about 5x slower.
+- **The biggest cost is the broken port forwarder, not RAM.** It makes Testcontainers tests skip until a `colima restart`. A rough guess is CA$4,000 a year for the team, but nobody has counted these incidents. Two cheap fixes might stop it: give Testcontainers the VM's IP address directly (`network.address` plus `TESTCONTAINERS_HOST_OVERRIDE`), or use the gRPC forwarder.
+- **Memory:** Apple's Virtualization.framework doesn't return freed memory to macOS. After a test run the VM stays near its peak, up to the 8 GiB limit, until `colima stop`. Lowering the limit to 6 GiB caps the worst case.
+- **OrbStack** is technically the best drop-in: it returns memory, keeps Rosetta and starts fastest. It costs about CA$662 a year for 5 seats. That pays for itself even in the low-incident case, but only if tuning Colima doesn't fix the forwarder.
+- **Docker Desktop** may be free for you, but only if the company has fewer than 250 staff and less than US$10M revenue. The doc treats that as an open question because I don't know your company's size.
+- **More RAM:** a 24 GB minimum at the next laptop refresh is the honest long-term fix.
 
-The figures rest on [assumptions](#assumptions) that a two-week measurement must confirm. The
-[recommendation](#recommendation) lists the steps and the triggers for each decision.
-
-The facts here were collected on 2026-12-10 by two separate research passes. One looked at the technology. The other
-looked at cost and risk. Both read vendor docs, release notes, issue trackers and two independent benchmarks. Each claim
-links to its source in [Sources](#sources). Vendor claims are marked as vendor claims.
+The doc lists the decision triggers. Several things are still guesses until a 2-week measurement: the dev rate of CA$100/h, the exchange rate, how often the forwarder breaks, and how much memory the VM holds after `test_everything`. The two research passes disagreed on whether `network.address` needs root on `vz`, so the doc lists that as not verified.
 
 ## The problem to solve
 
@@ -165,7 +151,7 @@ This is the true microVM option on a Mac, and it is not ready for this stack:
 RAM in these laptops cannot be upgraded. A 24 GB machine is the real fix for IntelliJ, Gradle, AI agents and a VM that
 share 16 GB. It makes sense at the next laptop refresh, not now.
 
-## Business case
+## Costs in detail
 
 ### Assumptions
 
