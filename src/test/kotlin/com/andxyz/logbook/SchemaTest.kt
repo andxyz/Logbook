@@ -9,6 +9,8 @@ import com.andxyz.logbook.slices.tags.SqlDelightTagRepository
 import com.andxyz.logbook.slices.txs.Money
 import com.andxyz.logbook.slices.txs.NewTx
 import com.andxyz.logbook.slices.txs.SqlDelightTxRepository
+import com.andxyz.logbook.slices.txs.Tx
+import com.andxyz.logbook.slices.txs.TxCreate
 import com.andxyz.logbook.slices.txs.TxEntryType
 import com.andxyz.logbook.slices.txs.providers.TxProvider
 import com.andxyz.logbook.slices.txs.providers.TxProviders
@@ -34,6 +36,7 @@ import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -54,6 +57,8 @@ class SchemaTest {
   private val txs by lazy { SqlDelightTxRepository(db.database) }
 
   private fun unique() = UUID.randomUUID().toString()
+
+  private suspend fun createTx(logbook: Logbook, tx: NewTx): Tx = assertIs<TxCreate.Created>(txs.create(logbook, tx)).tx
 
   private suspend fun newUser(slug: String? = null): User {
     val user = NewUser("google-${unique()}", "${unique()}@example.com", "Sam")
@@ -159,7 +164,7 @@ class SchemaTest {
       TraitBag.EMPTY.with(OilChange, OilChangeData(viscosity = "0W-20", filterReplaced = true))
         .with(CabinAirFilter, Unit)
         .with(Odometer, OdometerData(km = 85_000))
-    val created = txs.create(logbook, NewTx(TxProviders.MrLube, Money(TxEntryType.SPEND, BigDecimal("129.9912")), traits, occurredAt))
+    val created = createTx(logbook, NewTx(TxProviders.MrLube, Money(TxEntryType.SPEND, BigDecimal("129.9912")), traits, occurredAt))
     val found = assertNotNull(txs.findForUser(user.id, created.publicId))
     assertEquals(created, found)
     assertEquals(null, txs.findForUser(newUser().id, created.publicId))
@@ -211,13 +216,13 @@ class SchemaTest {
     val money = Money(TxEntryType.SPEND, BigDecimal("89.99"))
     val full =
       NewTx(TxProviders.MrLube, money, TraitBag.EMPTY, Instant.now(), "ML-44812", "Oil change", "Wiper is worn", mapOf("bay" to "3"))
-    val created = txs.create(logbook, full)
+    val created = createTx(logbook, full)
     assertEquals(created, txs.findForUser(user.id, created.publicId))
     assertEquals(
       listOf("ML-44812", "Oil change", "Wiper is worn", "3"),
       listOf(created.externalId, created.title, created.body, created.meta["bay"]),
     )
-    val bare = txs.create(logbook, NewTx(TxProviders.Manual, money, TraitBag.EMPTY, Instant.now()))
+    val bare = createTx(logbook, NewTx(TxProviders.Manual, money, TraitBag.EMPTY, Instant.now()))
     assertEquals(listOf(null, null, null), listOf(bare.externalId, bare.title, bare.body))
     assertEquals(emptyMap(), bare.meta)
     assertFailsWith<SQLException> { db.execute("UPDATE txs SET meta = '[]' WHERE id = ${bare.id}") }
@@ -245,11 +250,29 @@ class SchemaTest {
   }
 
   @Test
+  fun `a repeated external id gives the tx that has it, even a deleted one`() = runBlocking {
+    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
+    val money = Money(TxEntryType.SPEND, BigDecimal.TEN)
+    val first = createTx(logbook, NewTx(TxProviders.Manual, money, TraitBag.EMPTY, Instant.now(), externalId = "INV-7"))
+    assertEquals(
+      TxCreate.Exists(first.publicId, deleted = false),
+      txs.create(logbook, NewTx(TxProviders.Manual, money, TraitBag.EMPTY, Instant.now(), "INV-7")),
+    )
+    db.execute("UPDATE txs SET deleted_at = now() WHERE id = ${first.id}")
+    assertEquals(
+      TxCreate.Exists(first.publicId, deleted = true),
+      txs.create(logbook, NewTx(TxProviders.Manual, money, TraitBag.EMPTY, Instant.now(), "INV-7")),
+    )
+    assertIs<TxCreate.Created>(txs.create(logbook, NewTx(TxProviders.MrLube, money, TraitBag.EMPTY, Instant.now(), "INV-7")))
+    Unit
+  }
+
+  @Test
   fun `deleting the user who deleted a tx keeps the tx deleted`() = runBlocking {
     val owner = newUser()
     val admin = newUser()
     val logbook = logbooks.create(NewLogbook(owner.id, "Toyota Sienna"))
-    val tx = txs.create(logbook, NewTx(TxProviders.Manual, Money(TxEntryType.SPEND, BigDecimal.ONE), TraitBag.EMPTY, Instant.now()))
+    val tx = createTx(logbook, NewTx(TxProviders.Manual, Money(TxEntryType.SPEND, BigDecimal.ONE), TraitBag.EMPTY, Instant.now()))
     db.execute("UPDATE txs SET deleted_at = now(), deleted_by_user_id = ${admin.id} WHERE id = ${tx.id}")
     db.execute("DELETE FROM users WHERE id = ${admin.id}")
     assertEquals(listOf("t"), db.query("SELECT deleted_at IS NOT NULL AND deleted_by_user_id IS NULL FROM txs WHERE id = ${tx.id}"))
@@ -327,7 +350,7 @@ class SchemaTest {
     val user = newUser()
     val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
     val free = Money(TxEntryType.SPEND, BigDecimal.ZERO)
-    val tx = txs.create(logbook, NewTx(TxProviders.Manual, free, TraitBag.EMPTY, Instant.now()))
+    val tx = createTx(logbook, NewTx(TxProviders.Manual, free, TraitBag.EMPTY, Instant.now()))
     tags.tag(logbook.id, assertNotNull(tags.create(user.id, "Garden shed")).id)
 
     db.execute("DELETE FROM users WHERE id = ${user.id}")

@@ -425,8 +425,8 @@ paths:
       tags: [Txs]
       summary: Create a tx
       description: |
-        Needs an `Idempotency-Key`. A retry with the same key and the same body returns the stored response and
-        creates no second tx.
+        Needs an `Idempotency-Key`. The server checks the key but does not store it yet, so a retry creates a second
+        tx. Until the server stores keys, send an `external_id` to stop a second copy of one record.
 
         A normal session gets these defaults: `entry_type` is `spend`, `currency` is `CAD`, `occurred_at` is now.
         A kiosk session gets no defaults. It must send `entry_type`, `currency`, `occurred_at` and `external_id`.
@@ -463,11 +463,11 @@ paths:
                     odometer:
                       km: 85000
                   meta:
-                    bay: 3
+                    bay: '3'
                     technician: T-118
       responses:
         '201':
-          description: The new tx, or the stored response of an earlier request with the same key.
+          description: The new tx.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/XRequestId'
@@ -495,8 +495,6 @@ paths:
           $ref: '#/components/responses/IdempotencyKeyReused'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
         '503':
           $ref: '#/components/responses/Unavailable'
   /v1/txs/{tx_id}:
@@ -986,7 +984,9 @@ components:
       name: Idempotency-Key
       in: header
       required: true
-      description: A value that the client makes once per create, for example a UUID. Printable ASCII. Keys are kept for 24 hours.
+      description: |
+        A value that the client makes once per create, for example a UUID. Printable ASCII, with or without double
+        quotes. The server checks the key but does not store it yet.
       schema:
         type: string
         minLength: 1
@@ -1221,7 +1221,9 @@ components:
       enum: [spend, fund]
     Amount:
       type: string
-      description: A decimal string, never a JSON number. Not negative, and at most 4 decimals.
+      description: |
+        A decimal string, never a JSON number. Not negative, with up to 15 digits before the point and 4 decimals. A
+        response has at least 2 decimals, such as `5.00`.
       maxLength: 32
       example: '89.99'
     Currency:
@@ -1234,11 +1236,15 @@ components:
     Meta:
       type: object
       description: |
-        Any JSON object that the caller wants to keep with the tx, at most 4,096 bytes as JSON. The API stores it
-        and returns it unchanged. The API never reads it.
-      additionalProperties: true
+        A flat object of strings that the caller wants to keep with the tx. Up to 50 keys of 1 to 40 characters, and
+        each value is a string of up to 500 characters. These are the limits of Stripe's `metadata`. The API stores it
+        and returns it, but its keys can come back in another order. The API never reads it.
+      maxProperties: 50
+      additionalProperties:
+        type: string
+        maxLength: 500
       example:
-        bay: 3
+        bay: '3'
         technician: T-118
     User:
       type: object
@@ -1437,7 +1443,6 @@ components:
         - logbook
         - provided_by
         - original_provided_by
-        - version
         - entry_type
         - amount
         - currency
@@ -1464,7 +1469,7 @@ components:
         version:
           type: integer
           minimum: 1
-          description: 1 for a new tx. Each edit adds 1.
+          description: 1 for a new tx. Each edit adds 1. Not in a response yet. A later release adds it.
           example: 1
         entry_type:
           $ref: '#/components/schemas/EntryType'
@@ -1783,10 +1788,10 @@ components:
           type: string
           maxLength: 64
           description: |
-            Known values: `field_required`, `field_unknown`, `field_read_only`, `too_long`, `amount_invalid`,
-            `amount_too_precise`, `currency_invalid`, `entry_type_invalid`, `occurred_at_invalid`, `trait_unknown`,
-            `trait_not_allowed`, `trait_invalid`, `meta_too_large`, `name_invalid`, `slug_invalid`, `slug_reserved`,
-            `limit_invalid`, `cursor_invalid`.
+            Known values: `field_required`, `field_unknown`, `field_read_only`, `field_invalid`, `too_long`,
+            `amount_invalid`, `amount_too_precise`, `currency_invalid`, `entry_type_invalid`, `occurred_at_invalid`,
+            `trait_unknown`, `trait_not_allowed`, `trait_invalid`, `meta_too_large`, `name_invalid`, `slug_invalid`,
+            `slug_reserved`, `limit_invalid`, `cursor_invalid`.
           example: amount_too_precise
         detail:
           type: string

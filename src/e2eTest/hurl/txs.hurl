@@ -1,0 +1,144 @@
+# No session yet
+POST {{host}}/v1/logbooks/lb_0000000000007/txs
+Idempotency-Key: {{newUuid}}
+{"amount": "1"}
+HTTP 401
+[Asserts]
+jsonpath "$.code" == "unauthenticated"
+
+POST {{host}}/dev/login?user={{user}}-txs
+HTTP 204
+
+POST {{host}}/v1/logbooks
+{"name": "Toyota Sienna"}
+HTTP 201
+[Captures]
+logbook_id: jsonpath "$.id"
+
+# Create: the smallest body gets the defaults
+POST {{host}}/v1/logbooks/{{logbook_id}}/txs
+Idempotency-Key: {{newUuid}}
+{"amount": "5"}
+HTTP 201
+[Captures]
+small_id: jsonpath "$.id"
+[Asserts]
+jsonpath "$.id" matches /^tx_[0-9A-Z]{13}$/
+jsonpath "$.object" == "tx"
+jsonpath "$.logbook" == "{{logbook_id}}"
+jsonpath "$.provided_by" == "manual"
+jsonpath "$.original_provided_by" == "manual"
+jsonpath "$.entry_type" == "spend"
+jsonpath "$.amount" == "5.00"
+jsonpath "$.currency" == "CAD"
+jsonpath "$.external_id" == null
+jsonpath "$.title" == null
+jsonpath "$.body" == null
+jsonpath "$.occurred_at" endsWith "Z"
+
+# Create: a full body
+POST {{host}}/v1/logbooks/{{logbook_id}}/txs
+Idempotency-Key: "{{newUuid}}"
+{
+  "entry_type": "spend",
+  "amount": "89.9900",
+  "currency": "CAD",
+  "occurred_at": "2026-12-01T15:30:00-05:00",
+  "external_id": "ML-44812",
+  "title": "Oil change",
+  "body": "Synthetic oil. Rear wiper blade is worn.",
+  "traits": {
+    "oil_change": {"viscosity": "0W-20", "filter_replaced": true},
+    "engine_air_filter": {},
+    "odometer": {"km": 85000}
+  },
+  "meta": {"bay": "3", "technician": "T-118"}
+}
+HTTP 201
+[Captures]
+oil_id: jsonpath "$.id"
+[Asserts]
+jsonpath "$.amount" == "89.99"
+jsonpath "$.occurred_at" == "2026-12-01T20:30:00Z"
+jsonpath "$.external_id" == "ML-44812"
+jsonpath "$.title" == "Oil change"
+jsonpath "$.traits.oil_change.viscosity" == "0W-20"
+jsonpath "$.traits.odometer.km" == 85000
+jsonpath "$.meta.bay" == "3"
+
+# The same external_id again is 409
+POST {{host}}/v1/logbooks/{{logbook_id}}/txs
+Idempotency-Key: {{newUuid}}
+{"amount": "89.99", "external_id": "ML-44812"}
+HTTP 409
+[Asserts]
+jsonpath "$.code" == "tx_already_exists"
+jsonpath "$.existing_tx" == "{{oil_id}}"
+jsonpath "$.deleted" not exists
+
+# Bad requests
+POST {{host}}/v1/logbooks/{{logbook_id}}/txs
+{"amount": "1"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "idempotency_key_required"
+
+POST {{host}}/v1/logbooks/{{logbook_id}}/txs
+Idempotency-Key: clé
+{"amount": "1"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "idempotency_key_invalid"
+
+POST {{host}}/v1/logbooks/{{logbook_id}}/txs
+Idempotency-Key: {{newUuid}}
+{
+  "amount": 89.99,
+  "entry_type": "refund",
+  "currency": "cad",
+  "occurred_at": "2026-12-01T15:30:00",
+  "title": "",
+  "traits": {"fuel": {}, "odometer": {"km": "85000"}},
+  "meta": {"bay": 3},
+  "provided_by": "mr_lube",
+  "occured_at": "2026-12-01T15:30:00Z"
+}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "validation_failed"
+jsonpath "$.errors" count == 10
+jsonpath "$.errors[?(@.pointer == '#/amount')].code" contains "amount_invalid"
+jsonpath "$.errors[?(@.pointer == '#/entry_type')].code" contains "entry_type_invalid"
+jsonpath "$.errors[?(@.pointer == '#/currency')].code" contains "currency_invalid"
+jsonpath "$.errors[?(@.pointer == '#/occurred_at')].code" contains "occurred_at_invalid"
+jsonpath "$.errors[?(@.pointer == '#/title')].code" contains "field_invalid"
+jsonpath "$.errors[?(@.pointer == '#/traits/fuel')].code" contains "trait_unknown"
+jsonpath "$.errors[?(@.pointer == '#/traits/odometer')].code" contains "trait_invalid"
+jsonpath "$.errors[?(@.pointer == '#/meta/bay')].code" contains "field_invalid"
+jsonpath "$.errors[?(@.pointer == '#/provided_by')].code" contains "field_read_only"
+jsonpath "$.errors[?(@.pointer == '#/occured_at')].code" contains "field_unknown"
+
+POST {{host}}/v1/logbooks/{{logbook_id}}/txs
+Idempotency-Key: {{newUuid}}
+{"amount": "1.23456"}
+HTTP 400
+[Asserts]
+jsonpath "$.errors[0].code" == "amount_too_precise"
+
+POST {{host}}/v1/logbooks/lb_0000000000001/txs
+Idempotency-Key: {{newUuid}}
+{"amount": "1"}
+HTTP 404
+[Asserts]
+jsonpath "$.code" == "not_found"
+
+# Another user cannot add a tx to the logbook
+POST {{host}}/dev/login?user={{user}}-txs-other
+HTTP 204
+
+POST {{host}}/v1/logbooks/{{logbook_id}}/txs
+Idempotency-Key: {{newUuid}}
+{"amount": "1"}
+HTTP 404
+[Asserts]
+jsonpath "$.code" == "not_found"

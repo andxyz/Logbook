@@ -9,7 +9,7 @@ import io.ktor.server.plugins.statuspages.*
 fun Application.configureHttp() {
   install(DefaultHeaders)
   install(StatusPages) {
-    exception<ProblemException> { call, e -> call.respondProblem(e.type, e.detail, e.errors) }
+    exception<ProblemException> { call, e -> call.respondProblem(e) }
     exception<BadRequestException> { call, _ -> call.respondProblem(ProblemType.BODY_INVALID) }
     exception<NotFoundException> { call, _ -> call.respondProblem(ProblemType.NOT_FOUND) }
     exception<Throwable> { call, e ->

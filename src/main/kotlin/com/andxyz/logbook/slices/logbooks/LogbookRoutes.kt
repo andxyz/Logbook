@@ -11,6 +11,7 @@ import com.andxyz.logbook.api.toListResponse
 import com.andxyz.logbook.config.userId
 import com.andxyz.logbook.db.IdPrefix
 import io.ktor.http.*
+import io.ktor.server.application.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.SerialName
@@ -56,6 +57,12 @@ fun Route.logbookRoutes(logbooks: LogbookRepository) {
       call.respond(logbook.toResponse())
     }
   }
+}
+
+/** One of the caller's own logbooks, from the `logbook_id` of the path. Another user's logbook is 404. */
+suspend fun ApplicationCall.ownLogbook(logbooks: LogbookRepository): Logbook {
+  val logbookId = pathId("logbook_id", IdPrefix.LOGBOOK)
+  return logbooks.findForUser(userId, logbookId) ?: throw ProblemException(ProblemType.NOT_FOUND, "No such logbook")
 }
 
 private fun RequestBody.logbookName(): String? {

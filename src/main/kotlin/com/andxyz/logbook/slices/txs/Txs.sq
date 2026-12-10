@@ -16,7 +16,14 @@ VALUES (
   :body,
   :meta
 )
+ON CONFLICT (logbook_id, external_id, origin_provider_id) DO NOTHING
 RETURNING public_id;
+
+selectByExternalId:
+SELECT txs.public_id, txs.deleted_at
+FROM txs
+JOIN providers ON providers.id = txs.origin_provider_id
+WHERE txs.logbook_id = :logbook_id AND txs.external_id = :external_id AND providers.key = :provider_key;
 
 selectForUser:
 SELECT txs.*, logbooks.public_id AS logbook_public_id, provider.key AS provided_by, origin.key AS original_provided_by
