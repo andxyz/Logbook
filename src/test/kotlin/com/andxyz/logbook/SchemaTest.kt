@@ -11,6 +11,7 @@ import com.andxyz.logbook.slices.txs.NewTx
 import com.andxyz.logbook.slices.txs.SqlDelightTxRepository
 import com.andxyz.logbook.slices.txs.TxEntryType
 import com.andxyz.logbook.slices.txs.providers.TxProvidedBy
+import com.andxyz.logbook.slices.txs.providers.TxProviders
 import com.andxyz.logbook.slices.txs.traits.CabinAirFilter
 import com.andxyz.logbook.slices.txs.traits.Odometer
 import com.andxyz.logbook.slices.txs.traits.OdometerData
@@ -233,6 +234,19 @@ class SchemaTest {
     db.execute("UPDATE flyway_schema_history SET checksum = 0 WHERE script = 'R__seed_global_tags.sql'")
     migrate(db.dataSource)
     assertEquals(names, db.query(seeded))
+  }
+
+  @Test
+  fun `the migrations seed the providers of the code, and a second run adds no rows`() {
+    val seeded = "SELECT key || ' ' || name FROM providers ORDER BY id"
+    val rows = db.query(seeded)
+    assertEquals(listOf("manual Manual", "toyota_dealership Toyota Dealership", "mr_lube Mr. Lube"), rows)
+    assertEquals(TxProviders.all.map { it.key }, rows.map { it.substringBefore(' ') })
+    db.execute("UPDATE flyway_schema_history SET checksum = 0 WHERE script = 'R__seed_providers.sql'")
+    migrate(db.dataSource)
+    assertEquals(rows, db.query(seeded))
+    val badKey = assertFailsWith<SQLException> { db.execute("INSERT INTO providers (key, name) VALUES ('Mr-Lube', 'Bad')") }
+    assertTrue("providers_key_check" in badKey.message.orEmpty(), badKey.message)
   }
 
   @Test

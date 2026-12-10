@@ -258,6 +258,84 @@ COMMENT ON COLUMN public.logbooks_tags.updated_at IS 'When the row last changed.
 
 
 --
+-- Name: providers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.providers (
+    id bigint NOT NULL,
+    public_id bigint DEFAULT public.random_public_id() NOT NULL,
+    key text NOT NULL,
+    name text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT providers_key_check CHECK ((key ~ '^[a-z0-9]+(_[a-z0-9]+)*$'::text))
+);
+
+
+--
+-- Name: TABLE providers; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.providers IS 'A business or a person that writes txs, e.g. Mr. Lube. The code holds the trait set of each key';
+
+
+--
+-- Name: COLUMN providers.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.providers.id IS 'Internal key for joins. Never shown in the API';
+
+
+--
+-- Name: COLUMN providers.public_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.providers.public_id IS 'Random ID for URLs, sent as Crockford base32, e.g. 3NQ8ZK4T1W0VX';
+
+
+--
+-- Name: COLUMN providers.key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.providers.key IS 'Stable name in the API and the code, e.g. mr_lube. Never changes';
+
+
+--
+-- Name: COLUMN providers.name; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.providers.name IS 'Display name, e.g. Mr. Lube';
+
+
+--
+-- Name: COLUMN providers.created_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.providers.created_at IS 'When the row was inserted';
+
+
+--
+-- Name: COLUMN providers.updated_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.providers.updated_at IS 'When the row last changed. Set by set_updated_at()';
+
+
+--
+-- Name: providers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.providers ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.providers_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
 -- Name: tags; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -573,6 +651,30 @@ ALTER TABLE ONLY public.logbooks_tags
 
 
 --
+-- Name: providers providers_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.providers
+    ADD CONSTRAINT providers_key_key UNIQUE (key);
+
+
+--
+-- Name: providers providers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.providers
+    ADD CONSTRAINT providers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: providers providers_public_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.providers
+    ADD CONSTRAINT providers_public_id_key UNIQUE (public_id);
+
+
+--
 -- Name: tags tags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -696,6 +798,13 @@ CREATE TRIGGER logbooks_set_updated_at BEFORE UPDATE ON public.logbooks FOR EACH
 --
 
 CREATE TRIGGER logbooks_tags_set_updated_at BEFORE UPDATE ON public.logbooks_tags FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+
+--
+-- Name: providers providers_set_updated_at; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER providers_set_updated_at BEFORE UPDATE ON public.providers FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
 
 --

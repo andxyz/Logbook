@@ -4,6 +4,7 @@ import com.andxyz.logbook.slices.logbooks.Logbooks
 import com.andxyz.logbook.slices.tags.LogbooksTags
 import com.andxyz.logbook.slices.tags.Tags
 import com.andxyz.logbook.slices.txs.Txs
+import com.andxyz.logbook.slices.txs.providers.Providers
 import com.andxyz.logbook.slices.users.Users
 import javax.sql.DataSource
 import org.flywaydb.core.Flyway
@@ -14,7 +15,7 @@ import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
 
 const val POSTGRES_TRANSACTIONAL_LOCK = "flyway.postgresql.transactional.lock"
 
-val AppTables: List<Table> = listOf(Users, Logbooks, Txs, Tags, LogbooksTags)
+val AppTables: List<Table> = listOf(Users, Logbooks, Providers, Txs, Tags, LogbooksTags)
 
 fun migrate(dataSource: DataSource) {
   Flyway.configure()
