@@ -2,59 +2,84 @@ package com.andxyz.logbook.slices.txs
 
 import com.andxyz.logbook.db.AppDatabase
 import com.andxyz.logbook.db.PublicId
+import com.andxyz.logbook.db.inTransaction
 import com.andxyz.logbook.db.io
-import com.andxyz.logbook.db.migrations.Txs as TxRow
 import com.andxyz.logbook.db.retryOnPublicIdCollision
-import com.andxyz.logbook.slices.txs.providers.TxProviders
+import com.andxyz.logbook.slices.logbooks.Logbook
 import com.andxyz.logbook.slices.txs.traits.TraitBag
+import java.math.BigDecimal
+import java.time.Instant
+import kotlinx.serialization.json.JsonObject
 
 interface TxRepository {
-  suspend fun create(tx: NewTx): Tx
+  suspend fun create(logbook: Logbook, tx: NewTx): Tx
 
-  suspend fun find(publicId: PublicId): Tx?
+  /** Null for another user's tx, so its existence stays hidden. */
+  suspend fun findForUser(userId: Long, publicId: PublicId): Tx?
 
-  suspend fun listForLogbook(logbookId: Long): List<Tx>
+  suspend fun listForLogbook(logbook: Logbook): List<Tx>
 }
 
 class SqlDelightTxRepository(private val db: AppDatabase) : TxRepository {
-  override suspend fun create(tx: NewTx): Tx {
-    val provider = TxProviders[tx.providedBy]
-    val unknown = tx.traits.keys - provider.traitKeys
-    require(unknown.isEmpty()) { "${tx.providedBy} may not write traits $unknown" }
+  override suspend fun create(logbook: Logbook, tx: NewTx): Tx {
+    val unknown = tx.traits.keys - tx.provider.traitKeys
+    require(unknown.isEmpty()) { "${tx.provider.key} may not write traits $unknown" }
     return retryOnPublicIdCollision("txs_public_id_key") {
-      db.io {
-        txsQueries
-          .insert(
-            logbook_id = tx.logbookId,
-            provided_by = tx.providedBy,
-            entry_type = tx.money.entryType,
-            total_amount = tx.money.totalAmount,
-            currency_code = tx.money.currencyCode,
-            payload = tx.traits.json,
-            occurred_at = tx.occurredAt,
-          )
-          .executeAsOne()
-          .toTx()
+      db.inTransaction {
+        val publicId =
+          txsQueries
+            .insert(
+              logbook_id = logbook.id,
+              provider_key = tx.provider.key,
+              entry_type = tx.money.entryType,
+              total_amount = tx.money.totalAmount,
+              currency_code = tx.money.currencyCode,
+              payload = tx.traits.json,
+              occurred_at = tx.occurredAt,
+            )
+            .executeAsOne()
+        txsQueries.selectForUser(publicId, logbook.userId, ::toTx).executeAsOne()
       }
     }
   }
 
-  override suspend fun find(publicId: PublicId): Tx? = db.io { txsQueries.selectByPublicId(publicId).executeAsOneOrNull()?.toTx() }
-
-  override suspend fun listForLogbook(logbookId: Long): List<Tx> = db.io {
-    txsQueries.selectForLogbook(logbookId).executeAsList().map { it.toTx() }
+  override suspend fun findForUser(userId: Long, publicId: PublicId): Tx? = db.io {
+    txsQueries.selectForUser(publicId, userId, ::toTx).executeAsOneOrNull()
   }
 
-  private fun TxRow.toTx() =
-    Tx(
-      id = id,
-      publicId = public_id,
-      logbookId = logbook_id,
-      provider = TxProviders[provided_by],
-      money = Money(entry_type, total_amount, currency_code),
-      traits = TraitBag.of(payload),
-      occurredAt = occurred_at,
-      createdAt = created_at,
-      updatedAt = updated_at,
-    )
+  override suspend fun listForLogbook(logbook: Logbook): List<Tx> = db.io {
+    txsQueries.selectForLogbook(logbook.id, ::toTx).executeAsList()
+  }
 }
+
+@Suppress("UNUSED_PARAMETER", "LongParameterList")
+private fun toTx(
+  id: Long,
+  publicId: PublicId,
+  logbookId: Long,
+  entryType: TxEntryType,
+  totalAmount: BigDecimal,
+  currencyCode: String,
+  payload: JsonObject,
+  occurredAt: Instant,
+  createdAt: Instant,
+  updatedAt: Instant,
+  providerId: Long,
+  originProviderId: Long,
+  logbookPublicId: PublicId,
+  providedBy: String,
+  originalProvidedBy: String,
+) =
+  Tx(
+    id = id,
+    publicId = publicId,
+    logbookId = logbookId,
+    logbookPublicId = logbookPublicId,
+    providedBy = providedBy,
+    originalProvidedBy = originalProvidedBy,
+    money = Money(entryType, totalAmount, currencyCode),
+    traits = TraitBag.of(payload),
+    occurredAt = occurredAt,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+  )

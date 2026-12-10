@@ -46,7 +46,7 @@ Not in this pass:
 - [x] 0. Rebase on `origin/main`, add this plan
 - [x] 1. Trait names and checks
 - [x] 2. The `providers` table
-- [ ] 3. `txs.provider_id` and `txs.origin_provider_id` replace `txs.provided_by`
+- [x] 3. `txs.provider_id` and `txs.origin_provider_id` replace `txs.provided_by`
 - [ ] 4. The new `txs` columns and indexes
 - [ ] 5. `POST /v1/logbooks/{logbook_id}/txs`
 - [ ] 6. `GET /v1/logbooks/{logbook_id}/txs`

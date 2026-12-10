@@ -8,7 +8,7 @@ import com.andxyz.logbook.db.pgEnum
 import com.andxyz.logbook.db.publicId
 import com.andxyz.logbook.db.updatedAt
 import com.andxyz.logbook.slices.logbooks.Logbooks
-import com.andxyz.logbook.slices.txs.providers.TxProvidedBy
+import com.andxyz.logbook.slices.txs.providers.Providers
 import com.andxyz.logbook.slices.txs.providers.TxProvider
 import com.andxyz.logbook.slices.txs.traits.TraitBag
 import java.math.BigDecimal
@@ -44,8 +44,6 @@ object Txs : LongIdTable("txs") {
 
   val publicId = publicId()
   val logbookId = reference("logbook_id", Logbooks, onDelete = ReferenceOption.CASCADE).comment("Deleting the logbook deletes its txs")
-  val providedBy =
-    pgEnum<TxProvidedBy>("provided_by", "tx_provided_by").comment("Who reported it, e.g. mr_lube. Limits which trait keys payload may hold")
   val entryType = pgEnum<TxEntryType>("entry_type", "tx_entry_type").comment("spend or fund")
   val totalAmount =
     decimal("total_amount", 19, 4).comment("Whole amount, never negative, e.g. 129.9900. See docs/arch-decision-record/db-money.md")
@@ -56,13 +54,18 @@ object Txs : LongIdTable("txs") {
   val occurredAt = timestampWithTimeZone("occurred_at").comment("When the work was done, e.g. a tire change logged a month later")
   val createdAt = createdAt()
   val updatedAt = updatedAt()
+  val providerId =
+    reference("provider_id", Providers).comment("Provider of the current version, e.g. manual. Limits the trait keys of payload")
+  val originProviderId = reference("origin_provider_id", Providers).comment("Provider that wrote the tx first, e.g. mr_lube. Never changes")
 }
 
 data class Tx(
   val id: Long,
   val publicId: PublicId,
   val logbookId: Long,
-  val provider: TxProvider,
+  val logbookPublicId: PublicId,
+  val providedBy: String,
+  val originalProvidedBy: String,
   val money: Money,
   val traits: TraitBag,
   val occurredAt: Instant,
@@ -71,8 +74,7 @@ data class Tx(
 )
 
 data class NewTx(
-  val logbookId: Long,
-  val providedBy: TxProvidedBy,
+  val provider: TxProvider,
   val money: Money,
   val traits: TraitBag,
   val occurredAt: Instant,

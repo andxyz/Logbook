@@ -10,7 +10,7 @@ import com.andxyz.logbook.slices.txs.Money
 import com.andxyz.logbook.slices.txs.NewTx
 import com.andxyz.logbook.slices.txs.SqlDelightTxRepository
 import com.andxyz.logbook.slices.txs.TxEntryType
-import com.andxyz.logbook.slices.txs.providers.TxProvidedBy
+import com.andxyz.logbook.slices.txs.providers.TxProvider
 import com.andxyz.logbook.slices.txs.providers.TxProviders
 import com.andxyz.logbook.slices.txs.traits.CabinAirFilter
 import com.andxyz.logbook.slices.txs.traits.Odometer
@@ -84,7 +84,6 @@ class SchemaTest {
 
   @Test
   fun `kotlin enums match the postgres enums`() {
-    assertEquals(TxProvidedBy.entries.map { it.name.lowercase() }, db.query("SELECT unnest(enum_range(NULL::tx_provided_by))::text"))
     assertEquals(TxEntryType.entries.map { it.name.lowercase() }, db.query("SELECT unnest(enum_range(NULL::tx_entry_type))::text"))
   }
 
@@ -153,18 +152,20 @@ class SchemaTest {
 
   @Test
   fun `txs round trip their money and traits`() = runBlocking {
-    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
+    val user = newUser()
+    val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
     val occurredAt = Instant.now().truncatedTo(ChronoUnit.MICROS)
     val traits =
       TraitBag.EMPTY.with(OilChange, OilChangeData(viscosity = "0W-20", filterReplaced = true))
         .with(CabinAirFilter, Unit)
         .with(Odometer, OdometerData(km = 85_000))
-    val created =
-      txs.create(
-        NewTx(logbook.id, TxProvidedBy.MR_LUBE, Money(TxEntryType.SPEND, BigDecimal("129.9912")), traits, occurredAt),
-      )
-    val found = assertNotNull(txs.find(created.publicId))
+    val created = txs.create(logbook, NewTx(TxProviders.MrLube, Money(TxEntryType.SPEND, BigDecimal("129.9912")), traits, occurredAt))
+    val found = assertNotNull(txs.findForUser(user.id, created.publicId))
     assertEquals(created, found)
+    assertEquals(null, txs.findForUser(newUser().id, created.publicId))
+    assertEquals(logbook.publicId, found.logbookPublicId)
+    assertEquals("mr_lube", found.providedBy)
+    assertEquals("mr_lube", found.originalProvidedBy)
     assertEquals(BigDecimal("129.9912"), found.money.totalAmount)
     assertEquals("CAD", found.money.currencyCode)
     assertEquals(occurredAt, found.occurredAt)
@@ -182,9 +183,9 @@ class SchemaTest {
     val error =
       assertFailsWith<IllegalArgumentException> {
         txs.create(
+          logbook,
           NewTx(
-            logbook.id,
-            TxProvidedBy.MR_LUBE,
+            TxProviders.MrLube,
             Money(TxEntryType.SPEND, BigDecimal.TEN),
             TraitBag.EMPTY.with(Warranty, WarrantyData(months = 24)),
             Instant.now(),
@@ -192,6 +193,15 @@ class SchemaTest {
         )
       }
     assertTrue("warranty" in error.message.orEmpty(), error.message)
+  }
+
+  @Test
+  fun `a tx needs a provider row`() = runBlocking {
+    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
+    val free = Money(TxEntryType.SPEND, BigDecimal.ZERO)
+    val error =
+      assertFailsWith<SQLException> { txs.create(logbook, NewTx(TxProvider("acme", emptySet()), free, TraitBag.EMPTY, Instant.now())) }
+    assertTrue("provider_id" in error.message.orEmpty(), error.message)
   }
 
   @Test
@@ -266,14 +276,14 @@ class SchemaTest {
     val user = newUser()
     val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
     val free = Money(TxEntryType.SPEND, BigDecimal.ZERO)
-    val tx = txs.create(NewTx(logbook.id, TxProvidedBy.MANUAL, free, TraitBag.EMPTY, Instant.now()))
+    val tx = txs.create(logbook, NewTx(TxProviders.Manual, free, TraitBag.EMPTY, Instant.now()))
     tags.tag(logbook.id, assertNotNull(tags.create(user.id, "Garden shed")).id)
 
     db.execute("DELETE FROM users WHERE id = ${user.id}")
 
     assertEquals(listOf("0"), db.query("SELECT count(*) FROM tags WHERE user_id = ${user.id}"))
     assertEquals(null, logbooks.findForUser(user.id, logbook.publicId))
-    assertEquals(null, txs.find(tx.publicId))
+    assertEquals(listOf("0"), db.query("SELECT count(*) FROM txs WHERE id = ${tx.id}"))
     assertEquals(listOf("0"), db.query("SELECT count(*) FROM logbooks_tags WHERE logbook_id = ${logbook.id}"))
     assertEquals(listOf("0"), db.query("SELECT count(*) FROM logbooks WHERE user_id = ${user.id}"))
   }

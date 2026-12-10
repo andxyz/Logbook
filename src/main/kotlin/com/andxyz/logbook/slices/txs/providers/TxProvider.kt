@@ -28,26 +28,20 @@ object Providers : LongIdTable("providers") {
   val updatedAt = updatedAt()
 }
 
-enum class TxProvidedBy {
-  MANUAL,
-  TOYOTA_DEALERSHIP,
-  MR_LUBE,
-}
-
 /** A provider is the set of traits it may write into `txs.payload`. Each tx holds only the traits that apply. */
-data class TxProvider(val providedBy: TxProvidedBy, val traits: Set<TxTrait<*>>) {
-  val key = providedBy.name.lowercase()
+data class TxProvider(val key: String, val traits: Set<TxTrait<*>>) {
   val traitKeys: Set<String> = traits.mapTo(mutableSetOf()) { it.key }
 }
 
 object TxProviders {
-  val Manual = TxProvider(TxProvidedBy.MANUAL, AllTraits)
-  val ToyotaDealership = TxProvider(TxProvidedBy.TOYOTA_DEALERSHIP, WorkTraits + setOf(Odometer, Receipt, Warranty, NextService))
-  val MrLube = TxProvider(TxProvidedBy.MR_LUBE, setOf(OilChange, EngineAirFilter, CabinAirFilter, Odometer, Receipt, NextService))
+  val Manual = TxProvider("manual", AllTraits)
+  val ToyotaDealership = TxProvider("toyota_dealership", WorkTraits + setOf(Odometer, Receipt, Warranty, NextService))
+  val MrLube = TxProvider("mr_lube", setOf(OilChange, EngineAirFilter, CabinAirFilter, Odometer, Receipt, NextService))
 
   val all = listOf(Manual, ToyotaDealership, MrLube)
 
-  private val byProvidedBy = all.associateBy { it.providedBy }
+  private val byKey = all.associateBy { it.key }
 
-  operator fun get(providedBy: TxProvidedBy): TxProvider = byProvidedBy.getValue(providedBy)
+  /** A provider row that the code does not know has no traits. */
+  operator fun get(key: String): TxProvider = byKey[key] ?: TxProvider(key, emptySet())
 }

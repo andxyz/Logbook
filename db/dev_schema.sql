@@ -65,24 +65,6 @@ COMMENT ON TYPE public.tx_entry_type IS 'spend = money paid out, fund = money re
 
 
 --
--- Name: tx_provided_by; Type: TYPE; Schema: public; Owner: -
---
-
-CREATE TYPE public.tx_provided_by AS ENUM (
-    'manual',
-    'toyota_dealership',
-    'mr_lube'
-);
-
-
---
--- Name: TYPE tx_provided_by; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON TYPE public.tx_provided_by IS 'Who reported a tx, e.g. mr_lube. Selects the TxProvider and its allowed traits';
-
-
---
 -- Name: random_public_id(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -429,7 +411,6 @@ CREATE TABLE public.txs (
     id bigint NOT NULL,
     public_id bigint DEFAULT public.random_public_id() NOT NULL,
     logbook_id bigint NOT NULL,
-    provided_by public.tx_provided_by NOT NULL,
     entry_type public.tx_entry_type NOT NULL,
     total_amount numeric(19,4) NOT NULL,
     currency_code character(3) DEFAULT 'CAD'::bpchar NOT NULL,
@@ -437,6 +418,8 @@ CREATE TABLE public.txs (
     occurred_at timestamp with time zone NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    provider_id bigint NOT NULL,
+    origin_provider_id bigint NOT NULL,
     CONSTRAINT txs_currency_code_check CHECK ((currency_code ~ '^[A-Z]{3}$'::text)),
     CONSTRAINT txs_payload_check CHECK ((jsonb_typeof(payload) = 'object'::text)),
     CONSTRAINT txs_total_amount_check CHECK ((total_amount >= (0)::numeric))
@@ -469,13 +452,6 @@ COMMENT ON COLUMN public.txs.public_id IS 'Random ID for URLs, sent as Crockford
 --
 
 COMMENT ON COLUMN public.txs.logbook_id IS 'Deleting the logbook deletes its txs';
-
-
---
--- Name: COLUMN txs.provided_by; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.txs.provided_by IS 'Who reported it, e.g. mr_lube. Limits which trait keys payload may hold';
 
 
 --
@@ -525,6 +501,20 @@ COMMENT ON COLUMN public.txs.created_at IS 'When the row was inserted';
 --
 
 COMMENT ON COLUMN public.txs.updated_at IS 'When the row last changed. Set by set_updated_at()';
+
+
+--
+-- Name: COLUMN txs.provider_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.provider_id IS 'Provider of the current version, e.g. manual. Limits the trait keys of payload';
+
+
+--
+-- Name: COLUMN txs.origin_provider_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.origin_provider_id IS 'Provider that wrote the tx first, e.g. mr_lube. Never changes';
 
 
 --
@@ -866,6 +856,22 @@ ALTER TABLE ONLY public.tags
 
 ALTER TABLE ONLY public.txs
     ADD CONSTRAINT txs_logbook_id_fkey FOREIGN KEY (logbook_id) REFERENCES public.logbooks(id) ON DELETE CASCADE;
+
+
+--
+-- Name: txs txs_origin_provider_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.txs
+    ADD CONSTRAINT txs_origin_provider_id_fkey FOREIGN KEY (origin_provider_id) REFERENCES public.providers(id);
+
+
+--
+-- Name: txs txs_provider_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.txs
+    ADD CONSTRAINT txs_provider_id_fkey FOREIGN KEY (provider_id) REFERENCES public.providers(id);
 
 
 --
