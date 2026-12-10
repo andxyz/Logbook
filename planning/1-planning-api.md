@@ -5,7 +5,7 @@ write the real handlers.
 
 - Later work is in `planning/99-future-plans.md`.
 - The idempotency design and its sources are in `planning/idempotency-keys.md`.
-- The expert review and the owner's answers are in `planning/2-api-review.md`.
+- The expert review and the owner's answers are in `planning/2-outdated-api-review.md`.
 
 ## Design rules
 
