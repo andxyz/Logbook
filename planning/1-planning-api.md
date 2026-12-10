@@ -51,7 +51,10 @@ App pages and user slugs share `app.logbook.com/{slug}`.
 - All keys are `snake_case`, including the fields inside `traits`.
 - Timestamps are RFC 3339 strings. A request must give an offset (`Z` or `-05:00`). A response is always UTC with `Z`.
 - Money is a decimal string: `"amount": "89.99"`. A JSON number is a double in JavaScript, and a decimal string keeps
-  every digit. The exact input and output rules for `amount` are later work.
+  every digit.
+- `amount` in a request: digits, then an optional point and digits. Up to 15 digits before the point and 4 decimals.
+- `amount` in a response has at least 2 decimals: `89.99`, `5.00`, `12.3456`. The server removes zeros after the
+  second decimal.
 - `amount` maps to `txs.total_amount`. `currency` maps to `txs.currency_code`.
 - A request with a field that the API does not know is rejected with `field_unknown`. A typo such as `occured_at`
   then fails at once and does not create a tx with today's date.
@@ -65,7 +68,8 @@ App pages and user slugs share `app.logbook.com/{slug}`.
 | Tx `title`                    | 1 to 200 characters                     |
 | Tx `body`                     | Up to 5,000 characters                  |
 | Tx `external_id`              | 1 to 255 characters                     |
-| Tx `meta`                     | Up to 4,096 bytes as JSON               |
+| Tx `meta`                     | Up to 50 keys of 1 to 40 characters     |
+| A `meta` value                | A string of up to 500 characters        |
 | A string inside a trait       | Up to 100 characters                    |
 | `Idempotency-Key`             | 1 to 255 printable ASCII characters     |
 | List `limit`                  | 1 to 100. The default is 25             |
@@ -173,6 +177,7 @@ Codes inside `errors`:
 | `field_required`       | A required field is missing                                      |
 | `field_unknown`        | The API does not know that field                                 |
 | `field_read_only`      | The field cannot be set or changed                               |
+| `field_invalid`        | The value has the wrong JSON type, or is empty                   |
 | `too_long`             | A string is over its limit                                       |
 | `amount_invalid`       | Not a decimal string, or negative. Money in uses `entry_type: fund` |
 | `amount_too_precise`   | More than 4 decimals                                             |
@@ -182,7 +187,7 @@ Codes inside `errors`:
 | `trait_unknown`        | No such trait key                                                |
 | `trait_not_allowed`    | The provider may not write that trait key                        |
 | `trait_invalid`        | The data does not fit the trait                                  |
-| `meta_too_large`       | `meta` is over 4,096 bytes                                       |
+| `meta_too_large`       | `meta` has more than 50 keys                                     |
 | `name_invalid`         | A logbook or tag name is empty                                   |
 | `slug_invalid`         | The slug does not fit the format                                 |
 | `slug_reserved`        | The slug is a reserved name                                      |
@@ -368,11 +373,11 @@ A full request from a kiosk:
   "title": "Oil change",
   "body": "Synthetic oil. Rear wiper blade is worn.",
   "traits": {
-    "oil_change": { "spec": "0W-20", "filter_replaced": true },
+    "oil_change": { "viscosity": "0W-20", "filter_replaced": true },
     "engine_air_filter": {},
     "odometer": { "km": 85000 }
   },
-  "meta": { "bay": 3, "technician": "T-118" }
+  "meta": { "bay": "3", "technician": "T-118" }
 }
 ```
 
@@ -394,11 +399,11 @@ The response is 201:
   "title": "Oil change",
   "body": "Synthetic oil. Rear wiper blade is worn.",
   "traits": {
-    "oil_change": { "spec": "0W-20", "filter_replaced": true },
+    "oil_change": { "viscosity": "0W-20", "filter_replaced": true },
     "engine_air_filter": {},
     "odometer": { "km": 85000 }
   },
-  "meta": { "bay": 3, "technician": "T-118" },
+  "meta": { "bay": "3", "technician": "T-118" },
   "created_at": "2026-12-04T14:02:11Z",
   "updated_at": "2026-12-04T14:02:11Z"
 }
@@ -408,8 +413,9 @@ The response is 201:
 
 - `title` and `body` say what the tx was for, like a blog post. Both are optional.
 - `traits` holds the structured data. The provider's trait set limits the keys.
-- `meta` is any JSON object that the caller wants to keep with the tx. The API stores it and returns it unchanged in
-  every response. The API never reads it.
+- `meta` is a flat JSON object that the caller wants to keep with the tx. Each value is a string. The API stores it
+  and returns it in every response, but its keys can come back in another order. The API never reads it. The limits
+  are those of Stripe's `metadata`: <https://docs.stripe.com/api/metadata>.
 - `external_id` is the provider's own number for the record. It is the duplicate check. A trait such as `receipt`
   can show the same number, but only `external_id` is checked.
 - `provided_by` is the provider that wrote the current version. `original_provided_by` is the provider that wrote
