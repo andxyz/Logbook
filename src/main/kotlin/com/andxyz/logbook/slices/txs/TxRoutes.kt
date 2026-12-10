@@ -68,6 +68,8 @@ data class TxResponse(
   @SerialName("updated_at") val updatedAt: String,
 )
 
+@Serializable data class DeletedTxResponse(val id: String, @SerialName("object") val objectType: String, val deleted: Boolean)
+
 fun Tx.toResponse() =
   TxResponse(
     id = publicId.toApiId(IdPrefix.TX),
@@ -109,6 +111,11 @@ fun Route.txRoutes(txs: TxRepository) {
       body.throwIfInvalid()
       val tx = txs.update(call.userId, id, checkNotNull(changes)) ?: throw noSuchTx()
       call.respond(tx.toResponse())
+    }
+    delete {
+      val id = call.pathId("tx_id", IdPrefix.TX)
+      if (!txs.delete(call.userId, id)) throw noSuchTx()
+      call.respond(DeletedTxResponse(id.toApiId(IdPrefix.TX), "tx", deleted = true))
     }
   }
 }

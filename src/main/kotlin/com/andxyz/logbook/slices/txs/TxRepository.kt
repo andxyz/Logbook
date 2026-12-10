@@ -25,6 +25,9 @@ interface TxRepository {
   /** Null for no such tx. An edit that changes no value writes nothing, so `updated_at` and `provided_by` stay. */
   suspend fun update(userId: Long, publicId: PublicId, changes: TxChanges): Tx?
 
+  /** A soft delete: the row stays, and the tx leaves every list and read. False for no such tx, or one already deleted. */
+  suspend fun delete(userId: Long, publicId: PublicId): Boolean
+
   /** Newest `occurred_at` first, with no deleted tx. Null when the cursor is not a tx of the logbook. A deleted tx is still a cursor. */
   suspend fun listForLogbook(logbook: Logbook, limit: Int, cursor: PageCursor? = null, externalId: String? = null): Page<Tx>?
 }
@@ -86,6 +89,10 @@ class SqlDelightTxRepository(private val db: AppDatabase) : TxRepository {
       id = tx.id,
     )
     txsQueries.selectForUser(publicId, userId, ::toTx).executeAsOne()
+  }
+
+  override suspend fun delete(userId: Long, publicId: PublicId): Boolean = db.io {
+    txsQueries.softDelete(user_id = userId, public_id = publicId).value > 0
   }
 
   override suspend fun listForLogbook(logbook: Logbook, limit: Int, cursor: PageCursor?, externalId: String?): Page<Tx>? =

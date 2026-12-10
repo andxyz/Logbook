@@ -76,6 +76,12 @@ class TxRoutesTest {
 
     override suspend fun update(userId: Long, publicId: PublicId, changes: TxChanges): Tx? = updateResult.also { updates += changes }
 
+    var deleteResult = true
+
+    override suspend fun delete(userId: Long, publicId: PublicId): Boolean = deleteResult.also {
+      lists += "delete $userId ${publicId.value}"
+    }
+
     var listResult: Page<Tx>? = Page(emptyList(), hasMore = false)
     val lists = mutableListOf<String>()
 
@@ -441,5 +447,20 @@ class TxRoutesTest {
     app(txs)
     val response = signedInAs(userId).sendJson(HttpMethod.Patch, txPath, """{"title":"x"}""")
     assertEquals(HttpStatusCode.NotFound to "not_found", response.status to response.json().text("code"))
+  }
+
+  @Test
+  fun `delete answers with the deleted shape, and no such tx is 404`() = testApplication {
+    val txs = FakeTxs()
+    app(txs)
+    val client = signedInAs(userId)
+    val deleted = client.delete(txPath)
+    assertEquals(HttpStatusCode.OK, deleted.status)
+    assertEquals(AppJson.parseToJsonElement("""{"id":"tx_0000000000005","object":"tx","deleted":true}"""), deleted.json())
+
+    txs.deleteResult = false
+    val again = client.delete(txPath)
+    assertEquals(HttpStatusCode.NotFound to "not_found", again.status to again.json().text("code"))
+    assertEquals(listOf("delete 42 5", "delete 42 5"), txs.lists)
   }
 }

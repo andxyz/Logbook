@@ -52,7 +52,7 @@ Not in this pass:
 - [x] 6. `GET /v1/logbooks/{logbook_id}/txs`
 - [x] 7. `GET /v1/txs/{tx_id}`
 - [x] 8. `PATCH /v1/txs/{tx_id}`
-- [ ] 9. `DELETE /v1/txs/{tx_id}`
+- [x] 9. `DELETE /v1/txs/{tx_id}`
 - [ ] 10. Result section, after `mise run test_everything` passes
 
 ## Design

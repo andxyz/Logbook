@@ -220,6 +220,41 @@ jsonpath "$.errors[0].code" == "field_read_only"
 jsonpath "$.errors[0].pointer" == "#/external_id"
 jsonpath "$.errors[1].code" == "amount_invalid"
 
+# Delete: the tx leaves every read
+DELETE {{host}}/v1/txs/{{oil_id}}
+HTTP 200
+[Asserts]
+jsonpath "$.id" == "{{oil_id}}"
+jsonpath "$.object" == "tx"
+jsonpath "$.deleted" == true
+
+GET {{host}}/v1/txs/{{oil_id}}
+HTTP 404
+
+DELETE {{host}}/v1/txs/{{oil_id}}
+HTTP 404
+
+GET {{host}}/v1/logbooks/{{logbook_id}}/txs
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 1
+jsonpath "$.data[0].id" == "{{small_id}}"
+
+# A deleted tx still works as a cursor
+GET {{host}}/v1/logbooks/{{logbook_id}}/txs?ending_before={{oil_id}}
+HTTP 200
+[Asserts]
+jsonpath "$.data[0].id" == "{{small_id}}"
+
+# Its external_id stays taken
+POST {{host}}/v1/logbooks/{{logbook_id}}/txs
+Idempotency-Key: {{newUuid}}
+{"amount": "89.99", "external_id": "ML-44812"}
+HTTP 409
+[Asserts]
+jsonpath "$.existing_tx" == "{{oil_id}}"
+jsonpath "$.deleted" == true
+
 # Another user cannot add a tx to the logbook
 POST {{host}}/dev/login?user={{user}}-txs-other
 HTTP 204
@@ -236,13 +271,27 @@ HTTP 404
 [Asserts]
 jsonpath "$.code" == "not_found"
 
-GET {{host}}/v1/txs/{{oil_id}}
+GET {{host}}/v1/txs/{{small_id}}
 HTTP 404
 [Asserts]
 jsonpath "$.code" == "not_found"
 
-PATCH {{host}}/v1/txs/{{oil_id}}
+PATCH {{host}}/v1/txs/{{small_id}}
 {"title": "Mine now"}
 HTTP 404
 [Asserts]
 jsonpath "$.code" == "not_found"
+
+DELETE {{host}}/v1/txs/{{small_id}}
+HTTP 404
+[Asserts]
+jsonpath "$.code" == "not_found"
+
+# The owner still has the tx
+POST {{host}}/dev/login?user={{user}}-txs
+HTTP 204
+
+GET {{host}}/v1/txs/{{small_id}}
+HTTP 200
+[Asserts]
+jsonpath "$.title" == null

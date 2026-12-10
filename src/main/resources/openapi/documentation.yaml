@@ -575,8 +575,9 @@ paths:
       tags: [Txs]
       summary: Soft-delete a tx
       description: |
-        The tx leaves every list and returns 404 from then on. Its `external_id` stays reserved. A second delete
-        returns 404. Only a normal session of the owner can delete.
+        The tx leaves every list and returns 404 from then on. Its `external_id` stays reserved, and a create with it
+        returns 409 `tx_already_exists` with `deleted: true`. A second delete returns 404. The tx still works as a
+        list cursor. Only a normal session of the owner can delete.
       responses:
         '200':
           description: The tx is deleted.
@@ -597,8 +598,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
   /v1/txs/{tx_id}/versions:
     parameters:
       - $ref: '#/components/parameters/TxId'

@@ -293,4 +293,41 @@ class TxApiTest {
     assertEquals(HttpStatusCode.BadRequest, readOnly.status)
     assertEquals(created, client.get(path).json())
   }
+
+  @Test
+  fun `a deleted tx leaves every read, but keeps its external_id and still works as a cursor`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val logbook = client.newLogbook()
+    fun at(day: Int, extra: String = "") = """{"amount":"1","occurred_at":"2026-11-0${day}T12:00:00Z"$extra}"""
+    val older = client.createTx(logbook, at(1)).json().text("id")
+    val gone = client.createTx(logbook, at(2, ""","external_id":"ML-9"""")).json().text("id")
+    val newer = client.createTx(logbook, at(3)).json().text("id")
+    val path = "/v1/txs/$gone"
+
+    assertEquals(HttpStatusCode.NotFound, signedIn().delete(path).status)
+    val deleted = client.delete(path)
+    assertEquals(HttpStatusCode.OK, deleted.status)
+    assertEquals(AppJson.parseToJsonElement("""{"id":"$gone","object":"tx","deleted":true}"""), deleted.json())
+
+    assertEquals(HttpStatusCode.NotFound, client.get(path).status)
+    assertEquals(HttpStatusCode.NotFound, client.delete(path).status)
+    assertEquals(HttpStatusCode.NotFound, client.patch(path, """{"title":"Back"}""").status)
+    assertEquals(listOf(newer, older), client.ids("/v1/logbooks/$logbook/txs"))
+    assertEquals(listOf(older), client.ids("/v1/logbooks/$logbook/txs?starting_after=$gone"))
+    assertEquals(listOf(newer), client.ids("/v1/logbooks/$logbook/txs?ending_before=$gone"))
+    assertEquals(emptyList(), client.ids("/v1/logbooks/$logbook/txs?external_id=ML-9"))
+
+    val again = client.createTx(logbook, """{"amount":"1","external_id":"ML-9"}""")
+    assertEquals(HttpStatusCode.Conflict, again.status)
+    val problem = again.json()
+    assertEquals(listOf(gone, "true"), listOf(problem.text("existing_tx"), problem.text("deleted")))
+
+    val publicId = checkNotNull(PublicId.parseApiId(IdPrefix.TX, gone)).value
+    val row =
+      db.query(
+        "SELECT (deleted_at IS NOT NULL)::text || ' ' || (deleted_by_user_id = logbooks.user_id)::text FROM txs JOIN logbooks ON logbooks.id = txs.logbook_id WHERE txs.public_id = $publicId",
+      )
+    assertEquals(listOf("true true"), row)
+  }
 }
