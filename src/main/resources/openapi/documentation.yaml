@@ -30,9 +30,11 @@ info:
     - Wait 500 ms, then 1 s, 2 s and 4 s, each as a random time between 0 and that value. Stop after 4 retries.
     - When the response has `Retry-After`, wait at least that long.
 servers:
-  - url: https://api.logbook.com
+  - url: https://api.logbook.andxyz.com
     description: Production
-  - url: http://localhost:8080
+  - url: https://staging-api.logbook.andxyz.com
+    description: Staging
+  - url: https://backend.logbook.localhost
     description: Local development
 tags:
   - name: Health
