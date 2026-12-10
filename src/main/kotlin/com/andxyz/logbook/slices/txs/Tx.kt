@@ -11,6 +11,7 @@ import com.andxyz.logbook.slices.logbooks.Logbooks
 import com.andxyz.logbook.slices.txs.providers.Providers
 import com.andxyz.logbook.slices.txs.providers.TxProvider
 import com.andxyz.logbook.slices.txs.traits.TraitBag
+import com.andxyz.logbook.slices.users.Users
 import java.math.BigDecimal
 import java.time.Instant
 import kotlinx.serialization.json.JsonObject
@@ -57,6 +58,15 @@ object Txs : LongIdTable("txs") {
   val providerId =
     reference("provider_id", Providers).comment("Provider of the current version, e.g. manual. Limits the trait keys of payload")
   val originProviderId = reference("origin_provider_id", Providers).comment("Provider that wrote the tx first, e.g. mr_lube. Never changes")
+  val title = text("title").nullable().comment("Short label, e.g. Oil change. 1 to 200 characters")
+  val body = text("body").nullable().comment("Free text, e.g. Rear wiper blade is worn. Up to 5,000 characters")
+  val meta = jsonb<JsonObject>("meta", AppJson).comment("""The caller's own flat strings, e.g. {"bay":"3"}. The API never reads it""")
+  val externalId = text("external_id").nullable().comment("The provider's own ID, e.g. ML-44812. Unique per logbook and origin provider")
+  val deletedAt = timestampWithTimeZone("deleted_at").nullable().comment("When the owner deleted the tx. Null while it is live")
+  val deletedByUserId =
+    reference("deleted_by_user_id", Users, onDelete = ReferenceOption.SET_NULL)
+      .nullable()
+      .comment("Who deleted the tx. Null when it is live or when that user is gone")
 }
 
 data class Tx(
@@ -67,7 +77,11 @@ data class Tx(
   val providedBy: String,
   val originalProvidedBy: String,
   val money: Money,
+  val externalId: String?,
+  val title: String?,
+  val body: String?,
   val traits: TraitBag,
+  val meta: Map<String, String>,
   val occurredAt: Instant,
   val createdAt: Instant,
   val updatedAt: Instant,
@@ -78,4 +92,8 @@ data class NewTx(
   val money: Money,
   val traits: TraitBag,
   val occurredAt: Instant,
+  val externalId: String? = null,
+  val title: String? = null,
+  val body: String? = null,
+  val meta: Map<String, String> = emptyMap(),
 )

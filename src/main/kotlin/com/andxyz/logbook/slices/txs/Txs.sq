@@ -1,5 +1,7 @@
 insert:
-INSERT INTO txs (logbook_id, provider_id, origin_provider_id, entry_type, total_amount, currency_code, payload, occurred_at)
+INSERT INTO txs (
+  logbook_id, provider_id, origin_provider_id, entry_type, total_amount, currency_code, payload, occurred_at, external_id, title, body, meta
+)
 VALUES (
   :logbook_id,
   (SELECT id FROM providers WHERE key = :provider_key),
@@ -8,7 +10,11 @@ VALUES (
   :total_amount,
   :currency_code,
   :payload,
-  :occurred_at
+  :occurred_at,
+  :external_id,
+  :title,
+  :body,
+  :meta
 )
 RETURNING public_id;
 

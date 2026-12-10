@@ -10,6 +10,8 @@ import com.andxyz.logbook.slices.txs.traits.TraitBag
 import java.math.BigDecimal
 import java.time.Instant
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 
 interface TxRepository {
   suspend fun create(logbook: Logbook, tx: NewTx): Tx
@@ -36,6 +38,10 @@ class SqlDelightTxRepository(private val db: AppDatabase) : TxRepository {
               currency_code = tx.money.currencyCode,
               payload = tx.traits.json,
               occurred_at = tx.occurredAt,
+              external_id = tx.externalId,
+              title = tx.title,
+              body = tx.body,
+              meta = tx.meta.toJson(),
             )
             .executeAsOne()
         txsQueries.selectForUser(publicId, logbook.userId, ::toTx).executeAsOne()
@@ -66,6 +72,12 @@ private fun toTx(
   updatedAt: Instant,
   providerId: Long,
   originProviderId: Long,
+  title: String?,
+  body: String?,
+  meta: JsonObject,
+  externalId: String?,
+  deletedAt: Instant?,
+  deletedByUserId: Long?,
   logbookPublicId: PublicId,
   providedBy: String,
   originalProvidedBy: String,
@@ -78,8 +90,14 @@ private fun toTx(
     providedBy = providedBy,
     originalProvidedBy = originalProvidedBy,
     money = Money(entryType, totalAmount, currencyCode),
+    externalId = externalId,
+    title = title,
+    body = body,
     traits = TraitBag.of(payload),
+    meta = meta.mapValues { it.value.jsonPrimitive.content },
     occurredAt = occurredAt,
     createdAt = createdAt,
     updatedAt = updatedAt,
   )
+
+private fun Map<String, String>.toJson() = JsonObject(mapValues { JsonPrimitive(it.value) })

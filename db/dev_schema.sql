@@ -420,7 +420,15 @@ CREATE TABLE public.txs (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     provider_id bigint NOT NULL,
     origin_provider_id bigint NOT NULL,
+    title text,
+    body text,
+    meta jsonb DEFAULT '{}'::jsonb NOT NULL,
+    external_id text,
+    deleted_at timestamp with time zone,
+    deleted_by_user_id bigint,
     CONSTRAINT txs_currency_code_check CHECK ((currency_code ~ '^[A-Z]{3}$'::text)),
+    CONSTRAINT txs_external_id_check CHECK (((length(external_id) >= 1) AND (length(external_id) <= 255))),
+    CONSTRAINT txs_meta_check CHECK ((jsonb_typeof(meta) = 'object'::text)),
     CONSTRAINT txs_payload_check CHECK ((jsonb_typeof(payload) = 'object'::text)),
     CONSTRAINT txs_total_amount_check CHECK ((total_amount >= (0)::numeric))
 );
@@ -515,6 +523,48 @@ COMMENT ON COLUMN public.txs.provider_id IS 'Provider of the current version, e.
 --
 
 COMMENT ON COLUMN public.txs.origin_provider_id IS 'Provider that wrote the tx first, e.g. mr_lube. Never changes';
+
+
+--
+-- Name: COLUMN txs.title; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.title IS 'Short label, e.g. Oil change. 1 to 200 characters';
+
+
+--
+-- Name: COLUMN txs.body; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.body IS 'Free text, e.g. Rear wiper blade is worn. Up to 5,000 characters';
+
+
+--
+-- Name: COLUMN txs.meta; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.meta IS 'The caller''s own flat strings, e.g. {"bay":"3"}. The API never reads it';
+
+
+--
+-- Name: COLUMN txs.external_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.external_id IS 'The provider''s own ID, e.g. ML-44812. Unique per logbook and origin provider';
+
+
+--
+-- Name: COLUMN txs.deleted_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.deleted_at IS 'When the owner deleted the tx. Null while it is live';
+
+
+--
+-- Name: COLUMN txs.deleted_by_user_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.deleted_by_user_id IS 'Who deleted the tx. Null when it is live or when that user is gone';
 
 
 --
@@ -763,10 +813,17 @@ CREATE UNIQUE INDEX tags_user_id_name_key ON public.tags USING btree (user_id, n
 
 
 --
--- Name: txs_logbook_id_occurred_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: txs_logbook_external_id_origin_provider_key; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX txs_logbook_id_occurred_at_idx ON public.txs USING btree (logbook_id, occurred_at DESC);
+CREATE UNIQUE INDEX txs_logbook_external_id_origin_provider_key ON public.txs USING btree (logbook_id, external_id, origin_provider_id);
+
+
+--
+-- Name: txs_logbook_occurred_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX txs_logbook_occurred_idx ON public.txs USING btree (logbook_id, occurred_at DESC, id DESC);
 
 
 --
@@ -848,6 +905,14 @@ ALTER TABLE ONLY public.logbooks
 
 ALTER TABLE ONLY public.tags
     ADD CONSTRAINT tags_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: txs txs_deleted_by_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.txs
+    ADD CONSTRAINT txs_deleted_by_user_id_fkey FOREIGN KEY (deleted_by_user_id) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --

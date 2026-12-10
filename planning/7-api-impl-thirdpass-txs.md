@@ -47,7 +47,7 @@ Not in this pass:
 - [x] 1. Trait names and checks
 - [x] 2. The `providers` table
 - [x] 3. `txs.provider_id` and `txs.origin_provider_id` replace `txs.provided_by`
-- [ ] 4. The new `txs` columns and indexes
+- [x] 4. The new `txs` columns and indexes
 - [ ] 5. `POST /v1/logbooks/{logbook_id}/txs`
 - [ ] 6. `GET /v1/logbooks/{logbook_id}/txs`
 - [ ] 7. `GET /v1/txs/{tx_id}`

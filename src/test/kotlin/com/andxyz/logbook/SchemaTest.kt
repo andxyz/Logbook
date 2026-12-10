@@ -205,6 +205,57 @@ class SchemaTest {
   }
 
   @Test
+  fun `txs round trip their title, body, meta and external id`() = runBlocking {
+    val user = newUser()
+    val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
+    val money = Money(TxEntryType.SPEND, BigDecimal("89.99"))
+    val full =
+      NewTx(TxProviders.MrLube, money, TraitBag.EMPTY, Instant.now(), "ML-44812", "Oil change", "Wiper is worn", mapOf("bay" to "3"))
+    val created = txs.create(logbook, full)
+    assertEquals(created, txs.findForUser(user.id, created.publicId))
+    assertEquals(
+      listOf("ML-44812", "Oil change", "Wiper is worn", "3"),
+      listOf(created.externalId, created.title, created.body, created.meta["bay"]),
+    )
+    val bare = txs.create(logbook, NewTx(TxProviders.Manual, money, TraitBag.EMPTY, Instant.now()))
+    assertEquals(listOf(null, null, null), listOf(bare.externalId, bare.title, bare.body))
+    assertEquals(emptyMap(), bare.meta)
+    assertFailsWith<SQLException> { db.execute("UPDATE txs SET meta = '[]' WHERE id = ${bare.id}") }
+    assertFailsWith<SQLException> { db.execute("UPDATE txs SET external_id = '' WHERE id = ${bare.id}") }
+    Unit
+  }
+
+  @Test
+  fun `an external id is unique per logbook and origin provider`() = runBlocking {
+    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
+    val other = logbooks.create(NewLogbook(newUser().id, "Bike"))
+    fun insert(logbookId: Long, providerKey: String, externalId: String?) =
+      db.execute(
+        """
+        INSERT INTO txs (logbook_id, provider_id, origin_provider_id, entry_type, total_amount, occurred_at, external_id)
+        SELECT $logbookId, id, id, 'spend', 1, now(), ${externalId?.let { "'$it'" } ?: "NULL"} FROM providers WHERE key = '$providerKey'
+        """,
+      )
+    insert(logbook.id, "mr_lube", "INV-1")
+    insert(logbook.id, "toyota_dealership", "INV-1")
+    insert(other.id, "mr_lube", "INV-1")
+    repeat(2) { insert(logbook.id, "mr_lube", null) }
+    val error = assertFailsWith<SQLException> { insert(logbook.id, "mr_lube", "INV-1") }
+    assertTrue(error.isUniqueViolation("txs_logbook_external_id_origin_provider_key"), error.message)
+  }
+
+  @Test
+  fun `deleting the user who deleted a tx keeps the tx deleted`() = runBlocking {
+    val owner = newUser()
+    val admin = newUser()
+    val logbook = logbooks.create(NewLogbook(owner.id, "Toyota Sienna"))
+    val tx = txs.create(logbook, NewTx(TxProviders.Manual, Money(TxEntryType.SPEND, BigDecimal.ONE), TraitBag.EMPTY, Instant.now()))
+    db.execute("UPDATE txs SET deleted_at = now(), deleted_by_user_id = ${admin.id} WHERE id = ${tx.id}")
+    db.execute("DELETE FROM users WHERE id = ${admin.id}")
+    assertEquals(listOf("t"), db.query("SELECT deleted_at IS NOT NULL AND deleted_by_user_id IS NULL FROM txs WHERE id = ${tx.id}"))
+  }
+
+  @Test
   fun `tag names are unique per owner and case-insensitive`() = runBlocking {
     val sam = newUser()
     val alice = newUser()
