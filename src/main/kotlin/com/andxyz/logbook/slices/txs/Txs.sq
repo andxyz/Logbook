@@ -61,7 +61,7 @@ SET provider_id = (SELECT id FROM providers WHERE key = :provider_key),
     meta = :meta
 WHERE id = :id;
 
-selectPageFirst:
+selectFirstPage:
 SELECT txs.*, logbooks.public_id AS logbook_public_id, provider.key AS provided_by, origin.key AS original_provided_by
 FROM txs
 JOIN logbooks ON logbooks.id = txs.logbook_id
@@ -91,7 +91,7 @@ WHERE txs.logbook_id = :logbook_id AND txs.deleted_at IS NULL AND (txs.occurred_
 ORDER BY txs.occurred_at ASC, txs.id ASC
 LIMIT :limit;
 
-selectPageFirstByExternalId:
+selectFirstPageByExternalId:
 SELECT txs.*, logbooks.public_id AS logbook_public_id, provider.key AS provided_by, origin.key AS original_provided_by
 FROM txs
 JOIN logbooks ON logbooks.id = txs.logbook_id

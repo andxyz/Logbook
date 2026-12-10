@@ -16,7 +16,7 @@ import com.andxyz.logbook.slices.logbooks.ownLogbook
 import com.andxyz.logbook.slices.txs.providers.TxProvider
 import com.andxyz.logbook.slices.txs.providers.TxProviders
 import com.andxyz.logbook.slices.txs.traits.TraitBag
-import com.andxyz.logbook.slices.txs.traits.TraitsRead
+import com.andxyz.logbook.slices.txs.traits.TraitParseResult
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.*
@@ -41,12 +41,12 @@ private const val META_KEY_MAX_LENGTH = 40
 private const val META_VALUE_MAX_LENGTH = 500
 private const val IDEMPOTENCY_KEY_MAX_LENGTH = 255
 private const val AMOUNT_MIN_DECIMALS = 2
-private val AMOUNT = Regex("""^\d{1,15}(\.\d+)?$""")
-private val CURRENCY = Regex("^[A-Z]{3}$")
+private val AMOUNT_PATTERN = Regex("""^\d{1,15}(\.\d+)?$""")
+private val CURRENCY_PATTERN = Regex("^[A-Z]{3}$")
 
 private val CREATE_FIELDS = setOf("entry_type", "amount", "currency", "occurred_at", "external_id", "title", "body", "traits", "meta")
 private val UPDATE_FIELDS = CREATE_FIELDS - "external_id"
-private val SERVER_FIELDS = setOf("id", "object", "logbook", "provided_by", "original_provided_by", "created_at", "updated_at")
+private val READ_ONLY_FIELDS = setOf("id", "object", "logbook", "provided_by", "original_provided_by", "created_at", "updated_at")
 
 @Serializable
 data class TxResponse(
@@ -100,27 +100,27 @@ fun Route.txRoutes(txs: TxRepository) {
   route("/txs/{tx_id}") {
     get {
       val id = call.pathId("tx_id", IdPrefix.TX)
-      val tx = txs.findForUser(call.userId, id) ?: throw noSuchTx()
+      val tx = txs.findForUser(call.userId, id) ?: throw txNotFound()
       call.respond(tx.toResponse())
     }
     patch {
       val id = call.pathId("tx_id", IdPrefix.TX)
       val body = call.receiveRequestBody()
-      body.allowFields(writable = UPDATE_FIELDS, readOnly = SERVER_FIELDS + "external_id")
+      body.allowFields(writable = UPDATE_FIELDS, readOnly = READ_ONLY_FIELDS + "external_id")
       val changes = body.txChanges(call.sessionProvider())
       body.throwIfInvalid()
-      val tx = txs.update(call.userId, id, checkNotNull(changes)) ?: throw noSuchTx()
+      val tx = txs.update(call.userId, id, checkNotNull(changes)) ?: throw txNotFound()
       call.respond(tx.toResponse())
     }
     delete {
       val id = call.pathId("tx_id", IdPrefix.TX)
-      if (!txs.delete(call.userId, id)) throw noSuchTx()
+      if (!txs.delete(call.userId, id)) throw txNotFound()
       call.respond(DeletedTxResponse(id.toApiId(IdPrefix.TX), "tx", deleted = true))
     }
   }
 }
 
-private fun noSuchTx() = ProblemException(ProblemType.NOT_FOUND, "No such tx")
+private fun txNotFound() = ProblemException(ProblemType.NOT_FOUND, "No such tx")
 
 /** Txs of one of the caller's own logbooks. Another user's logbook is 404. */
 fun Route.logbookTxRoutes(logbooks: LogbookRepository, txs: TxRepository) {
@@ -136,12 +136,12 @@ fun Route.logbookTxRoutes(logbooks: LogbookRepository, txs: TxRepository) {
       call.requireIdempotencyKey()
       val logbook = call.ownLogbook(logbooks)
       val body = call.receiveRequestBody()
-      body.allowFields(writable = CREATE_FIELDS, readOnly = SERVER_FIELDS)
+      body.allowFields(writable = CREATE_FIELDS, readOnly = READ_ONLY_FIELDS)
       val tx = body.newTx(call.sessionProvider())
       body.throwIfInvalid()
       when (val result = txs.create(logbook, checkNotNull(tx))) {
-        is TxCreate.Created -> call.respond(HttpStatusCode.Created, result.tx.toResponse())
-        is TxCreate.Exists ->
+        is TxCreateResult.Created -> call.respond(HttpStatusCode.Created, result.tx.toResponse())
+        is TxCreateResult.AlreadyExists ->
           throw ProblemException(
             ProblemType.TX_ALREADY_EXISTS,
             "This logbook already has a tx with external_id ${tx.externalId}",
@@ -165,7 +165,7 @@ private fun ApplicationCall.externalIdFilter(): String? {
   throw ProblemException(ProblemType.VALIDATION_FAILED, "The list parameters are invalid", listOf(error))
 }
 
-/** Every session is a normal session for now, so `manual` writes every tx. A kiosk session gives its business later. */
+/** Every session is a normal session for now, so `manual` writes every tx. A kiosk session will give the provider of its business. */
 private fun ApplicationCall.sessionProvider(): TxProvider = TxProviders.Manual
 
 /** The key is checked but not stored yet, so a retry still makes a second tx. */
@@ -185,7 +185,7 @@ private fun RequestBody.newTx(provider: TxProvider): NewTx? {
   val externalId = text("external_id", EXTERNAL_ID_MAX_LENGTH, allowEmpty = false)
   val title = text("title", TITLE_MAX_LENGTH, allowEmpty = false)
   val body = text("body", BODY_MAX_LENGTH, allowEmpty = true)
-  val traits = if (json["traits"] == null) TraitBag.EMPTY else traits(provider)?.first
+  val traits = if (json["traits"] == null) TraitBag.EMPTY else traits(provider)
   val meta = if (json["meta"] == null) emptyMap() else meta()
   if (amount == null || traits == null || meta == null) return null
   return NewTx(
@@ -205,15 +205,16 @@ private fun RequestBody.txChanges(provider: TxProvider): TxChanges? {
   val entryType = entryType()
   val currency = currency()
   val occurredAt = occurredAt()
-  val title = nullableText("title", TITLE_MAX_LENGTH, allowEmpty = false)
-  val body = nullableText("body", BODY_MAX_LENGTH, allowEmpty = true)
-  val traits = if (json["traits"] == null) TraitBag.EMPTY to emptySet() else traits(provider, removable = true)
+  val title = textChange("title", TITLE_MAX_LENGTH, allowEmpty = false)
+  val body = textChange("body", BODY_MAX_LENGTH, allowEmpty = true)
+  val removedTraits = removedTraitKeys()
+  val traits = if (json["traits"] == null) TraitBag.EMPTY else traits(provider, removedTraits)
   val meta = if (json["meta"] == null) null else meta()
   if (traits == null || (json["meta"] != null && meta == null)) return null
-  return TxChanges(provider, entryType, amount, currency, occurredAt, title, body, traits.first, traits.second, meta)
+  return TxChanges(provider, entryType, amount, currency, occurredAt, title, body, traits, removedTraits, meta)
 }
 
-private fun RequestBody.stringOrError(field: String, code: String, detail: String): String? {
+private fun RequestBody.readString(field: String, code: String, detail: String): String? {
   val value = json[field] ?: return null
   val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
   if (text == null) error(field, code, detail)
@@ -226,8 +227,8 @@ private fun RequestBody.amount(required: Boolean): BigDecimal? {
     return null
   }
   val detail = "amount must be a decimal string such as \"89.99\", with up to 15 digits before the point"
-  val text = stringOrError("amount", "amount_invalid", detail) ?: return null
-  if (!AMOUNT.matches(text)) {
+  val text = readString("amount", "amount_invalid", detail) ?: return null
+  if (!AMOUNT_PATTERN.matches(text)) {
     error("amount", "amount_invalid", detail)
     return null
   }
@@ -240,24 +241,30 @@ private fun RequestBody.amount(required: Boolean): BigDecimal? {
 }
 
 private fun RequestBody.entryType(): TxEntryType? {
-  val text = stringOrError("entry_type", "entry_type_invalid", "entry_type must be spend or fund") ?: return null
-  return TxEntryType.entries.firstOrNull { it.name.lowercase() == text }
-    ?: null.also { error("entry_type", "entry_type_invalid", "entry_type must be spend or fund") }
+  val text = readString("entry_type", "entry_type_invalid", "entry_type must be spend or fund") ?: return null
+  val entryType = TxEntryType.entries.firstOrNull { it.name.lowercase() == text }
+  if (entryType == null) error("entry_type", "entry_type_invalid", "entry_type must be spend or fund")
+  return entryType
 }
 
 private fun RequestBody.currency(): String? {
   val detail = "currency must be 3 capital letters, such as CAD"
-  val text = stringOrError("currency", "currency_invalid", detail) ?: return null
-  return text.takeIf { CURRENCY.matches(it) } ?: null.also { error("currency", "currency_invalid", detail) }
+  val text = readString("currency", "currency_invalid", detail) ?: return null
+  if (!CURRENCY_PATTERN.matches(text)) {
+    error("currency", "currency_invalid", detail)
+    return null
+  }
+  return text
 }
 
 private fun RequestBody.occurredAt(): Instant? {
   val detail = "occurred_at must be an RFC 3339 timestamp with an offset, such as 2026-12-01T15:30:00-05:00"
-  val text = stringOrError("occurred_at", "occurred_at_invalid", detail) ?: return null
+  val text = readString("occurred_at", "occurred_at_invalid", detail) ?: return null
   return try {
     OffsetDateTime.parse(text).toInstant()
   } catch (_: DateTimeParseException) {
-    null.also { error("occurred_at", "occurred_at_invalid", detail) }
+    error("occurred_at", "occurred_at_invalid", detail)
+    null
   }
 }
 
@@ -271,24 +278,28 @@ private fun RequestBody.text(field: String, maxLength: Int, allowEmpty: Boolean)
   return text
 }
 
-private fun RequestBody.nullableText(field: String, maxLength: Int, allowEmpty: Boolean): Sent<String?>? =
+private fun RequestBody.textChange(field: String, maxLength: Int, allowEmpty: Boolean): Change<String?>? =
   when (json[field]) {
     null -> null
-    JsonNull -> Sent(null)
-    else -> text(field, maxLength, allowEmpty)?.let { Sent(it) }
+    JsonNull -> Change(null)
+    else -> text(field, maxLength, allowEmpty)?.let { Change(it) }
   }
 
-/** The traits to write, and in an edit the keys to remove, which the request sends as `null`. */
-private fun RequestBody.traits(provider: TxProvider, removable: Boolean = false): Pair<TraitBag, Set<String>>? {
+/** The trait keys that an edit sends as `null`, to remove them. */
+private fun RequestBody.removedTraitKeys(): Set<String> = (json["traits"] as? JsonObject)?.filterValues { it == JsonNull }?.keys.orEmpty()
+
+private fun RequestBody.traits(provider: TxProvider, removedKeys: Set<String> = emptySet()): TraitBag? {
   val value = json["traits"]
   if (value !is JsonObject) {
     error("traits", "field_invalid", "traits must be an object")
     return null
   }
-  val removed = if (removable) value.filterValues { it == JsonNull }.keys else emptySet()
-  return when (val read = TraitBag.readRequest(JsonObject(value - removed), provider)) {
-    is TraitsRead.Valid -> read.traits to removed
-    is TraitsRead.Invalid -> null.also { read.errors.forEach { error(listOf("traits", it.key), it.code, it.detail) } }
+  return when (val result = TraitBag.parseRequest(JsonObject(value - removedKeys), provider)) {
+    is TraitParseResult.Valid -> result.traits
+    is TraitParseResult.Invalid -> {
+      result.errors.forEach { error(listOf("traits", it.key), it.code, it.detail) }
+      null
+    }
   }
 }
 
@@ -302,11 +313,11 @@ private fun RequestBody.meta(): Map<String, String>? {
     error("meta", "meta_too_large", "meta has more than $META_MAX_KEYS keys")
     return null
   }
-  val meta = value.mapNotNull { (key, element) -> metaEntry(key, element)?.let { key to it } }
+  val meta = value.mapNotNull { (key, element) -> metaValue(key, element)?.let { key to it } }
   return if (meta.size == value.size) meta.toMap() else null
 }
 
-private fun RequestBody.metaEntry(key: String, element: JsonElement): String? {
+private fun RequestBody.metaValue(key: String, element: JsonElement): String? {
   val path = listOf("meta", key)
   val text = (element as? JsonPrimitive)?.takeIf { it.isString && it !is JsonNull }?.content
   when {

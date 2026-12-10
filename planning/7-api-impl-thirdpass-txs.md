@@ -263,8 +263,8 @@ Not in this pass:
 
 - `Txs.sq`: `insert` with `ON CONFLICT (logbook_id, external_id, origin_provider_id) DO NOTHING RETURNING id`,
   and `selectByExternalId` for the 409. That query reads a deleted tx too.
-- `TxRepository.create(logbook, tx)` returns `TxCreate.Created` with the new tx, or `TxCreate.Exists` with the ID of
-  the tx that already has the `external_id`.
+- `TxRepository.create(logbook, tx)` returns `TxCreateResult.Created` with the new tx, or
+  `TxCreateResult.AlreadyExists` with the ID of the tx that already has the `external_id`.
   `retryOnPublicIdCollision("txs_public_id_key")` is around the whole flow.
 - `slices/txs/TxRoutes.kt`: `TxResponse`, `Tx.toResponse()`, `Route.logbookTxRoutes(logbooks, txs)`, and the body
   reader that step 8 uses again. `Repositories` gets `txs`.
@@ -280,7 +280,7 @@ Not in this pass:
 
 ### 6. `GET /v1/logbooks/{logbook_id}/txs`
 
-- `Txs.sq`: `selectPageFirst`, `selectPageAfter` and `selectPageBefore`, each with a second form
+- `Txs.sq`: `selectFirstPage`, `selectPageAfter` and `selectPageBefore`, each with a second form
   `...ByExternalId`, and `selectCursor`, which reads a deleted tx too.
 - `TxRepository.listForLogbook(logbook, limit, cursor, externalId)`. Reuse `listParams(IdPrefix.TX)`, `Page`,
   `toListResponse` and `cursorNotInList`.

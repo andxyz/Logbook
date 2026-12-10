@@ -44,13 +44,13 @@ class TraitBag private constructor(val json: JsonObject) {
 
     fun of(json: JsonObject) = TraitBag(json)
 
-    /** Reads the `traits` of a request strictly, unlike [get], which reads a stored payload leniently. */
-    fun readRequest(json: JsonObject, provider: TxProvider): TraitsRead {
+    /** Parses the `traits` of a request strictly. [get] reads a stored payload leniently, so an old row still loads. */
+    fun parseRequest(json: JsonObject, provider: TxProvider): TraitParseResult {
       val errors = mutableListOf<TraitError>()
       val canonical = mutableMapOf<String, JsonElement>()
       json.forEach { (key, value) ->
         val trait = byKey[key]
-        val data = if (trait != null && key in provider.traitKeys) trait.canonical(value) else null
+        val data = if (trait != null && key in provider.traitKeys) trait.canonicalOrNull(value) else null
         when {
           trait == null -> errors += TraitError(key, "trait_unknown", "$key is not a trait")
           key !in provider.traitKeys -> errors += TraitError(key, "trait_not_allowed", "${provider.key} may not write $key")
@@ -58,10 +58,10 @@ class TraitBag private constructor(val json: JsonObject) {
           else -> canonical[key] = data
         }
       }
-      return if (errors.isEmpty()) TraitsRead.Valid(TraitBag(JsonObject(canonical))) else TraitsRead.Invalid(errors)
+      return if (errors.isEmpty()) TraitParseResult.Valid(TraitBag(JsonObject(canonical))) else TraitParseResult.Invalid(errors)
     }
 
-    private fun <D : Any> TxTrait<D>.canonical(value: JsonElement): JsonElement? {
+    private fun <D : Any> TxTrait<D>.canonicalOrNull(value: JsonElement): JsonElement? {
       if (value !is JsonObject || value.hasLongString()) return null
       val data =
         try {
@@ -86,8 +86,8 @@ class TraitBag private constructor(val json: JsonObject) {
 
 data class TraitError(val key: String, val code: String, val detail: String)
 
-sealed interface TraitsRead {
-  data class Valid(val traits: TraitBag) : TraitsRead
+sealed interface TraitParseResult {
+  data class Valid(val traits: TraitBag) : TraitParseResult
 
-  data class Invalid(val errors: List<TraitError>) : TraitsRead
+  data class Invalid(val errors: List<TraitError>) : TraitParseResult
 }

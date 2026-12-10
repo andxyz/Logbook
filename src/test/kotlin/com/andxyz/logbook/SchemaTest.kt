@@ -10,7 +10,7 @@ import com.andxyz.logbook.slices.txs.Money
 import com.andxyz.logbook.slices.txs.NewTx
 import com.andxyz.logbook.slices.txs.SqlDelightTxRepository
 import com.andxyz.logbook.slices.txs.Tx
-import com.andxyz.logbook.slices.txs.TxCreate
+import com.andxyz.logbook.slices.txs.TxCreateResult
 import com.andxyz.logbook.slices.txs.TxEntryType
 import com.andxyz.logbook.slices.txs.providers.TxProvider
 import com.andxyz.logbook.slices.txs.providers.TxProviders
@@ -58,7 +58,7 @@ class SchemaTest {
 
   private fun unique() = UUID.randomUUID().toString()
 
-  private suspend fun createTx(logbook: Logbook, tx: NewTx): Tx = assertIs<TxCreate.Created>(txs.create(logbook, tx)).tx
+  private suspend fun createTx(logbook: Logbook, tx: NewTx): Tx = assertIs<TxCreateResult.Created>(txs.create(logbook, tx)).tx
 
   private suspend fun newUser(slug: String? = null): User {
     val user = NewUser("google-${unique()}", "${unique()}@example.com", "Sam")
@@ -255,15 +255,15 @@ class SchemaTest {
     val money = Money(TxEntryType.SPEND, BigDecimal.TEN)
     val first = createTx(logbook, NewTx(TxProviders.Manual, money, TraitBag.EMPTY, Instant.now(), externalId = "INV-7"))
     assertEquals(
-      TxCreate.Exists(first.publicId, deleted = false),
+      TxCreateResult.AlreadyExists(first.publicId, deleted = false),
       txs.create(logbook, NewTx(TxProviders.Manual, money, TraitBag.EMPTY, Instant.now(), "INV-7")),
     )
     db.execute("UPDATE txs SET deleted_at = now() WHERE id = ${first.id}")
     assertEquals(
-      TxCreate.Exists(first.publicId, deleted = true),
+      TxCreateResult.AlreadyExists(first.publicId, deleted = true),
       txs.create(logbook, NewTx(TxProviders.Manual, money, TraitBag.EMPTY, Instant.now(), "INV-7")),
     )
-    assertIs<TxCreate.Created>(txs.create(logbook, NewTx(TxProviders.MrLube, money, TraitBag.EMPTY, Instant.now(), "INV-7")))
+    assertIs<TxCreateResult.Created>(txs.create(logbook, NewTx(TxProviders.MrLube, money, TraitBag.EMPTY, Instant.now(), "INV-7")))
     Unit
   }
 

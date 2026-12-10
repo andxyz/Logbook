@@ -98,8 +98,8 @@ data class NewTx(
   val meta: Map<String, String> = emptyMap(),
 )
 
-/** A field that the request sent, even as `null`. A field that it did not send is a `null` [Sent]. */
-data class Sent<T>(val value: T)
+/** The new value of one field in an edit, where `null` clears the field. A `null` [Change] means that the edit did not send it. */
+data class Change<T>(val value: T)
 
 /** The fields of an edit. A `null` field was not sent and stays as it is. */
 data class TxChanges(
@@ -108,8 +108,8 @@ data class TxChanges(
   val amount: BigDecimal? = null,
   val currency: String? = null,
   val occurredAt: Instant? = null,
-  val title: Sent<String?>? = null,
-  val body: Sent<String?>? = null,
+  val title: Change<String?>? = null,
+  val body: Change<String?>? = null,
   val traits: TraitBag = TraitBag.EMPTY,
   val removedTraits: Set<String> = emptySet(),
   val meta: Map<String, String>? = null,

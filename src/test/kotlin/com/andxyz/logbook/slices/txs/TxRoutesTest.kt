@@ -59,12 +59,12 @@ class TxRoutesTest {
     )
 
   private inner class FakeTxs : TxRepository {
-    var createResult: ((NewTx) -> TxCreate)? = null
+    var createResult: ((NewTx) -> TxCreateResult)? = null
     val created = mutableListOf<NewTx>()
 
-    override suspend fun create(logbook: Logbook, tx: NewTx): TxCreate {
+    override suspend fun create(logbook: Logbook, tx: NewTx): TxCreateResult {
       created += tx
-      return createResult?.invoke(tx) ?: TxCreate.Created(tx(tx))
+      return createResult?.invoke(tx) ?: TxCreateResult.Created(tx(tx))
     }
 
     var found: Tx? = null
@@ -324,7 +324,7 @@ class TxRoutesTest {
     app(txs)
     val client = signedInAs(userId)
 
-    txs.createResult = { TxCreate.Exists(PublicId(3), deleted = false) }
+    txs.createResult = { TxCreateResult.AlreadyExists(PublicId(3), deleted = false) }
     val live = client.create("""{"amount":"1","external_id":"ML-44812"}""")
     assertEquals(HttpStatusCode.Conflict, live.status)
     val problem = live.json()
@@ -332,7 +332,7 @@ class TxRoutesTest {
     assertEquals("tx_0000000000003", problem.text("existing_tx"))
     assertFalse("deleted" in problem)
 
-    txs.createResult = { TxCreate.Exists(PublicId(3), deleted = true) }
+    txs.createResult = { TxCreateResult.AlreadyExists(PublicId(3), deleted = true) }
     assertEquals("true", client.create("""{"amount":"1","external_id":"ML-44812"}""").json().text("deleted"))
   }
 
@@ -409,8 +409,8 @@ class TxRoutesTest {
     assertEquals("manual", changes.provider.key)
     assertEquals(BigDecimal("2.50"), changes.amount)
     assertEquals(listOf(null, null, null), listOf(changes.entryType, changes.currency, changes.occurredAt))
-    assertEquals(Sent<String?>(null), changes.title)
-    assertEquals(Sent<String?>("New"), changes.body)
+    assertEquals(Change<String?>(null), changes.title)
+    assertEquals(Change<String?>("New"), changes.body)
     assertEquals("""{"odometer":{"km":1}}""", changes.traits.toString())
     assertEquals(setOf("oil_change"), changes.removedTraits)
     assertEquals(mapOf("a" to "b"), changes.meta)

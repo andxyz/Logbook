@@ -16,8 +16,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 
 interface TxRepository {
-  /** `Exists` when the logbook already has a tx with the `external_id` from the same origin provider, even a deleted one. */
-  suspend fun create(logbook: Logbook, tx: NewTx): TxCreate
+  /** [TxCreateResult.AlreadyExists] when the logbook has a tx with this `external_id` from the same origin provider, even a deleted one. */
+  suspend fun create(logbook: Logbook, tx: NewTx): TxCreateResult
 
   /** Null for another user's tx, so its existence stays hidden. */
   suspend fun findForUser(userId: Long, publicId: PublicId): Tx?
@@ -32,14 +32,14 @@ interface TxRepository {
   suspend fun listForLogbook(logbook: Logbook, limit: Int, cursor: PageCursor? = null, externalId: String? = null): Page<Tx>?
 }
 
-sealed interface TxCreate {
-  data class Created(val tx: Tx) : TxCreate
+sealed interface TxCreateResult {
+  data class Created(val tx: Tx) : TxCreateResult
 
-  data class Exists(val publicId: PublicId, val deleted: Boolean) : TxCreate
+  data class AlreadyExists(val publicId: PublicId, val deleted: Boolean) : TxCreateResult
 }
 
 class SqlDelightTxRepository(private val db: AppDatabase) : TxRepository {
-  override suspend fun create(logbook: Logbook, tx: NewTx): TxCreate {
+  override suspend fun create(logbook: Logbook, tx: NewTx): TxCreateResult {
     val unknown = tx.traits.keys - tx.provider.traitKeys
     require(unknown.isEmpty()) { "${tx.provider.key} may not write traits $unknown" }
     return retryOnPublicIdCollision("txs_public_id_key") {
@@ -57,13 +57,13 @@ class SqlDelightTxRepository(private val db: AppDatabase) : TxRepository {
               external_id = tx.externalId,
               title = tx.title,
               body = tx.body,
-              meta = tx.meta.toJson(),
+              meta = tx.meta.toJsonObject(),
             )
             .executeAsOneOrNull()
         if (publicId != null)
-          return@inTransaction TxCreate.Created(txsQueries.selectForUser(publicId, logbook.userId, ::toTx).executeAsOne())
+          return@inTransaction TxCreateResult.Created(txsQueries.selectForUser(publicId, logbook.userId, ::toTx).executeAsOne())
         val existing = txsQueries.selectByExternalId(logbook.id, tx.externalId, tx.provider.key).executeAsOne()
-        TxCreate.Exists(existing.public_id, existing.deleted_at != null)
+        TxCreateResult.AlreadyExists(existing.public_id, existing.deleted_at != null)
       }
     }
   }
@@ -85,7 +85,7 @@ class SqlDelightTxRepository(private val db: AppDatabase) : TxRepository {
       title = merged.title,
       body = merged.body,
       payload = merged.traits.json,
-      meta = merged.meta.toJson(),
+      meta = merged.meta.toJsonObject(),
       id = tx.id,
     )
     txsQueries.selectForUser(publicId, userId, ::toTx).executeAsOne()
@@ -101,8 +101,8 @@ class SqlDelightTxRepository(private val db: AppDatabase) : TxRepository {
       val fetch = limit + 1L
       val query =
         if (cursor == null) {
-          if (externalId == null) txsQueries.selectPageFirst(logbook.id, fetch, ::toTx)
-          else txsQueries.selectPageFirstByExternalId(logbook.id, externalId, fetch, ::toTx)
+          if (externalId == null) txsQueries.selectFirstPage(logbook.id, fetch, ::toTx)
+          else txsQueries.selectFirstPageByExternalId(logbook.id, externalId, fetch, ::toTx)
         } else {
           val past = txsQueries.selectCursor(logbook.id, cursor.id).executeAsOneOrNull() ?: return@inTransaction null
           when {
@@ -160,7 +160,7 @@ private fun toTx(
     updatedAt = updatedAt,
   )
 
-private fun Map<String, String>.toJson() = JsonObject(mapValues { JsonPrimitive(it.value) })
+private fun Map<String, String>.toJsonObject() = JsonObject(mapValues { JsonPrimitive(it.value) })
 
 private fun Tx.merge(changes: TxChanges): Tx {
   val amount = changes.amount?.takeIf { it.compareTo(money.totalAmount) != 0 } ?: money.totalAmount

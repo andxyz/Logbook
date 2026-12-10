@@ -17,9 +17,9 @@ class TraitsTest {
   private val snakeCase = Regex("^[a-z0-9]+(_[a-z0-9]+)*$")
 
   private fun read(json: String, provider: TxProviders.() -> TxProvider = { Manual }) =
-    TraitBag.readRequest(Json.parseToJsonElement(json).jsonObject, TxProviders.provider())
+    TraitBag.parseRequest(Json.parseToJsonElement(json).jsonObject, TxProviders.provider())
 
-  private fun errors(json: String) = assertIs<TraitsRead.Invalid>(read(json)).errors.map { it.key to it.code }
+  private fun errors(json: String) = assertIs<TraitParseResult.Invalid>(read(json)).errors.map { it.key to it.code }
 
   private fun SerialDescriptor.names(): List<String> =
     when (kind) {
@@ -55,7 +55,7 @@ class TraitsTest {
         }
         """,
       )
-    val traits = assertIs<TraitsRead.Valid>(read).traits
+    val traits = assertIs<TraitParseResult.Valid>(read).traits
     assertEquals(OilChangeData("0W-20", filterReplaced = true), traits[OilChange])
     assertEquals(NextServiceData(93_000, LocalDate.of(2027, 6, 1)), traits[NextService])
     assertEquals(TireSeason.ALL_SEASON, traits[TireChange]?.season)
@@ -65,7 +65,7 @@ class TraitsTest {
 
   @Test
   fun `an optional field can be left out or sent as null, and null is not stored`() {
-    val traits = assertIs<TraitsRead.Valid>(read("""{ "next_service": { "km": 93000, "date": null } }""")).traits
+    val traits = assertIs<TraitParseResult.Valid>(read("""{ "next_service": { "km": 93000, "date": null } }""")).traits
     assertEquals("""{"next_service":{"km":93000}}""", traits.toString())
   }
 
@@ -77,7 +77,7 @@ class TraitsTest {
   @Test
   fun `a trait outside the provider's set is trait_not_allowed`() {
     val read = read("""{ "tire_purchase": { "size": "235/60R17", "quantity": 4 } }""") { MrLube }
-    assertEquals(listOf("tire_purchase" to "trait_not_allowed"), assertIs<TraitsRead.Invalid>(read).errors.map { it.key to it.code })
+    assertEquals(listOf("tire_purchase" to "trait_not_allowed"), assertIs<TraitParseResult.Invalid>(read).errors.map { it.key to it.code })
   }
 
   @Test
@@ -102,7 +102,7 @@ class TraitsTest {
 
   @Test
   fun `a string of exactly 100 characters fits`() {
-    assertIs<TraitsRead.Valid>(read("""{ "receipt": { "invoice_number": "${"A".repeat(100)}" } }"""))
+    assertIs<TraitParseResult.Valid>(read("""{ "receipt": { "invoice_number": "${"A".repeat(100)}" } }"""))
   }
 
   @Test
