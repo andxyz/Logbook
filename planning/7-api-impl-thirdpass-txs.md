@@ -50,7 +50,7 @@ Not in this pass:
 - [x] 4. The new `txs` columns and indexes
 - [x] 5. `POST /v1/logbooks/{logbook_id}/txs`
 - [x] 6. `GET /v1/logbooks/{logbook_id}/txs`
-- [ ] 7. `GET /v1/txs/{tx_id}`
+- [x] 7. `GET /v1/txs/{tx_id}`
 - [ ] 8. `PATCH /v1/txs/{tx_id}`
 - [ ] 9. `DELETE /v1/txs/{tx_id}`
 - [ ] 10. Result section, after `mise run test_everything` passes

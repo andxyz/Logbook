@@ -12,6 +12,7 @@ import com.andxyz.logbook.slices.tags.tagRoutes
 import com.andxyz.logbook.slices.txs.SqlDelightTxRepository
 import com.andxyz.logbook.slices.txs.TxRepository
 import com.andxyz.logbook.slices.txs.logbookTxRoutes
+import com.andxyz.logbook.slices.txs.txRoutes
 import com.andxyz.logbook.slices.users.SqlDelightUserRepository
 import com.andxyz.logbook.slices.users.UserRepository
 import io.ktor.server.application.*
@@ -36,6 +37,7 @@ fun Application.configureRouting(repositories: Repositories, devLoginEnabled: Bo
         tagRoutes(repositories.tags)
         logbookTagRoutes(repositories.logbooks, repositories.tags)
         logbookTxRoutes(repositories.logbooks, repositories.txs)
+        txRoutes(repositories.txs)
       }
       apiV1Stubs()
     }

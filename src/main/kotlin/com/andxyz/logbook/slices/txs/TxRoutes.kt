@@ -3,11 +3,13 @@ package com.andxyz.logbook.slices.txs
 import com.andxyz.logbook.api.RequestBody
 import com.andxyz.logbook.api.cursorNotInList
 import com.andxyz.logbook.api.listParams
+import com.andxyz.logbook.api.pathId
 import com.andxyz.logbook.api.receiveRequestBody
 import com.andxyz.logbook.api.response.FieldError
 import com.andxyz.logbook.api.response.ProblemException
 import com.andxyz.logbook.api.response.ProblemType
 import com.andxyz.logbook.api.toListResponse
+import com.andxyz.logbook.config.userId
 import com.andxyz.logbook.db.IdPrefix
 import com.andxyz.logbook.slices.logbooks.LogbookRepository
 import com.andxyz.logbook.slices.logbooks.ownLogbook
@@ -88,6 +90,17 @@ fun Tx.toResponse() =
 fun BigDecimal.toApiAmount(): String {
   val stripped = stripTrailingZeros()
   return (if (stripped.scale() < AMOUNT_MIN_DECIMALS) stripped.setScale(AMOUNT_MIN_DECIMALS) else stripped).toPlainString()
+}
+
+/** One tx, found through the caller's own logbooks. Another user's tx is 404. */
+fun Route.txRoutes(txs: TxRepository) {
+  route("/txs/{tx_id}") {
+    get {
+      val id = call.pathId("tx_id", IdPrefix.TX)
+      val tx = txs.findForUser(call.userId, id) ?: throw ProblemException(ProblemType.NOT_FOUND, "No such tx")
+      call.respond(tx.toResponse())
+    }
+  }
 }
 
 /** Txs of one of the caller's own logbooks. Another user's logbook is 404. */

@@ -175,6 +175,19 @@ HTTP 400
 [Asserts]
 jsonpath "$.errors[0].code" == "cursor_invalid"
 
+# Read one tx
+GET {{host}}/v1/txs/{{oil_id}}
+HTTP 200
+[Asserts]
+jsonpath "$.id" == "{{oil_id}}"
+jsonpath "$.title" == "Oil change"
+jsonpath "$.amount" == "89.99"
+
+GET {{host}}/v1/txs/{{logbook_id}}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "id_invalid"
+
 # Another user cannot add a tx to the logbook
 POST {{host}}/dev/login?user={{user}}-txs-other
 HTTP 204
@@ -187,6 +200,11 @@ HTTP 404
 jsonpath "$.code" == "not_found"
 
 GET {{host}}/v1/logbooks/{{logbook_id}}/txs
+HTTP 404
+[Asserts]
+jsonpath "$.code" == "not_found"
+
+GET {{host}}/v1/txs/{{oil_id}}
 HTTP 404
 [Asserts]
 jsonpath "$.code" == "not_found"

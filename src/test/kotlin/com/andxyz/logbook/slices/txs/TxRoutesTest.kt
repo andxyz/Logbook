@@ -66,7 +66,9 @@ class TxRoutesTest {
       return createResult?.invoke(tx) ?: TxCreate.Created(tx(tx))
     }
 
-    override suspend fun findForUser(userId: Long, publicId: PublicId): Tx? = error("not used")
+    var found: Tx? = null
+
+    override suspend fun findForUser(userId: Long, publicId: PublicId): Tx? = found.also { lists += "find $userId ${publicId.value}" }
 
     var listResult: Page<Tx>? = Page(emptyList(), hasMore = false)
     val lists = mutableListOf<String>()
@@ -88,7 +90,10 @@ class TxRoutesTest {
   }
 
   private fun ApplicationTestBuilder.app(txs: FakeTxs, logbooks: FakeLogbooks = FakeLogbooks(logbook)) = application {
-    routeTestModule { logbookTxRoutes(logbooks, txs) }
+    routeTestModule {
+      logbookTxRoutes(logbooks, txs)
+      txRoutes(txs)
+    }
   }
 
   private suspend fun HttpClient.create(body: String, key: String? = "0b8c6c55-5d0e-4c4e-9a1f-2f5b0d3c7e11"): HttpResponse =
@@ -357,5 +362,24 @@ class TxRoutesTest {
     )
     logbooks.found = null
     assertEquals(HttpStatusCode.NotFound, client.get(createPath).status)
+  }
+
+  @Test
+  fun `read finds the tx through the signed-in user`() = testApplication {
+    val txs = FakeTxs()
+    app(txs)
+    val client = signedInAs(userId)
+    val path = "/v1/txs/${PublicId(5).toApiId(IdPrefix.TX)}"
+    val missing = client.get(path)
+    assertEquals(HttpStatusCode.NotFound to "not_found", missing.status to missing.json().text("code"))
+
+    txs.found = tx(NewTx(TxProviders.Manual, Money(TxEntryType.SPEND, BigDecimal.ONE), TraitBag.EMPTY, created))
+    val found = client.get(path)
+    assertEquals(HttpStatusCode.OK, found.status)
+    assertEquals("tx_0000000000005", found.json().text("id"))
+
+    val wrongPrefix = client.get("/v1/txs/lb_0000000000005")
+    assertEquals(HttpStatusCode.BadRequest to "id_invalid", wrongPrefix.status to wrongPrefix.json().text("code"))
+    assertEquals(listOf("find 42 5", "find 42 5"), txs.lists)
   }
 }

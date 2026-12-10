@@ -23,7 +23,6 @@ fun Route.apiV1Stubs() { // one stub per operation in openapi/documentation.yaml
     }
   }
   route("/txs/{tx_id}") {
-    get { call.notImplemented() }
     patch { call.notImplemented() }
     delete { call.notImplemented() }
     get("/versions") { call.notImplemented() }

@@ -190,4 +190,19 @@ class TxApiTest {
     assertEquals("cursor_invalid", response.json().getValue("errors").jsonArray[0].jsonObject.text("code"))
     assertEquals(HttpStatusCode.NotFound, signedIn().get("/v1/logbooks/$logbook/txs").status)
   }
+
+  @Test
+  fun `read returns an own tx, and another user's tx is 404`() = testApplication {
+    application { apiTestModule(db.database) }
+    val client = signedIn()
+    val created = client.createTx(client.newLogbook(), """{"amount":"89.99","title":"Oil change"}""").json()
+    val path = "/v1/txs/${created.text("id")}"
+    val read = client.get(path)
+    assertEquals(HttpStatusCode.OK, read.status)
+    assertEquals(created, read.json())
+
+    val other = signedIn().get(path)
+    assertEquals(HttpStatusCode.NotFound to "not_found", other.status to other.json().text("code"))
+    assertEquals("id_invalid", client.get("/v1/txs/lb_0000000000005").json().text("code"))
+  }
 }
