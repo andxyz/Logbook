@@ -53,7 +53,7 @@ Not in this pass:
 - [x] 7. `GET /v1/txs/{tx_id}`
 - [x] 8. `PATCH /v1/txs/{tx_id}`
 - [x] 9. `DELETE /v1/txs/{tx_id}`
-- [ ] 10. Result section, after `mise run test_everything` passes
+- [x] 10. Result section, after `mise run test_everything` passes
 
 ## Design
 
@@ -176,7 +176,7 @@ Not in this pass:
 - Writable: `entry_type`, `amount`, `currency`, `occurred_at`, `title`, `body`, `traits`, `meta`. `external_id`
   and the server fields are `field_read_only`.
 - A field that is not sent stays. `null` clears `title` or `body`. A key in `traits` replaces that trait, and
-  `null` removes it. `meta` replaces the whole object.
+  `null` removes it. `meta` replaces the whole object. An empty object changes nothing.
 - The edit reads the row with `FOR UPDATE`, merges the changes, and writes only when a value differs. Two edits at
   the same moment then cannot lose a field, and a repeated `PATCH` leaves `updated_at` as it was.
 - An edit that changes a value sets `provider_id` to the provider of the session. `origin_provider_id` stays.
@@ -206,7 +206,9 @@ Not in this pass:
   `tire_change.season` is an enum, and `next_service.date` is a `LocalDate`.
 - `TxProviders.Manual` gets every trait.
 - A strict reader for the traits of a request, next to `TraitBag`. It returns the `TraitBag`, or one error for each
-  bad key with `trait_unknown`, `trait_not_allowed` or `trait_invalid`.
+  bad key with `trait_unknown`, `trait_not_allowed` or `trait_invalid`. It decodes, encodes again and compares, so a
+  quoted number fails, and it stores the encoded form.
+- `LocalDateSerializer` turns a bad `date` into a `SerializationException`.
 - The `.comment()` of `txs.payload` shows the new names. `mise run app_db_comments` writes it into
   `V4__create_txs.sql`.
 - The trait examples in `planning/0-erd-plan.md` and `docs/arch-decision-record/db-money.md`.
@@ -218,7 +220,7 @@ Not in this pass:
   unique and matches `^[a-z0-9]+(_[a-z0-9]+)*$`.
 - `R__seed_providers.sql`: the three rows, with `ON CONFLICT (key) DO NOTHING`.
 - The Exposed table `Providers` in `slices/txs/providers`, added to `AppTables`. `CREATE TABLE providers` in
-  `V1__sqldelight_final_schema.sqm`. `providersAdapter` in `db/Adapters.kt`.
+  `V1__sqldelight_final_schema.sqm`.
 - `SchemaTest`: the three rows exist, a second `migrate()` adds none, and the keys match `TxProviders`.
 
 ### 3. Provider columns on `txs`
@@ -230,7 +232,8 @@ Not in this pass:
 - `V22__drop_txs_provided_by.sql` drops the column, then the type `tx_provided_by`.
 - `Txs.sq`: the insert finds the provider by `key`. `selectForUser` replaces `selectByPublicId`, and joins
   `logbooks` and, two times, `providers`.
-- `TxRepository.findForUser(userId, publicId)` replaces `find(publicId)`.
+- `TxRepository.findForUser(userId, publicId)` replaces `find(publicId)`. `create` takes the `Logbook` and reads the
+  new tx back through `selectForUser`, so the insert has `RETURNING public_id`.
 - `TxProvider` has `key: String`, and `TxProvidedBy` goes away. `Tx` gets `providedBy`, `originalProvidedBy` and
   `logbookPublicId`.
 - The mirror, the Exposed columns, both dumps, and `db-sqldelight.md`, where `TxProvidedBy` is the example of an
@@ -260,7 +263,8 @@ Not in this pass:
 
 - `Txs.sq`: `insert` with `ON CONFLICT (logbook_id, external_id, origin_provider_id) DO NOTHING RETURNING id`,
   and `selectByExternalId` for the 409. That query reads a deleted tx too.
-- `TxRepository.create(logbook, tx)` returns the new tx, or the tx that already has the `external_id`.
+- `TxRepository.create(logbook, tx)` returns `TxCreate.Created` with the new tx, or `TxCreate.Exists` with the ID of
+  the tx that already has the `external_id`.
   `retryOnPublicIdCollision("txs_public_id_key")` is around the whole flow.
 - `slices/txs/TxRoutes.kt`: `TxResponse`, `Tx.toResponse()`, `Route.logbookTxRoutes(logbooks, txs)`, and the body
   reader that step 8 uses again. `Repositories` gets `txs`.
@@ -294,13 +298,15 @@ Not in this pass:
 
 - `Txs.sq`: `selectForUserForUpdate`, with `FOR UPDATE OF txs`, and `update`.
 - `TxRepository.update(userId, publicId, changes)` runs in one transaction.
-- Spec: `TxUpdate` with the new `meta`, the text of `updateTx` with no version yet, and no `501`.
+- Spec: `TxUpdate` with the new `meta` and no `minProperties`, the text of `updateTx` with no version yet, and no
+  `501`.
 - Tests: each rule of "Edit", and a repeated `PATCH` leaves `updated_at`. An edit of a `mr_lube` tx shows
   `provided_by: manual` and `original_provided_by: mr_lube`. A new `occurred_at` moves the tx in the list.
 
 ### 9. `DELETE /v1/txs/{tx_id}`
 
-- `Txs.sq`: `softDelete`. Spec: no `501` on `deleteTx`.
+- `Txs.sq`: `softDelete`. `selectForUser` and `selectForUserForUpdate` get `deleted_at IS NULL`. Spec: no `501` on
+  `deleteTx`.
 - Tests and Hurl: after a delete, `GET` and a second delete are 404, and the list does not have the tx. The tx
   still works as a cursor, and its `external_id` gives 409 with `deleted: true`.
 
@@ -309,6 +315,60 @@ Not in this pass:
 - Run `mise run test_everything`. Write down the checks that passed and what changed from this plan, as in
   `6-api-impl-secondpass.md`.
 - Note in `99-future-plans.md` which items this pass built: 2 and 6, and parts of 5, 13, 15, 16 and 18.
+
+## Result
+
+The third pass is done. A signed-in user can create, list, read, edit and soft-delete the txs of their own
+logbooks. The commits are on the branch and are not pushed yet.
+
+### Changes from the first draft
+
+The step text above shows the final design. It changed from the first draft in these places:
+
+- Step 1: `TxProvider.key` came in this step, because the trait reader names the provider in an error detail. The
+  reader stores the form that it encodes again, so an explicit `null` inside a trait is not stored.
+- Step 2: no `providersAdapter`. SQLDelight adds that parameter only when a query reads a column of `providers` with
+  a Kotlin type. The queries of this pass read only `providers.key`, a `String`.
+- Step 3: `TxRepository.create` took the `Logbook` in this step, not in step 5, so that it can read the new tx back
+  through `selectForUser`. The insert has `RETURNING public_id`.
+- Step 4: `Tx.meta` is a `Map<String, String>`. `SchemaTest` also checks that a tx stays deleted when the user who
+  deleted it is gone.
+- Step 5: `ProblemsTest` checks the exact keys of a problem, so it shows that the problem JSON did not change when
+  `explicitNulls = false` went away. The spec text of the `Idempotency-Key` parameter and of `Amount` changed too.
+- Step 6: the page queries got `deleted_at IS NULL` in this step. `selectForUser` got it in step 9.
+- Step 8: an empty object is an edit that changes nothing, and the spec drops `minProperties: 1` from `TxUpdate`.
+  No error code fits an empty edit. A `null` trait key that the tx does not have removes nothing and is not an error.
+
+The open questions of the handoff have these answers:
+
+- SQLDelight 2.4.1 parses a bare column named `key`.
+- The dev database had 0 rows in `txs` before step 3.
+- Hurl 8.1.0 has `{{newUuid}}`.
+- SQLDelight gives `provider_key: String` to the insert with the provider subquery.
+- `Unit.serializer()` decodes `{}` in a strict `Json`, and rejects an object with a field.
+
+### Checks that passed
+
+On 2026-12-10, after step 9, in an AI session:
+
+- `mise run test_unit`: 162 tests passed, and none were skipped.
+- `mise run lint_only`, with Redocly on the spec.
+- `mise run test_hurl` against `mise run app_dev_onlocal_fs`: 5 files and 110 requests. `txs.hurl` makes 37 of them.
+- `mise run app_db_comments` applied `V19` to `V27` and the seed to the dev database, and
+  `mise run app_db_dump_schema dev` matched `db/test_schema.sql`.
+- `intellij` `lint_files` found no errors in the changed Kotlin files.
+- Each mise task ran in a Rex pane beside the session, and the pane closed when the task ended.
+
+`mise run test_everything` passed after these checks, in a Rex pane. Every step passed: lint, compile, 162 unit
+tests, 8 e2e tests, no skipped tests, the image build, and `catchall_image_smoke`, which ran the 110 Hurl requests
+against the image.
+
+### Next
+
+- Stored idempotency keys and the replay (future-plans item 16), then `tx_versions` and `version` (item 18).
+- Outbox events for tx writes wait for the outbox table (item 7).
+- `GET /v1/providers` and `GET /v1/traits` (item 19), and kiosk sessions with their own provider (item 23).
+- The purge of soft-deleted txs (item 28), for the privacy note in "Delete".
 
 ## Code to reuse
 
