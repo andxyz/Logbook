@@ -73,6 +73,7 @@ These notes are guiding suggestions, not hard rules. Use judgement when a note d
 @.claude/how-we-work/privacy-law.md
 @.claude/how-we-work/slow-mise-tasks.md
 @.claude/how-we-work/colima-testcontainers.md
+@.claude/how-we-work/push-and-pull-request.md
 
 ## MCP servers: `intellij` and `serena`
 
