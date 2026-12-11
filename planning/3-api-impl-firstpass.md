@@ -101,8 +101,7 @@ dev login and skipped the outbox, so the next pass must choose which of those to
 
 ### 1. Flyway lock setting
 
-- Set `flyway.postgresql.transactional.lock=false` in `db/Migrations.kt`, and in the `app_db_comments` and
-  `docs_erd` tasks in `mise.toml`.
+- Set `flyway.postgresql.transactional.lock=false` in `db/Migrations.kt` and in `.config/flyway.toml`.
 - Add the setting to `docs/arch-decision-record/db-zero-downtime.md`.
 - Why first: a `CREATE INDEX CONCURRENTLY` migration hangs without it. Step 2 has one.
 

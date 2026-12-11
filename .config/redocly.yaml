@@ -1,8 +1,8 @@
 apis:
   logbook:
-    root: src/main/resources/openapi/documentation.yaml
+    root: ../src/main/resources/openapi/documentation.yaml
   logbook-dev-login:
-    root: src/main/resources/openapi/dev-login.yaml
+    root: ../src/main/resources/openapi/dev-login.yaml
 
 extends:
   - recommended

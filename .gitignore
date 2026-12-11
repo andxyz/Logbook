@@ -14,6 +14,7 @@ out/
 # OpenAPI docs (see plugins/OpenApi.kt) and tbls ERD docs (`mise run docs_erd`)
 /build-docs/
 
+# Secret files, but we keep dev and test
 secrets-*.json
-!secrets-dev.json
-!secrets-test.json
+!/config/secrets/secrets-dev.json
+!/config/secrets/secrets-test.json

@@ -161,7 +161,8 @@ If Ryuk fails there, set the variable in the IDE's Gradle or JUnit run configura
 
 ## Why not mise for this?
 
-`mise.toml` pins the project tools and wraps day-to-day work in tasks such as `app_stack` and `test_unit`.
+`mise.toml` pins the project tools. `tasks/backend-tasks.toml` wraps day-to-day work in tasks such as `app_stack` and
+`test_unit`.
 The one-time host setup stays in the Brewfile, because mise does not handle the Docker CLI plugins or Colima well.
 
 ## Troubleshooting

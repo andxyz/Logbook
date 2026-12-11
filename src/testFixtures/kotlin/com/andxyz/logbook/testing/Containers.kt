@@ -12,7 +12,8 @@ import org.testcontainers.utility.MountableFile
 import org.testcontainers.vault.VaultContainer
 
 object TestSecrets {
-  const val FILE = "secrets-test.json"
+  const val FILE = "config/secrets/secrets-test.json"
+  const val SEED = "/seed/secrets-test.json"
 
   val values: Map<String, String> by lazy {
     Json.parseToJsonElement(File(FILE).readText()).jsonObject.mapValues { it.value.jsonPrimitive.content }
@@ -39,6 +40,6 @@ fun testVault(token: String, vararg envs: KtorEnv): TestVault =
   TestVault().apply {
     require(envs.isNotEmpty()) { "testVault() needs at least one KtorEnv to seed, such as KtorEnv.TEST" }
     withVaultToken(token)
-    withCopyFileToContainer(MountableFile.forHostPath(TestSecrets.FILE), "/seed/${TestSecrets.FILE}")
-    withInitCommand(*envs.map { "kv put secret/logbook/${it.id} @/seed/${TestSecrets.FILE}" }.toTypedArray())
+    withCopyFileToContainer(MountableFile.forHostPath(TestSecrets.FILE), TestSecrets.SEED)
+    withInitCommand(*envs.map { "kv put secret/logbook/${it.id} @${TestSecrets.SEED}" }.toTypedArray())
   }

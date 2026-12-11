@@ -97,7 +97,7 @@ private fun missingVaultAddress(env: KtorEnv): String {
   val fix =
     when (env) {
       KtorEnv.DEV ->
-        "Start the local Vault with `docker compose up -d` (it is seeded from secrets-dev.json); " +
+        "Start the local Vault with `docker compose up -d` (it is seeded from config/secrets/secrets-dev.json); " +
           "application-dev.toml defaults APP_VAULT_ADDR to http://localhost:8200 and the compose app service sets http://vault:8200."
       KtorEnv.TEST ->
         "Tests start Vault with Testcontainers (testVault() in the test fixtures); pass its address as vault.address or APP_VAULT_ADDR."
@@ -120,8 +120,10 @@ private fun vaultStatusFix(status: Int, path: String, env: KtorEnv): String =
 
 private fun missingSecretsFix(env: KtorEnv): String =
   when (env) {
-    KtorEnv.DEV -> "Add ${SecretKey.entries.joinToString()} to secrets-dev.json and re-seed with `docker compose up -d vault-seed`."
-    KtorEnv.TEST -> "Add ${SecretKey.entries.joinToString()} to secrets-test.json; testVault() seeds it into secret/logbook/<env>."
+    KtorEnv.DEV ->
+      "Add ${SecretKey.entries.joinToString()} to config/secrets/secrets-dev.json and re-seed with `docker compose up -d vault-seed`."
+    KtorEnv.TEST ->
+      "Add ${SecretKey.entries.joinToString()} to config/secrets/secrets-test.json; testVault() seeds it into secret/logbook/<env>."
     KtorEnv.STAGING,
     KtorEnv.PROD ->
       "Write ${SecretKey.entries.joinToString()} to the ${env.id} Vault secret (operator or Terraform, `vault kv patch`), " +

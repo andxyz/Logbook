@@ -35,9 +35,9 @@ To work around these "code comments" rules, if the git commit does not merit thi
 
 ## Mise tasks
 
-- Use the mise tasks in `mise.toml` to run Gradle. Run `mise tasks` to list them
+- Use the mise tasks in `tasks/backend-tasks.toml` to run Gradle. Run `mise tasks` to list them
 - Do not run a one-off `./gradlew` command when a mise task does the same job
-- If no mise task fits, add one to `mise.toml` and then run it
+- If no mise task fits, add one to `tasks/backend-tasks.toml` and then run it
 - Human developers use the same mise tasks as an entrypoint, so keep them working
 - Name tasks with underscore prefixes (`app_`, `docs_`, `test_`) where the prefix answers "What am I trying to do?" rather than naming the underlying tool
 - Any task involving tests must start with `test_` (except `catchall_` steps used only by `test_everything`)
@@ -52,7 +52,7 @@ To work around these "code comments" rules, if the git commit does not merit thi
 
 - Run `mise run lint_only` before you commit. It checks every tracked file and changes nothing
 - Run `mise run lint_fix` to apply the fixes. Then fix by hand what it still reports
-- `hk.pkl` lists the linters. Do not install `hk` as a git hook
+- `.config/hk.pkl` lists the linters. Do not install `hk` as a git hook
 - `ktfmt` formats Kotlin in Google style with a 2-space indent and 140 columns from `.editorconfig`
 - The `intellij` `reformat_file` tool formats Kotlin with the ktfmt IntelliJ plugin and `.idea/ktfmt.xml`, the same as `mise run lint_fix`
 
@@ -73,6 +73,7 @@ These notes are guiding suggestions, not hard rules. Use judgement when a note d
 @.claude/how-we-work/privacy-law.md
 @.claude/how-we-work/slow-mise-tasks.md
 @.claude/how-we-work/colima-testcontainers.md
+@.claude/how-we-work/push-and-pull-request.md
 
 ## MCP servers: `intellij` and `serena`
 

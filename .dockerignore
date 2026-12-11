@@ -9,4 +9,4 @@ out
 .env
 bin
 support
-secrets-*.json
+**/secrets-*.json

@@ -18,8 +18,8 @@ Do these first. They change names and shapes that every later handler uses.
 - Flyway holds its own transaction open while it runs a migration. The index build waits for that transaction to
   end, and Flyway waits for the index. Neither moves, and the app never starts. A reviewer reproduced this with the
   repo's Flyway 13.13.0.
-- Set `flyway.postgresql.transactional.lock=false` in `Migrations.kt` and in the mise tasks that run `flyway`. Add the
-  setting to the ADR.
+- Set `flyway.postgresql.transactional.lock=false` in `Migrations.kt` and in `.config/flyway.toml`. Add the setting to
+  the ADR.
 - It comes first because item 5 has index migrations.
 
 ### 2. Trait fields

@@ -82,8 +82,8 @@ These settings matter most:
     target container does not exist.
 - **The TLS key gets the correct owner.** The `x-tls-entrypoint` anchor copies the bind-mounted key to `/tmp/server.key`
   with the owner from `TLS_KEY_USER` and mode `600`. Postgres refuses a key that other users can read.
-- **Vault starts seeded.** `vault-seed` writes `secrets-dev.json` into the Vault dev server and exits. The `app`
-  service waits for it to finish.
+- **Vault starts seeded.** `vault-seed` writes `config/secrets/secrets-dev.json` into the Vault dev server and exits.
+  The `app` service waits for it to finish.
 
 ## How the image is built
 
