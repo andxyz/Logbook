@@ -9,6 +9,10 @@ import com.andxyz.logbook.slices.tags.SqlDelightTagRepository
 import com.andxyz.logbook.slices.tags.TagRepository
 import com.andxyz.logbook.slices.tags.logbookTagRoutes
 import com.andxyz.logbook.slices.tags.tagRoutes
+import com.andxyz.logbook.slices.txs.SqlDelightTxRepository
+import com.andxyz.logbook.slices.txs.TxRepository
+import com.andxyz.logbook.slices.txs.logbookTxRoutes
+import com.andxyz.logbook.slices.txs.txRoutes
 import com.andxyz.logbook.slices.users.SqlDelightUserRepository
 import com.andxyz.logbook.slices.users.UserRepository
 import io.ktor.server.application.*
@@ -20,6 +24,7 @@ class Repositories(database: AppDatabase) {
   val users: UserRepository = SqlDelightUserRepository(database)
   val logbooks: LogbookRepository = SqlDelightLogbookRepository(database)
   val tags: TagRepository = SqlDelightTagRepository(database)
+  val txs: TxRepository = SqlDelightTxRepository(database)
 }
 
 fun Application.configureRouting(repositories: Repositories, devLoginEnabled: Boolean = false) {
@@ -31,6 +36,8 @@ fun Application.configureRouting(repositories: Repositories, devLoginEnabled: Bo
         logbookRoutes(repositories.logbooks)
         tagRoutes(repositories.tags)
         logbookTagRoutes(repositories.logbooks, repositories.tags)
+        logbookTxRoutes(repositories.logbooks, repositories.txs)
+        txRoutes(repositories.txs)
       }
       apiV1Stubs()
     }

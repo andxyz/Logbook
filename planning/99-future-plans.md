@@ -24,6 +24,8 @@ Do these first. They change names and shapes that every later handler uses.
 
 ### 2. Trait fields
 
+Built in the third pass (`planning/7-api-impl-thirdpass-txs.md`).
+
 - Rename the fields in `Traits.kt` from camelCase to `snake_case`: `filterReplaced` becomes `filter_replaced`.
 - Do this before any production data exists. After that, a rename needs a data migration of `txs.payload`.
 - `planning/0-erd-plan.md` says a trait key is stable for ever, so this is also the last cheap moment to fix unclear
@@ -56,6 +58,10 @@ Do these first. They change names and shapes that every later handler uses.
 
 ### 5. Schema migrations
 
+Partly built in the third pass (`planning/7-api-impl-thirdpass-txs.md`): every `txs` column except `version`, the
+`external_id` check and unique index, and the new list index. `users.public_id`, `users.slug_chosen_at`, `txs.version`
+and `tx_versions` are still to do.
+
 One migration each, `V7` and later:
 
 - `users.public_id` and `users.slug_chosen_at`.
@@ -84,6 +90,9 @@ Each migration is a Flyway `.sql` file (`docs/arch-decision-record/db-sqldelight
   different columns or enums.
 
 ### 6. The `providers` table
+
+Built in the third pass (`planning/7-api-impl-thirdpass-txs.md`). `txs` has no rows, so `provider_id` and
+`origin_provider_id` needed no fill step.
 
 - A table with `public_id`, `key` and `name`, and rows for `manual`, `toyota_dealership` and `mr_lube`.
 - `txs.provider_id` and `txs.origin_provider_id` replace the enum column `txs.provided_by`, in expand and contract
@@ -170,6 +179,9 @@ No endpoint works without a session, so login comes before the resource handlers
 
 ### 13. Repository lookups take the caller
 
+Partly built in the third pass (`planning/7-api-impl-thirdpass-txs.md`): `TxRepository.find` is now `findForUser`.
+`LogbookRepository` had `findForUser` already.
+
 - `find(publicId)` in `LogbookRepository` and `TxRepository` takes no owner today. The 404 rule then depends on each
   handler remembering a second check.
 - Change them to `findForUser(userId, publicId)`, so a read that skips the owner check cannot be written.
@@ -186,6 +198,9 @@ No endpoint works without a session, so login comes before the resource handlers
 
 ### 15. Tx read endpoints and the dashboard
 
+Partly built in the third pass (`planning/7-api-impl-thirdpass-txs.md`): the list with the `external_id` filter, and the
+read of one tx. `GET /v1/txs/{tx_id}/versions` waits for item 18.
+
 - `GET /v1/logbooks/{logbook_id}/txs`, `GET /v1/txs/{tx_id}` and `GET /v1/txs/{tx_id}/versions`.
 - The page query is
   `WHERE logbook_id = $1 AND deleted_at IS NULL AND (occurred_at, id) < ($2, $3) ORDER BY occurred_at DESC, id DESC LIMIT $4 + 1`.
@@ -195,6 +210,9 @@ No endpoint works without a session, so login comes before the resource handlers
 - With items 11 and 14, the dashboard at `app.logbook.com/andy` has all of its data.
 
 ### 16. Idempotent tx create
+
+Partly built in the third pass (`planning/7-api-impl-thirdpass-txs.md`): the create with a required and checked
+`Idempotency-Key`. The server does not store the key yet, so the table, the flow and the replay are still to do.
 
 - The `idempotency_keys` table and its migration.
 - `POST /v1/logbooks/{logbook_id}/txs` with a required `Idempotency-Key`.
@@ -222,6 +240,9 @@ replays traffic.
 - The server sends `Retry-After` on a 409 `idempotency_key_in_use` and a 503. The 429 comes with items 12 and 24.
 
 ### 18. Tx edit and soft delete
+
+Partly built in the third pass (`planning/7-api-impl-thirdpass-txs.md`): the edit changes the row in place, and the soft
+delete. `tx_versions`, `version` and the events are still to do.
 
 - `PATCH /v1/txs/{tx_id}` copies the current row to `tx_versions`, writes the new values and adds 1 to `version`, in
   one transaction with the `tx_updated` event.

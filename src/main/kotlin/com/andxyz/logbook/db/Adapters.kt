@@ -48,9 +48,10 @@ fun appDatabase(dataSource: DataSource): AppDatabase =
     txsAdapter =
       Txs.Adapter(
         public_idAdapter = PublicIdAdapter,
-        provided_byAdapter = pgEnumAdapter(),
         entry_typeAdapter = pgEnumAdapter(),
         payloadAdapter = JsonObjectAdapter,
+        metaAdapter = JsonObjectAdapter,
+        deleted_atAdapter = InstantAdapter,
         occurred_atAdapter = InstantAdapter,
         created_atAdapter = InstantAdapter,
         updated_atAdapter = InstantAdapter,

@@ -111,7 +111,7 @@ A column gets `AS <KotlinType>` in its `.sqm` file when its domain type is not t
 | Column                     | Kotlin type                       |
 |----------------------------|-----------------------------------|
 | `public_id`                | `PublicId`                        |
-| An enum column             | Its Kotlin enum (`TxProvidedBy`)  |
+| An enum column             | Its Kotlin enum (`TxEntryType`)   |
 | `txs.payload`              | `JsonObject`                      |
 | Each `timestamptz` column  | `Instant`                         |
 

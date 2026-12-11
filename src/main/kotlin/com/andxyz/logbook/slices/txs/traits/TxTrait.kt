@@ -1,8 +1,18 @@
 package com.andxyz.logbook.slices.txs.traits
 
 import com.andxyz.logbook.config.AppJson
+import com.andxyz.logbook.slices.txs.providers.TxProvider
+import java.time.DateTimeException
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+private const val TRAIT_STRING_MAX_LENGTH = 100
+
+private val RequestTraitJson = Json { explicitNulls = false }
 
 class TxTrait<D : Any>(val key: String, val serializer: KSerializer<D>) {
   override fun toString() = key
@@ -29,6 +39,52 @@ class TraitBag private constructor(val json: JsonObject) {
   companion object {
     val EMPTY = TraitBag(JsonObject(emptyMap()))
 
+    private val byKey = AllTraits.associateBy { it.key }
+
     fun of(json: JsonObject) = TraitBag(json)
+
+    /** Parses the `traits` of a request strictly. [get] reads a stored payload leniently, so an old row still loads. */
+    fun parseRequest(json: JsonObject, provider: TxProvider): TraitParseResult {
+      val errors = mutableListOf<TraitError>()
+      val canonical = mutableMapOf<String, JsonElement>()
+      json.forEach { (key, value) ->
+        val trait = byKey[key]
+        val data = if (trait != null && key in provider.traitKeys) trait.canonicalOrNull(value) else null
+        when {
+          trait == null -> errors += TraitError(key, "trait_unknown", "$key is not a trait")
+          key !in provider.traitKeys -> errors += TraitError(key, "trait_not_allowed", "${provider.key} may not write $key")
+          data == null -> errors += TraitError(key, "trait_invalid", "The data of $key does not fit the trait")
+          else -> canonical[key] = data
+        }
+      }
+      return if (errors.isEmpty()) TraitParseResult.Valid(TraitBag(JsonObject(canonical))) else TraitParseResult.Invalid(errors)
+    }
+
+    private fun <D : Any> TxTrait<D>.canonicalOrNull(value: JsonElement): JsonElement? {
+      if (value !is JsonObject) return null
+      if (
+        value.values.any { it is JsonPrimitive && it.isString && it.content.codePointCount(0, it.content.length) > TRAIT_STRING_MAX_LENGTH }
+      ) {
+        return null
+      }
+      val data =
+        try {
+          RequestTraitJson.decodeFromJsonElement(serializer, value)
+        } catch (_: IllegalArgumentException) {
+          return null // a SerializationException is an IllegalArgumentException
+        } catch (_: DateTimeException) {
+          return null
+        }
+      val encoded = RequestTraitJson.encodeToJsonElement(serializer, data)
+      return encoded.takeIf { it == JsonObject(value.filterValues { v -> v != JsonNull }) }
+    }
   }
+}
+
+data class TraitError(val key: String, val code: String, val detail: String)
+
+sealed interface TraitParseResult {
+  data class Valid(val traits: TraitBag) : TraitParseResult
+
+  data class Invalid(val errors: List<TraitError>) : TraitParseResult
 }

@@ -9,8 +9,11 @@ import com.andxyz.logbook.slices.tags.SqlDelightTagRepository
 import com.andxyz.logbook.slices.txs.Money
 import com.andxyz.logbook.slices.txs.NewTx
 import com.andxyz.logbook.slices.txs.SqlDelightTxRepository
+import com.andxyz.logbook.slices.txs.Tx
+import com.andxyz.logbook.slices.txs.TxCreateResult
 import com.andxyz.logbook.slices.txs.TxEntryType
-import com.andxyz.logbook.slices.txs.providers.TxProvidedBy
+import com.andxyz.logbook.slices.txs.providers.TxProvider
+import com.andxyz.logbook.slices.txs.providers.TxProviders
 import com.andxyz.logbook.slices.txs.traits.CabinAirFilter
 import com.andxyz.logbook.slices.txs.traits.Odometer
 import com.andxyz.logbook.slices.txs.traits.OdometerData
@@ -18,7 +21,6 @@ import com.andxyz.logbook.slices.txs.traits.OilChange
 import com.andxyz.logbook.slices.txs.traits.OilChangeData
 import com.andxyz.logbook.slices.txs.traits.TraitBag
 import com.andxyz.logbook.slices.txs.traits.Warranty
-import com.andxyz.logbook.slices.txs.traits.WarrantyData
 import com.andxyz.logbook.slices.users.NewUser
 import com.andxyz.logbook.slices.users.SYSTEM_SEED_USER_ID
 import com.andxyz.logbook.slices.users.SqlDelightUserRepository
@@ -33,6 +35,7 @@ import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -53,6 +56,8 @@ class SchemaTest {
   private val txs by lazy { SqlDelightTxRepository(db.database) }
 
   private fun unique() = UUID.randomUUID().toString()
+
+  private suspend fun createTx(logbook: Logbook, tx: NewTx): Tx = assertIs<TxCreateResult.Created>(txs.create(logbook, tx)).tx
 
   private suspend fun newUser(slug: String? = null): User {
     val user = NewUser("google-${unique()}", "${unique()}@example.com", "Sam")
@@ -83,7 +88,6 @@ class SchemaTest {
 
   @Test
   fun `kotlin enums match the postgres enums`() {
-    assertEquals(TxProvidedBy.entries.map { it.name.lowercase() }, db.query("SELECT unnest(enum_range(NULL::tx_provided_by))::text"))
     assertEquals(TxEntryType.entries.map { it.name.lowercase() }, db.query("SELECT unnest(enum_range(NULL::tx_entry_type))::text"))
   }
 
@@ -152,18 +156,20 @@ class SchemaTest {
 
   @Test
   fun `txs round trip their money and traits`() = runBlocking {
-    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
+    val user = newUser()
+    val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
     val occurredAt = Instant.now().truncatedTo(ChronoUnit.MICROS)
     val traits =
-      TraitBag.EMPTY.with(OilChange, OilChangeData(spec = "0W-20", filterReplaced = true))
+      TraitBag.EMPTY.with(OilChange, OilChangeData(viscosity = "0W-20", filterReplaced = true))
         .with(CabinAirFilter, Unit)
         .with(Odometer, OdometerData(km = 85_000))
-    val created =
-      txs.create(
-        NewTx(logbook.id, TxProvidedBy.MR_LUBE, Money(TxEntryType.SPEND, BigDecimal("129.9912")), traits, occurredAt),
-      )
-    val found = assertNotNull(txs.find(created.publicId))
+    val created = createTx(logbook, NewTx(TxProviders.MrLube, Money(TxEntryType.SPEND, BigDecimal("129.9912")), traits, occurredAt))
+    val found = assertNotNull(txs.findForUser(user.id, created.publicId))
     assertEquals(created, found)
+    assertEquals(null, txs.findForUser(newUser().id, created.publicId))
+    assertEquals(logbook.publicId, found.logbookPublicId)
+    assertEquals("mr_lube", found.providedBy)
+    assertEquals("mr_lube", found.originalProvidedBy)
     assertEquals(BigDecimal("129.9912"), found.money.totalAmount)
     assertEquals("CAD", found.money.currencyCode)
     assertEquals(occurredAt, found.occurredAt)
@@ -176,21 +182,51 @@ class SchemaTest {
   }
 
   @Test
-  fun `a provider cannot write traits outside its set`() = runBlocking {
+  fun `a tx needs a provider row`() = runBlocking {
     val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
+    val free = Money(TxEntryType.SPEND, BigDecimal.ZERO)
     val error =
-      assertFailsWith<IllegalArgumentException> {
-        txs.create(
-          NewTx(
-            logbook.id,
-            TxProvidedBy.MR_LUBE,
-            Money(TxEntryType.SPEND, BigDecimal.TEN),
-            TraitBag.EMPTY.with(Warranty, WarrantyData(months = 24)),
-            Instant.now(),
-          ),
-        )
-      }
-    assertTrue("warranty" in error.message.orEmpty(), error.message)
+      assertFailsWith<SQLException> { txs.create(logbook, NewTx(TxProvider("acme", emptySet()), free, TraitBag.EMPTY, Instant.now())) }
+    assertTrue("provider_id" in error.message.orEmpty(), error.message)
+  }
+
+  @Test
+  fun `meta must be an object, and external_id must not be empty`() = runBlocking {
+    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
+    val tx = createTx(logbook, NewTx(TxProviders.Manual, Money(TxEntryType.SPEND, BigDecimal.ONE), TraitBag.EMPTY, Instant.now()))
+    assertFailsWith<SQLException> { db.execute("UPDATE txs SET meta = '[]' WHERE id = ${tx.id}") }
+    assertFailsWith<SQLException> { db.execute("UPDATE txs SET external_id = '' WHERE id = ${tx.id}") }
+    Unit
+  }
+
+  @Test
+  fun `an external id is unique per logbook and origin provider`() = runBlocking {
+    val logbook = logbooks.create(NewLogbook(newUser().id, "Toyota Sienna"))
+    val other = logbooks.create(NewLogbook(newUser().id, "Bike"))
+    fun insert(logbookId: Long, providerKey: String, externalId: String?) =
+      db.execute(
+        """
+        INSERT INTO txs (logbook_id, provider_id, origin_provider_id, entry_type, total_amount, occurred_at, external_id)
+        SELECT $logbookId, id, id, 'spend', 1, now(), ${externalId?.let { "'$it'" } ?: "NULL"} FROM providers WHERE key = '$providerKey'
+        """,
+      )
+    insert(logbook.id, "mr_lube", "INV-1")
+    insert(logbook.id, "toyota_dealership", "INV-1")
+    insert(other.id, "mr_lube", "INV-1")
+    repeat(2) { insert(logbook.id, "mr_lube", null) }
+    val error = assertFailsWith<SQLException> { insert(logbook.id, "mr_lube", "INV-1") }
+    assertTrue(error.isUniqueViolation("txs_logbook_external_id_origin_provider_key"), error.message)
+  }
+
+  @Test
+  fun `deleting the user who deleted a tx keeps the tx deleted`() = runBlocking {
+    val owner = newUser()
+    val admin = newUser()
+    val logbook = logbooks.create(NewLogbook(owner.id, "Toyota Sienna"))
+    val tx = createTx(logbook, NewTx(TxProviders.Manual, Money(TxEntryType.SPEND, BigDecimal.ONE), TraitBag.EMPTY, Instant.now()))
+    db.execute("UPDATE txs SET deleted_at = now(), deleted_by_user_id = ${admin.id} WHERE id = ${tx.id}")
+    db.execute("DELETE FROM users WHERE id = ${admin.id}")
+    assertEquals(listOf("t"), db.query("SELECT deleted_at IS NOT NULL AND deleted_by_user_id IS NULL FROM txs WHERE id = ${tx.id}"))
   }
 
   @Test
@@ -236,6 +272,22 @@ class SchemaTest {
   }
 
   @Test
+  fun `the migrations seed the providers of the code, and a second run adds no rows`() {
+    val seeded = "SELECT key || ' ' || name FROM providers ORDER BY id"
+    val rows = db.query(seeded)
+    assertEquals(
+      listOf("manual Manual", "toyota_dealership Toyota Dealership", "mr_lube Mr. Lube", "apple Apple Store", "best_buy Best Buy"),
+      rows,
+    )
+    assertEquals(TxProviders.all.map { it.key }, rows.map { it.substringBefore(' ') })
+    db.execute("UPDATE flyway_schema_history SET checksum = 0 WHERE script = 'R__seed_providers.sql'")
+    migrate(db.dataSource)
+    assertEquals(rows, db.query(seeded))
+    val badKey = assertFailsWith<SQLException> { db.execute("INSERT INTO providers (key, name) VALUES ('Mr-Lube', 'Bad')") }
+    assertTrue("providers_key_check" in badKey.message.orEmpty(), badKey.message)
+  }
+
+  @Test
   fun `a tag can be added once per logbook`() = runBlocking {
     val user = newUser()
     val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
@@ -252,14 +304,14 @@ class SchemaTest {
     val user = newUser()
     val logbook = logbooks.create(NewLogbook(user.id, "Toyota Sienna"))
     val free = Money(TxEntryType.SPEND, BigDecimal.ZERO)
-    val tx = txs.create(NewTx(logbook.id, TxProvidedBy.MANUAL, free, TraitBag.EMPTY, Instant.now()))
+    val tx = createTx(logbook, NewTx(TxProviders.Manual, free, TraitBag.EMPTY, Instant.now()))
     tags.tag(logbook.id, assertNotNull(tags.create(user.id, "Garden shed")).id)
 
     db.execute("DELETE FROM users WHERE id = ${user.id}")
 
     assertEquals(listOf("0"), db.query("SELECT count(*) FROM tags WHERE user_id = ${user.id}"))
     assertEquals(null, logbooks.findForUser(user.id, logbook.publicId))
-    assertEquals(null, txs.find(tx.publicId))
+    assertEquals(listOf("0"), db.query("SELECT count(*) FROM txs WHERE id = ${tx.id}"))
     assertEquals(listOf("0"), db.query("SELECT count(*) FROM logbooks_tags WHERE logbook_id = ${logbook.id}"))
     assertEquals(listOf("0"), db.query("SELECT count(*) FROM logbooks WHERE user_id = ${user.id}"))
   }

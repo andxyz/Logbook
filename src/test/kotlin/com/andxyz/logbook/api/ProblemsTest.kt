@@ -137,6 +137,7 @@ class ProblemsTest {
     application { testModule() }
     val problem = client.get("/own-not-found").problem()
     assertEquals("no such thing", problem.getValue("detail").jsonPrimitive.content)
+    assertEquals(setOf("type", "title", "status", "code", "detail", "request_id"), problem.keys, "an empty field is left out, not null")
   }
 
   @Test

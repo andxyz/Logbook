@@ -37,8 +37,11 @@ fun ApplicationCall.pathId(name: String, prefix: IdPrefix): PublicId {
 class RequestBody(val json: JsonObject) {
   private val errors = mutableListOf<FieldError>()
 
-  fun error(field: String, code: String, detail: String) {
-    errors += FieldError(code, detail, pointer(field))
+  fun error(field: String, code: String, detail: String) = error(listOf(field), code, detail)
+
+  /** An error inside an object field, such as `#/traits/oil_change`. */
+  fun error(path: List<String>, code: String, detail: String) {
+    errors += FieldError(code, detail, pointer(path))
   }
 
   fun allowFields(writable: Set<String>, readOnly: Set<String> = emptySet()) {
@@ -51,7 +54,7 @@ class RequestBody(val json: JsonObject) {
     }
   }
 
-  fun string(field: String, invalidCode: String, maxLength: Int, required: Boolean = false): String? {
+  fun string(field: String, invalidCode: String, maxLength: Int = Int.MAX_VALUE, required: Boolean = false): String? {
     val value = json[field]
     if (value == null) {
       if (required) error(field, "field_required", "$field is required")
@@ -75,5 +78,5 @@ class RequestBody(val json: JsonObject) {
     throw ProblemException(ProblemType.VALIDATION_FAILED, detail, errors.take(MAX_FIELD_ERRORS)) // the spec caps errors at 100
   }
 
-  private fun pointer(field: String) = "#/" + field.replace("~", "~0").replace("/", "~1")
+  private fun pointer(path: List<String>) = "#/" + path.joinToString("/") { it.replace("~", "~0").replace("/", "~1") }
 }

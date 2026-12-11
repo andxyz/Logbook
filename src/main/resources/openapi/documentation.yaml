@@ -392,7 +392,13 @@ paths:
       operationId: listLogbookTxs
       tags: [Txs]
       summary: List the txs of a logbook
-      description: Newest `occurred_at` first. A soft-deleted tx is not in the list.
+      description: |
+        Returns the txs of one of your logbooks, one page at a time. The newest `occurred_at` comes first. Txs with the
+        same `occurred_at` come in the order they were created, newest first.
+
+        A deleted tx is not in the list. Its ID still works as `starting_after` or `ending_before`, so paging keeps
+        working after you delete a tx. The cursor must be a tx of the same logbook, or the response is 400 with
+        `cursor_invalid`.
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/StartingAfter'
@@ -418,20 +424,28 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
     post:
       operationId: createTx
       tags: [Txs]
       summary: Create a tx
       description: |
-        Needs an `Idempotency-Key`. A retry with the same key and the same body returns the stored response and
-        creates no second tx.
+        Creates a tx in one of your logbooks.
 
-        A normal session gets these defaults: `entry_type` is `spend`, `currency` is `CAD`, `occurred_at` is now.
-        A kiosk session gets no defaults. It must send `entry_type`, `currency`, `occurred_at` and `external_id`.
+        Only `amount` is required. A field that you do not send gets a default: `entry_type` is `spend`, `currency` is
+        `CAD` and `occurred_at` is the time of the request. Kiosk sessions are not available yet. A kiosk session will
+        get no defaults, and it will have to send `entry_type`, `currency`, `occurred_at` and `external_id`.
 
-        The session sets `provided_by`. The request body cannot.
+        Your session sets `provided_by` and `original_provided_by`. The request body cannot set them. A signed-in user
+        writes `manual` txs.
+
+        ### Duplicates
+
+        Send an `Idempotency-Key` header with each create. The server checks the key but does not store it yet, so a
+        retry with the same key creates a second tx.
+
+        To store one record only once, send an `external_id`. If the logbook already has a tx with that `external_id`
+        from the same provider, the response is 409 `tx_already_exists`, and `existing_tx` has the ID of that tx. This
+        also happens when that tx was deleted. The error then also has `deleted: true`.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKeyRequired'
       requestBody:
@@ -457,22 +471,20 @@ paths:
                   body: Synthetic oil. Rear wiper blade is worn.
                   traits:
                     oil_change:
-                      spec: 0W-20
+                      viscosity: 0W-20
                       filter_replaced: true
                     engine_air_filter: {}
                     odometer:
                       km: 85000
                   meta:
-                    bay: 3
+                    bay: '3'
                     technician: T-118
       responses:
         '201':
-          description: The new tx, or the stored response of an earlier request with the same key.
+          description: The new tx.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/XRequestId'
-            Idempotent-Replayed:
-              $ref: '#/components/headers/IdempotentReplayed'
           content:
             application/json:
               schema:
@@ -491,12 +503,8 @@ paths:
           $ref: '#/components/responses/BodyTooLarge'
         '415':
           $ref: '#/components/responses/MediaTypeUnsupported'
-        '422':
-          $ref: '#/components/responses/IdempotencyKeyReused'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
         '503':
           $ref: '#/components/responses/Unavailable'
   /v1/txs/{tx_id}:
@@ -505,8 +513,8 @@ paths:
     get:
       operationId: getTx
       tags: [Txs]
-      summary: Read one tx
-      description: The current version of the tx. A soft-deleted tx returns 404.
+      summary: Read a tx
+      description: Returns one tx. A deleted tx returns 404, and so does a tx in another user's logbook.
       responses:
         '200':
           description: The tx.
@@ -527,23 +535,30 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
     patch:
       operationId: updateTx
       tags: [Txs]
       summary: Edit a tx
       description: |
-        The edit does not overwrite. The tx keeps its ID, the earlier version is kept, and `version` goes up by 1.
-        The new version always has `provided_by: manual`.
+        Changes the fields that you send, and returns the tx after the edit. The tx keeps its ID.
 
-        - A field that is not sent stays as it is.
-        - `title` or `body` set to `null` is cleared.
-        - A key inside `traits` replaces that whole trait. A key set to `null` removes that trait.
-        - `meta` replaces the whole object.
-        - An edit that changes nothing makes no new version.
+        - A field that you do not send keeps its value.
+        - Send `null` for `title` or `body` to clear it.
+        - Each key in `traits` replaces the data of that trait. Send `null` for a key to remove that trait. The
+          traits that you do not send stay.
+        - `meta` replaces the whole object. Send `{}` to clear it.
+        - `external_id` cannot change. A request that sends it gets `field_read_only`.
 
-        Only a normal session of the owner can edit.
+        When the edit changes a value, `provided_by` becomes `manual`, because a signed-in user made the change.
+        `original_provided_by` never changes.
+
+        When the edit changes nothing, the server writes nothing and `updated_at` keeps its value. So you can send the
+        same edit again. An empty object is an edit that changes nothing.
+
+        The server does not keep the earlier values yet. A later release will keep each earlier version and add a
+        `version` field.
+
+        Only the owner of the logbook can edit its txs.
       requestBody:
         required: true
         content:
@@ -572,15 +587,20 @@ paths:
           $ref: '#/components/responses/MediaTypeUnsupported'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
     delete:
       operationId: deleteTx
       tags: [Txs]
-      summary: Soft-delete a tx
+      summary: Delete a tx
       description: |
-        The tx leaves every list and returns 404 from then on. Its `external_id` stays reserved. A second delete
-        returns 404. Only a normal session of the owner can delete.
+        Deletes a tx. After the delete, the tx is in no list, and a read, an edit or a second delete returns 404.
+
+        The server keeps the deleted tx for two reasons:
+
+        - Its `external_id` stays taken. A create with the same `external_id` returns 409 `tx_already_exists` with
+          `deleted: true`. So a record that a business sends again does not come back.
+        - Its ID still works as a list cursor, so paging keeps working.
+
+        Only the owner of the logbook can delete its txs.
       responses:
         '200':
           description: The tx is deleted.
@@ -601,8 +621,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
   /v1/txs/{tx_id}/versions:
     parameters:
       - $ref: '#/components/parameters/TxId'
@@ -977,7 +995,9 @@ components:
     ExternalIdFilter:
       name: external_id
       in: query
-      description: Only the txs with this `external_id`.
+      description: |
+        Returns only the txs with this `external_id`. Use it to check if a logbook already has a record, such as
+        invoice `ML-44812`.
       schema:
         type: string
         minLength: 1
@@ -986,7 +1006,10 @@ components:
       name: Idempotency-Key
       in: header
       required: true
-      description: A value that the client makes once per create, for example a UUID. Printable ASCII. Keys are kept for 24 hours.
+      description: |
+        A new value for each create, such as a UUID. It has 1 to 255 printable ASCII characters, and it can be in
+        double quotes. The server checks the key but does not store it yet, so it does not stop a retry from creating
+        a second tx. Send an `external_id` for that.
       schema:
         type: string
         minLength: 1
@@ -1080,8 +1103,9 @@ components:
             $ref: '#/components/schemas/Problem'
     Conflict:
       description: |
-        Codes: `slug_taken`, `tag_name_taken`, `tx_already_exists` and `idempotency_key_in_use`. A `tx_already_exists` body has
-        `existing_tx`. An `idempotency_key_in_use` response has `Retry-After`.
+        Codes: `slug_taken`, `tag_name_taken`, `tx_already_exists` and `idempotency_key_in_use`. A
+        `tx_already_exists` body has `existing_tx`, and `deleted: true` when that tx was deleted. An
+        `idempotency_key_in_use` response has `Retry-After`.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/XRequestId'
@@ -1212,7 +1236,7 @@ components:
       type: string
       description: |
         The `key` of the provider that wrote the record. `manual` is a record that the user wrote. Known values:
-        `manual`, `toyota_dealership`, `mr_lube`. More values appear when a business registers.
+        `manual`, `toyota_dealership`, `mr_lube`, `apple`, `best_buy`. More values appear when a business registers.
       maxLength: 64
       example: mr_lube
     EntryType:
@@ -1221,7 +1245,10 @@ components:
       enum: [spend, fund]
     Amount:
       type: string
-      description: A decimal string, never a JSON number. Not negative, and at most 4 decimals.
+      description: |
+        A decimal string, such as `"89.99"`. Do not send a JSON number, because a number can lose digits. An amount is
+        never negative. Use `entry_type` to say if the money was paid or received. It has up to 15 digits before the
+        point and up to 4 decimals. A response always has at least 2 decimals, such as `"5.00"`.
       maxLength: 32
       example: '89.99'
     Currency:
@@ -1234,11 +1261,17 @@ components:
     Meta:
       type: object
       description: |
-        Any JSON object that the caller wants to keep with the tx, at most 4,096 bytes as JSON. The API stores it
-        and returns it unchanged. The API never reads it.
-      additionalProperties: true
+        Your own data for the tx, such as a bay number. It is a flat object of strings. The API stores it and returns
+        it, but never reads it.
+
+        It has up to 50 keys. Each key has 1 to 40 characters, and each value is a string of up to 500 characters. The
+        keys can come back in a different order.
+      maxProperties: 50
+      additionalProperties:
+        type: string
+        maxLength: 500
       example:
-        bay: 3
+        bay: '3'
         technician: T-118
     User:
       type: object
@@ -1431,13 +1464,16 @@ components:
           enum: [true]
     Tx:
       type: object
+      description: |
+        A maintenance record that carries money, such as an oil change. `provided_by` is the provider that wrote the
+        current values. `original_provided_by` is the provider that created the tx, and it never changes.
+        `external_id`, `title` and `body` are `null` when the tx has no value for them.
       required:
         - id
         - object
         - logbook
         - provided_by
         - original_provided_by
-        - version
         - entry_type
         - amount
         - currency
@@ -1461,11 +1497,6 @@ components:
           $ref: '#/components/schemas/ProviderKey'
         original_provided_by:
           $ref: '#/components/schemas/ProviderKey'
-        version:
-          type: integer
-          minimum: 1
-          description: 1 for a new tx. Each edit adds 1.
-          example: 1
         entry_type:
           $ref: '#/components/schemas/EntryType'
         amount:
@@ -1475,25 +1506,27 @@ components:
         occurred_at:
           type: string
           format: date-time
-          description: When the work was done.
+          description: When the work was done, in UTC.
           example: '2026-12-01T20:30:00Z'
         external_id:
           type: string
           nullable: true
           minLength: 1
           maxLength: 255
-          description: The provider's own number for the record. It is the duplicate check.
+          description: The provider's own ID for the record, such as an invoice number.
           example: ML-44812
         title:
           type: string
           nullable: true
           minLength: 1
           maxLength: 200
+          description: A short name for the tx.
           example: Oil change
         body:
           type: string
           nullable: true
           maxLength: 5000
+          description: Notes about the tx.
           example: Synthetic oil. Rear wiper blade is worn.
         traits:
           $ref: '#/components/schemas/Traits'
@@ -1519,22 +1552,26 @@ components:
         occurred_at:
           type: string
           format: date-time
-          description: When the work was done. It must have an offset.
+          description: When the work was done. It must have an offset, such as `Z` or `-05:00`. The default is now.
           example: '2026-12-01T15:30:00-05:00'
         external_id:
           type: string
           minLength: 1
           maxLength: 255
-          description: The provider's own number for the record. A second tx with the same value is rejected.
+          description: |
+            The provider's own ID for the record, such as an invoice number. A logbook can hold only one tx with this
+            value from each provider. It cannot change later.
           example: ML-44812
         title:
           type: string
           minLength: 1
           maxLength: 200
+          description: A short name for the tx.
           example: Oil change
         body:
           type: string
           maxLength: 5000
+          description: Notes about the tx.
           example: Synthetic oil. Rear wiper blade is worn.
         traits:
           $ref: '#/components/schemas/Traits'
@@ -1543,7 +1580,6 @@ components:
     TxUpdate:
       type: object
       additionalProperties: false
-      minProperties: 1
       properties:
         entry_type:
           $ref: '#/components/schemas/EntryType'
@@ -1554,19 +1590,23 @@ components:
         occurred_at:
           type: string
           format: date-time
-          description: When the work was done. It must have an offset.
+          description: When the work was done. It must have an offset, such as `Z` or `-05:00`.
         title:
           type: string
           nullable: true
           minLength: 1
           maxLength: 200
+          description: A short name for the tx. Send `null` to clear it.
         body:
           type: string
           nullable: true
           maxLength: 5000
+          description: Notes about the tx. Send `null` to clear it.
         traits:
           type: object
-          description: Each key is a trait key. Its value is the new data of that trait, or `null` to remove the trait.
+          description: |
+            Each key is a trait key. Its value is the new data of that trait, or `null` to remove the trait. The traits
+            that you do not send stay.
           additionalProperties: true
         meta:
           $ref: '#/components/schemas/Meta'
@@ -1783,10 +1823,10 @@ components:
           type: string
           maxLength: 64
           description: |
-            Known values: `field_required`, `field_unknown`, `field_read_only`, `too_long`, `amount_invalid`,
-            `amount_too_precise`, `currency_invalid`, `entry_type_invalid`, `occurred_at_invalid`, `trait_unknown`,
-            `trait_not_allowed`, `trait_invalid`, `meta_too_large`, `name_invalid`, `slug_invalid`, `slug_reserved`,
-            `limit_invalid`, `cursor_invalid`.
+            Known values: `field_required`, `field_unknown`, `field_read_only`, `field_invalid`, `too_long`,
+            `amount_invalid`, `amount_too_precise`, `currency_invalid`, `entry_type_invalid`, `occurred_at_invalid`,
+            `trait_unknown`, `trait_not_allowed`, `trait_invalid`, `meta_too_large`, `name_invalid`, `slug_invalid`,
+            `slug_reserved`, `limit_invalid`, `cursor_invalid`.
           example: amount_too_precise
         detail:
           type: string

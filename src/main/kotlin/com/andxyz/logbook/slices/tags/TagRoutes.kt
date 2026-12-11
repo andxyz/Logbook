@@ -13,6 +13,7 @@ import com.andxyz.logbook.db.IdPrefix
 import com.andxyz.logbook.db.Page
 import com.andxyz.logbook.slices.logbooks.Logbook
 import com.andxyz.logbook.slices.logbooks.LogbookRepository
+import com.andxyz.logbook.slices.logbooks.ownLogbook
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.response.*
@@ -90,11 +91,6 @@ fun Route.logbookTagRoutes(logbooks: LogbookRepository, tags: TagRepository) {
       call.respond(HttpStatusCode.NoContent)
     }
   }
-}
-
-private suspend fun ApplicationCall.ownLogbook(logbooks: LogbookRepository): Logbook {
-  val logbookId = pathId("logbook_id", IdPrefix.LOGBOOK)
-  return logbooks.findForUser(userId, logbookId) ?: throw ProblemException(ProblemType.NOT_FOUND, "No such logbook")
 }
 
 private suspend fun ApplicationCall.ownLogbookAndVisibleTag(logbooks: LogbookRepository, tags: TagRepository): Pair<Logbook, Tag> {

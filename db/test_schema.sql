@@ -65,24 +65,6 @@ COMMENT ON TYPE public.tx_entry_type IS 'spend = money paid out, fund = money re
 
 
 --
--- Name: tx_provided_by; Type: TYPE; Schema: public; Owner: -
---
-
-CREATE TYPE public.tx_provided_by AS ENUM (
-    'manual',
-    'toyota_dealership',
-    'mr_lube'
-);
-
-
---
--- Name: TYPE tx_provided_by; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON TYPE public.tx_provided_by IS 'Who reported a tx, e.g. mr_lube. Selects the TxProvider and its allowed traits';
-
-
---
 -- Name: random_public_id(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -258,6 +240,84 @@ COMMENT ON COLUMN public.logbooks_tags.updated_at IS 'When the row last changed.
 
 
 --
+-- Name: providers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.providers (
+    id bigint NOT NULL,
+    public_id bigint DEFAULT public.random_public_id() NOT NULL,
+    key text NOT NULL,
+    name text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT providers_key_check CHECK ((key ~ '^[a-z0-9]+(_[a-z0-9]+)*$'::text))
+);
+
+
+--
+-- Name: TABLE providers; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.providers IS 'A business or a person that writes txs, e.g. Mr. Lube. The code holds the trait set of each key';
+
+
+--
+-- Name: COLUMN providers.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.providers.id IS 'Internal key for joins. Never shown in the API';
+
+
+--
+-- Name: COLUMN providers.public_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.providers.public_id IS 'Random ID for URLs, sent as Crockford base32, e.g. 3NQ8ZK4T1W0VX';
+
+
+--
+-- Name: COLUMN providers.key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.providers.key IS 'Stable name in the API and the code, e.g. mr_lube. Never changes';
+
+
+--
+-- Name: COLUMN providers.name; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.providers.name IS 'Display name, e.g. Mr. Lube';
+
+
+--
+-- Name: COLUMN providers.created_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.providers.created_at IS 'When the row was inserted';
+
+
+--
+-- Name: COLUMN providers.updated_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.providers.updated_at IS 'When the row last changed. Set by set_updated_at()';
+
+
+--
+-- Name: providers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.providers ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.providers_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
 -- Name: tags; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -351,7 +411,6 @@ CREATE TABLE public.txs (
     id bigint NOT NULL,
     public_id bigint DEFAULT public.random_public_id() NOT NULL,
     logbook_id bigint NOT NULL,
-    provided_by public.tx_provided_by NOT NULL,
     entry_type public.tx_entry_type NOT NULL,
     total_amount numeric(19,4) NOT NULL,
     currency_code character(3) DEFAULT 'CAD'::bpchar NOT NULL,
@@ -359,7 +418,17 @@ CREATE TABLE public.txs (
     occurred_at timestamp with time zone NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    provider_id bigint NOT NULL,
+    origin_provider_id bigint NOT NULL,
+    title text,
+    body text,
+    meta jsonb DEFAULT '{}'::jsonb NOT NULL,
+    external_id text,
+    deleted_at timestamp with time zone,
+    deleted_by_user_id bigint,
     CONSTRAINT txs_currency_code_check CHECK ((currency_code ~ '^[A-Z]{3}$'::text)),
+    CONSTRAINT txs_external_id_check CHECK (((length(external_id) >= 1) AND (length(external_id) <= 255))),
+    CONSTRAINT txs_meta_check CHECK ((jsonb_typeof(meta) = 'object'::text)),
     CONSTRAINT txs_payload_check CHECK ((jsonb_typeof(payload) = 'object'::text)),
     CONSTRAINT txs_total_amount_check CHECK ((total_amount >= (0)::numeric))
 );
@@ -394,13 +463,6 @@ COMMENT ON COLUMN public.txs.logbook_id IS 'Deleting the logbook deletes its txs
 
 
 --
--- Name: COLUMN txs.provided_by; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.txs.provided_by IS 'Who reported it, e.g. mr_lube. Limits which trait keys payload may hold';
-
-
---
 -- Name: COLUMN txs.entry_type; Type: COMMENT; Schema: public; Owner: -
 --
 
@@ -425,7 +487,7 @@ COMMENT ON COLUMN public.txs.currency_code IS 'ISO 4217, e.g. CAD';
 -- Name: COLUMN txs.payload; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.txs.payload IS 'Trait bag, e.g. {"odometer":{"km":85000},"oil_change":{"spec":"0W-20","filterReplaced":true}}';
+COMMENT ON COLUMN public.txs.payload IS 'Trait bag, e.g. {"odometer":{"km":85000},"oil_change":{"viscosity":"0W-20","filter_replaced":true}}';
 
 
 --
@@ -447,6 +509,62 @@ COMMENT ON COLUMN public.txs.created_at IS 'When the row was inserted';
 --
 
 COMMENT ON COLUMN public.txs.updated_at IS 'When the row last changed. Set by set_updated_at()';
+
+
+--
+-- Name: COLUMN txs.provider_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.provider_id IS 'Provider of the current version, e.g. manual. Limits the trait keys of payload';
+
+
+--
+-- Name: COLUMN txs.origin_provider_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.origin_provider_id IS 'Provider that wrote the tx first, e.g. mr_lube. Never changes';
+
+
+--
+-- Name: COLUMN txs.title; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.title IS 'Short label, e.g. Oil change. 1 to 200 characters';
+
+
+--
+-- Name: COLUMN txs.body; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.body IS 'Free text, e.g. Rear wiper blade is worn. Up to 5,000 characters';
+
+
+--
+-- Name: COLUMN txs.meta; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.meta IS 'The caller''s own flat strings, e.g. {"bay":"3"}. The API never reads it';
+
+
+--
+-- Name: COLUMN txs.external_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.external_id IS 'The provider''s own ID, e.g. ML-44812. Unique per logbook and origin provider';
+
+
+--
+-- Name: COLUMN txs.deleted_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.deleted_at IS 'When the owner deleted the tx. Null while it is live';
+
+
+--
+-- Name: COLUMN txs.deleted_by_user_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.txs.deleted_by_user_id IS 'Who deleted the tx. Null when it is live or when that user is gone';
 
 
 --
@@ -573,6 +691,30 @@ ALTER TABLE ONLY public.logbooks_tags
 
 
 --
+-- Name: providers providers_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.providers
+    ADD CONSTRAINT providers_key_key UNIQUE (key);
+
+
+--
+-- Name: providers providers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.providers
+    ADD CONSTRAINT providers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: providers providers_public_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.providers
+    ADD CONSTRAINT providers_public_id_key UNIQUE (public_id);
+
+
+--
 -- Name: tags tags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -671,10 +813,17 @@ CREATE UNIQUE INDEX tags_user_id_name_key ON public.tags USING btree (user_id, n
 
 
 --
--- Name: txs_logbook_id_occurred_at_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: txs_logbook_external_id_origin_provider_key; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX txs_logbook_id_occurred_at_idx ON public.txs USING btree (logbook_id, occurred_at DESC);
+CREATE UNIQUE INDEX txs_logbook_external_id_origin_provider_key ON public.txs USING btree (logbook_id, external_id, origin_provider_id);
+
+
+--
+-- Name: txs_logbook_occurred_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX txs_logbook_occurred_idx ON public.txs USING btree (logbook_id, occurred_at DESC, id DESC);
 
 
 --
@@ -696,6 +845,13 @@ CREATE TRIGGER logbooks_set_updated_at BEFORE UPDATE ON public.logbooks FOR EACH
 --
 
 CREATE TRIGGER logbooks_tags_set_updated_at BEFORE UPDATE ON public.logbooks_tags FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+
+--
+-- Name: providers providers_set_updated_at; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER providers_set_updated_at BEFORE UPDATE ON public.providers FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
 
 --
@@ -752,11 +908,35 @@ ALTER TABLE ONLY public.tags
 
 
 --
+-- Name: txs txs_deleted_by_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.txs
+    ADD CONSTRAINT txs_deleted_by_user_id_fkey FOREIGN KEY (deleted_by_user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: txs txs_logbook_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.txs
     ADD CONSTRAINT txs_logbook_id_fkey FOREIGN KEY (logbook_id) REFERENCES public.logbooks(id) ON DELETE CASCADE;
+
+
+--
+-- Name: txs txs_origin_provider_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.txs
+    ADD CONSTRAINT txs_origin_provider_id_fkey FOREIGN KEY (origin_provider_id) REFERENCES public.providers(id);
+
+
+--
+-- Name: txs txs_provider_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.txs
+    ADD CONSTRAINT txs_provider_id_fkey FOREIGN KEY (provider_id) REFERENCES public.providers(id);
 
 
 --

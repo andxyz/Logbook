@@ -1,10 +1,7 @@
 import com.andxyz.logbook.db.PublicId;
 import com.andxyz.logbook.slices.txs.TxEntryType;
-import com.andxyz.logbook.slices.txs.providers.TxProvidedBy;
 import java.time.Instant;
 import kotlinx.serialization.json.JsonObject;
-
-CREATE TYPE tx_provided_by AS ENUM ('manual', 'toyota_dealership', 'mr_lube');
 
 CREATE TYPE tx_entry_type AS ENUM ('spend', 'fund');
 
@@ -30,19 +27,37 @@ CREATE TABLE logbooks
     is_default boolean                NOT NULL DEFAULT FALSE
 );
 
+CREATE TABLE providers
+(
+    id         bigint                 GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    public_id  bigint AS PublicId     NOT NULL UNIQUE DEFAULT random_public_id(),
+    key        text                   NOT NULL UNIQUE CHECK (key ~ '^[a-z0-9]+(_[a-z0-9]+)*$'),
+    name       text                   NOT NULL,
+    created_at timestamptz AS Instant NOT NULL DEFAULT now(),
+    updated_at timestamptz AS Instant NOT NULL DEFAULT now()
+);
+
 CREATE TABLE txs
 (
-    id            bigint                         GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    public_id     bigint AS PublicId             NOT NULL UNIQUE DEFAULT random_public_id(),
-    logbook_id    bigint                         NOT NULL REFERENCES logbooks (id) ON DELETE CASCADE,
-    provided_by   tx_provided_by AS TxProvidedBy NOT NULL,
-    entry_type    tx_entry_type AS TxEntryType   NOT NULL,
-    total_amount  numeric(19, 4)                 NOT NULL CHECK (total_amount >= 0),
-    currency_code char(3)                        NOT NULL DEFAULT 'CAD' CHECK (currency_code ~ '^[A-Z]{3}$'),
-    payload       jsonb AS JsonObject            NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(payload) = 'object'),
-    occurred_at   timestamptz AS Instant         NOT NULL,
-    created_at    timestamptz AS Instant         NOT NULL DEFAULT now(),
-    updated_at    timestamptz AS Instant         NOT NULL DEFAULT now()
+    id                 bigint                       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    public_id          bigint AS PublicId           NOT NULL UNIQUE DEFAULT random_public_id(),
+    logbook_id         bigint                       NOT NULL REFERENCES logbooks (id) ON DELETE CASCADE,
+    entry_type         tx_entry_type AS TxEntryType NOT NULL,
+    total_amount       numeric(19, 4)               NOT NULL CHECK (total_amount >= 0),
+    currency_code      char(3)                      NOT NULL DEFAULT 'CAD' CHECK (currency_code ~ '^[A-Z]{3}$'),
+    payload            jsonb AS JsonObject          NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(payload) = 'object'),
+    occurred_at        timestamptz AS Instant       NOT NULL,
+    created_at         timestamptz AS Instant       NOT NULL DEFAULT now(),
+    updated_at         timestamptz AS Instant       NOT NULL DEFAULT now(),
+    provider_id        bigint                       NOT NULL REFERENCES providers (id),
+    origin_provider_id bigint                       NOT NULL REFERENCES providers (id),
+    title              text,
+    body               text,
+    meta               jsonb AS JsonObject          NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(meta) = 'object'),
+    external_id        text                         CHECK (length(external_id) BETWEEN 1 AND 255),
+    deleted_at         timestamptz AS Instant,
+    deleted_by_user_id bigint                       REFERENCES users (id) ON DELETE SET NULL,
+    UNIQUE (logbook_id, external_id, origin_provider_id)
 );
 
 CREATE TABLE tags

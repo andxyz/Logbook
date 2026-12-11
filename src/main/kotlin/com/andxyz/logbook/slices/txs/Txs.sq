@@ -1,15 +1,127 @@
 insert:
-INSERT INTO txs (logbook_id, provided_by, entry_type, total_amount, currency_code, payload, occurred_at)
-VALUES (?, ?, ?, ?, ?, ?, ?)
-RETURNING *;
+INSERT INTO txs (
+  logbook_id, provider_id, origin_provider_id, entry_type, total_amount, currency_code, payload, occurred_at, external_id, title, body, meta
+)
+VALUES (
+  :logbook_id,
+  (SELECT id FROM providers WHERE key = :provider_key),
+  (SELECT id FROM providers WHERE key = :provider_key),
+  :entry_type,
+  :total_amount,
+  :currency_code,
+  :payload,
+  :occurred_at,
+  :external_id,
+  :title,
+  :body,
+  :meta
+)
+ON CONFLICT (logbook_id, external_id, origin_provider_id) DO NOTHING
+RETURNING public_id;
 
-selectByPublicId:
-SELECT *
-FROM txs
-WHERE public_id = ?;
+softDelete:
+UPDATE txs
+SET deleted_at = now(), deleted_by_user_id = :user_id
+WHERE public_id = :public_id AND deleted_at IS NULL
+  AND logbook_id IN (SELECT id FROM logbooks WHERE user_id = :user_id);
 
-selectForLogbook:
-SELECT *
+selectByExternalId:
+SELECT txs.public_id, txs.deleted_at
 FROM txs
-WHERE logbook_id = ?
-ORDER BY occurred_at DESC;
+JOIN providers ON providers.id = txs.origin_provider_id
+WHERE txs.logbook_id = :logbook_id AND txs.external_id = :external_id AND providers.key = :provider_key;
+
+selectForUser:
+SELECT txs.*, logbooks.public_id AS logbook_public_id, provider.key AS provided_by, origin.key AS original_provided_by
+FROM txs
+JOIN logbooks ON logbooks.id = txs.logbook_id
+JOIN providers AS provider ON provider.id = txs.provider_id
+JOIN providers AS origin ON origin.id = txs.origin_provider_id
+WHERE txs.public_id = :public_id AND logbooks.user_id = :user_id AND txs.deleted_at IS NULL;
+
+selectForUserForUpdate:
+SELECT txs.*, logbooks.public_id AS logbook_public_id, provider.key AS provided_by, origin.key AS original_provided_by
+FROM txs
+JOIN logbooks ON logbooks.id = txs.logbook_id
+JOIN providers AS provider ON provider.id = txs.provider_id
+JOIN providers AS origin ON origin.id = txs.origin_provider_id
+WHERE txs.public_id = :public_id AND logbooks.user_id = :user_id AND txs.deleted_at IS NULL
+FOR UPDATE OF txs;
+
+update:
+UPDATE txs
+SET provider_id = (SELECT id FROM providers WHERE key = :provider_key),
+    entry_type = :entry_type,
+    total_amount = :total_amount,
+    currency_code = :currency_code,
+    occurred_at = :occurred_at,
+    title = :title,
+    body = :body,
+    payload = :payload,
+    meta = :meta
+WHERE id = :id;
+
+selectFirstPage:
+SELECT txs.*, logbooks.public_id AS logbook_public_id, provider.key AS provided_by, origin.key AS original_provided_by
+FROM txs
+JOIN logbooks ON logbooks.id = txs.logbook_id
+JOIN providers AS provider ON provider.id = txs.provider_id
+JOIN providers AS origin ON origin.id = txs.origin_provider_id
+WHERE txs.logbook_id = :logbook_id AND txs.deleted_at IS NULL
+ORDER BY txs.occurred_at DESC, txs.id DESC
+LIMIT :limit;
+
+selectPageAfter:
+SELECT txs.*, logbooks.public_id AS logbook_public_id, provider.key AS provided_by, origin.key AS original_provided_by
+FROM txs
+JOIN logbooks ON logbooks.id = txs.logbook_id
+JOIN providers AS provider ON provider.id = txs.provider_id
+JOIN providers AS origin ON origin.id = txs.origin_provider_id
+WHERE txs.logbook_id = :logbook_id AND txs.deleted_at IS NULL AND (txs.occurred_at, txs.id) < (:occurred_at, :id)
+ORDER BY txs.occurred_at DESC, txs.id DESC
+LIMIT :limit;
+
+selectPageBefore:
+SELECT txs.*, logbooks.public_id AS logbook_public_id, provider.key AS provided_by, origin.key AS original_provided_by
+FROM txs
+JOIN logbooks ON logbooks.id = txs.logbook_id
+JOIN providers AS provider ON provider.id = txs.provider_id
+JOIN providers AS origin ON origin.id = txs.origin_provider_id
+WHERE txs.logbook_id = :logbook_id AND txs.deleted_at IS NULL AND (txs.occurred_at, txs.id) > (:occurred_at, :id)
+ORDER BY txs.occurred_at ASC, txs.id ASC
+LIMIT :limit;
+
+selectFirstPageByExternalId:
+SELECT txs.*, logbooks.public_id AS logbook_public_id, provider.key AS provided_by, origin.key AS original_provided_by
+FROM txs
+JOIN logbooks ON logbooks.id = txs.logbook_id
+JOIN providers AS provider ON provider.id = txs.provider_id
+JOIN providers AS origin ON origin.id = txs.origin_provider_id
+WHERE txs.logbook_id = :logbook_id AND txs.deleted_at IS NULL AND txs.external_id = :external_id
+ORDER BY txs.occurred_at DESC, txs.id DESC
+LIMIT :limit;
+
+selectPageAfterByExternalId:
+SELECT txs.*, logbooks.public_id AS logbook_public_id, provider.key AS provided_by, origin.key AS original_provided_by
+FROM txs
+JOIN logbooks ON logbooks.id = txs.logbook_id
+JOIN providers AS provider ON provider.id = txs.provider_id
+JOIN providers AS origin ON origin.id = txs.origin_provider_id
+WHERE txs.logbook_id = :logbook_id AND txs.deleted_at IS NULL AND txs.external_id = :external_id AND (txs.occurred_at, txs.id) < (:occurred_at, :id)
+ORDER BY txs.occurred_at DESC, txs.id DESC
+LIMIT :limit;
+
+selectPageBeforeByExternalId:
+SELECT txs.*, logbooks.public_id AS logbook_public_id, provider.key AS provided_by, origin.key AS original_provided_by
+FROM txs
+JOIN logbooks ON logbooks.id = txs.logbook_id
+JOIN providers AS provider ON provider.id = txs.provider_id
+JOIN providers AS origin ON origin.id = txs.origin_provider_id
+WHERE txs.logbook_id = :logbook_id AND txs.deleted_at IS NULL AND txs.external_id = :external_id AND (txs.occurred_at, txs.id) > (:occurred_at, :id)
+ORDER BY txs.occurred_at ASC, txs.id ASC
+LIMIT :limit;
+
+selectCursor:
+SELECT id, occurred_at
+FROM txs
+WHERE logbook_id = :logbook_id AND public_id = :public_id;

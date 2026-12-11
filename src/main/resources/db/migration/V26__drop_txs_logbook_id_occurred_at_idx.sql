@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY txs_logbook_id_occurred_at_idx;
