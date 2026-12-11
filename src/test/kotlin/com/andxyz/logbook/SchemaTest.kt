@@ -275,7 +275,10 @@ class SchemaTest {
   fun `the migrations seed the providers of the code, and a second run adds no rows`() {
     val seeded = "SELECT key || ' ' || name FROM providers ORDER BY id"
     val rows = db.query(seeded)
-    assertEquals(listOf("manual Manual", "toyota_dealership Toyota Dealership", "mr_lube Mr. Lube"), rows)
+    assertEquals(
+      listOf("manual Manual", "toyota_dealership Toyota Dealership", "mr_lube Mr. Lube", "apple Apple Store", "best_buy Best Buy"),
+      rows,
+    )
     assertEquals(TxProviders.all.map { it.key }, rows.map { it.substringBefore(' ') })
     db.execute("UPDATE flyway_schema_history SET checksum = 0 WHERE script = 'R__seed_providers.sql'")
     migrate(db.dataSource)

@@ -1236,7 +1236,7 @@ components:
       type: string
       description: |
         The `key` of the provider that wrote the record. `manual` is a record that the user wrote. Known values:
-        `manual`, `toyota_dealership`, `mr_lube`. More values appear when a business registers.
+        `manual`, `toyota_dealership`, `mr_lube`, `apple`, `best_buy`. More values appear when a business registers.
       maxLength: 64
       example: mr_lube
     EntryType:

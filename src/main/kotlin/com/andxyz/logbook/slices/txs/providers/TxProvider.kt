@@ -37,6 +37,8 @@ object TxProviders {
   val Manual = TxProvider("manual", AllTraits)
   val ToyotaDealership = TxProvider("toyota_dealership", WorkTraits + setOf(Odometer, Receipt, Warranty, NextService))
   val MrLube = TxProvider("mr_lube", setOf(OilChange, EngineAirFilter, CabinAirFilter, Odometer, Receipt, NextService))
+  val Apple = TxProvider("apple", setOf(Receipt, Warranty))
+  val BestBuy = TxProvider("best_buy", setOf(Receipt, Warranty))
 
-  val all = listOf(Manual, ToyotaDealership, MrLube)
+  val all = listOf(Manual, ToyotaDealership, MrLube, Apple, BestBuy)
 }
