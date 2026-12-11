@@ -16,8 +16,8 @@ local linters = new Mapping<String, Step> {
     }
     ["markdownlint"] {
         glob = List("**/*.md")
-        check = "markdownlint {{ files }}"
-        fix = "markdownlint --fix {{ files }}"
+        check = "markdownlint --config .config/markdownlint.json {{ files }}"
+        fix = "markdownlint --config .config/markdownlint.json --fix {{ files }}"
     }
     ["yamllint"] = (Builtins.yamllint) {
         check = "yamllint --strict {{ files }}"
@@ -44,8 +44,8 @@ local linters = new Mapping<String, Step> {
         fix = "hurlfmt --in-place {{ files }}"
     }
     ["redocly"] {
-        glob = List("src/main/resources/openapi/**/*.yaml", "redocly.yaml")
-        check = "npx --yes @redocly/cli@2.87.0 lint"
+        glob = List("src/main/resources/openapi/**/*.yaml", ".config/redocly.yaml")
+        check = "npx --yes @redocly/cli@2.87.0 lint --config .config/redocly.yaml"
     }
     ["compose"] {
         glob = List("compose.yaml")

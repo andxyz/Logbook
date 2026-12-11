@@ -65,8 +65,8 @@ be `0600` and owned by the server user, or `0640` and owned by root.
    - Mount `${LOGBOOK_TLS_DIR:-${HOME}/.local/share/logbook/tls}` with long syntax, `read_only: true` and
      `bind: { create_host_path: false }`. This fixes problem 7.
    - Move the shared key-copy entrypoint into an `x-tls-entrypoint` YAML anchor.
-3. `nginx.conf`: change the `server_name` values to the `.localhost` names.
-4. `mise.toml` `setup_local_tls`
+3. `config/nginx.conf`: change the `server_name` values to the `.localhost` names.
+4. `tasks/backend-tasks.toml` `setup_local_tls`
    - Keep the name list in one place and write it to `names.txt` in `LOGBOOK_TLS_DIR`.
    - Make a new leaf when a file is missing, `names.txt` changed, the leaf expires within 30 days, or the leaf does not
      verify against `$(mkcert -CAROOT)/rootCA.pem`. Use Homebrew or mise OpenSSL. `/usr/bin/openssl` is LibreSSL.
@@ -80,8 +80,8 @@ be `0600` and owned by the server user, or `0640` and owned by root.
    `MISE_INSTALLED_TOOLS`, it runs `TRUST_STORES=java mkcert -install` with `JAVA_HOME` set to the entry's
    `install_path`. mise does not set `JAVA_HOME` in the hook. The mise JDK `cacerts` belongs to the user, so this needs
    no sudo.
-6. `mise.toml`: point `FLYWAY_URL` and `app_db_shell` at `postgres.logbook.localhost` with `sslmode=verify-full` and
-   `sslrootcert={{env.LOGBOOK_TLS_DIR}}/rootCA.pem`. This fixes problem 8.
+6. Point the `url` in `.config/flyway.toml` and the `app_db_shell` task at `postgres.logbook.localhost` with
+   `sslmode=verify-full` and the `rootCA.pem` in `LOGBOOK_TLS_DIR`. This fixes problem 8.
 7. `application-dev.toml`: use the `.localhost` names. The JDBC URL uses `sslmode=verify-full` and
    `sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory`, so pgjdbc trusts the JVM truststore like Lettuce and the
    Vault client. Hoplite cannot put `${LOGBOOK_TLS_DIR}` inside the default of `${APP_DB_URL:-...}`, because its

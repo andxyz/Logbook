@@ -1,6 +1,6 @@
 # Mise Tasks
 
-Tasks in [`mise.toml`](../mise.toml) start with an underscore prefix, so shell autocomplete groups them.
+Tasks in [`tasks/backend-tasks.toml`](../tasks/backend-tasks.toml) start with an underscore prefix, so shell autocomplete groups them.
 The task should answer **"What am I trying to do?"**.
 It names the goal, not the tool (no `docker_` or `gradle_`).
 Better names are "app_build", "test_everything", "docs_erd", "setup_"
@@ -19,7 +19,7 @@ Better names are "app_build", "test_everything", "docs_erd", "setup_"
 
 ## Mise descriptions
 
-Each `description` is beside the task in `mise.toml`.
+Each `description` is beside the task in `tasks/backend-tasks.toml`.
 Maintaining the table below will be annoying, but at least it shows the current thinking.
 
 ```shell

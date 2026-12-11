@@ -1,0 +1,11 @@
+[environments.dev]
+url = "jdbc:postgresql://postgres.logbook.localhost:5432/logbook?sslmode=verify-full&sslrootcert=${env.LOGBOOK_TLS_DIR}/rootCA.pem"
+user = "logbook"
+password = "logbook"
+
+[flyway]
+environment = "dev"
+locations = [ "filesystem:src/main/resources/db/migration" ]
+
+[flyway.postgresql.transactional]
+lock = false

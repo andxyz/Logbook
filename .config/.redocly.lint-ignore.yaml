@@ -1,6 +1,6 @@
 # This file instructs Redocly's linter to ignore the rules contained for specific parts of your API.
 # See https://redocly.com/docs/cli/ for more information.
-src/main/resources/openapi/documentation.yaml:
+../src/main/resources/openapi/documentation.yaml:
   operation-4xx-response:
     - '#/paths/~1health/get/responses'
   operation-2xx-response:
