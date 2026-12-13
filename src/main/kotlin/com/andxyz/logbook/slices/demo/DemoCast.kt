@@ -5,7 +5,10 @@ import com.andxyz.logbook.slices.txs.Money
 import com.andxyz.logbook.slices.txs.TxEntryType
 import com.andxyz.logbook.slices.txs.providers.TxProvider
 import com.andxyz.logbook.slices.txs.providers.TxProviders
+import com.andxyz.logbook.slices.txs.traits.CabinAirFilter
 import com.andxyz.logbook.slices.txs.traits.EngineAirFilter
+import com.andxyz.logbook.slices.txs.traits.NextService
+import com.andxyz.logbook.slices.txs.traits.NextServiceData
 import com.andxyz.logbook.slices.txs.traits.Odometer
 import com.andxyz.logbook.slices.txs.traits.OdometerData
 import com.andxyz.logbook.slices.txs.traits.OilChange
@@ -161,8 +164,11 @@ private fun oilChange(viscosity: String) = OilChange of OilChangeData(viscosity,
 
 private fun tirePurchase(size: String, quantity: Int) = TirePurchase of TirePurchaseData(size, quantity)
 
+private fun nextService(km: Int? = null, date: LocalDate? = null) = NextService of NextServiceData(km, date)
+
 /** The demo users and all of their rows, as of [seededAt]. See `docs/demo-users.md`. */
-fun demoCast(seededAt: Instant): List<DemoUser> = with(DemoClock(seededAt)) { listOf(user("first-logbook"), familyMan()) }
+fun demoCast(seededAt: Instant): List<DemoUser> =
+  with(DemoClock(seededAt)) { listOf(user("first-logbook"), familyMan(), retired(), vanlife(), biker(), homeOffice()) }
 
 private fun DemoClock.familyMan(): DemoUser {
   val oilChangeDay = daysAgo(11)
@@ -290,4 +296,209 @@ private fun DemoClock.familyMan(): DemoUser {
     ownTags = listOf(DemoTag("Family van", PublicId.decode("3ZK8M1QW7T4HC")), DemoTag("Office")), // the tag ID of the OpenAPI examples
     logbooks = listOf(sienna, house, homeOffice),
   )
+}
+
+private fun DemoClock.retired(): DemoUser {
+  val septicPumped = monthsAgo(30)
+  val winterized = last(Month.OCTOBER, 19)
+
+  val cottage =
+    DemoLogbook(
+      name = "Lake cottage",
+      tags = listOf("Cottage"),
+      isDefault = true,
+      txs =
+        listOf(
+          tx("Septic tank pumped", septicPumped, spend("425.00"), nextService(date = septicPumped.plusYears(3))),
+          tx("Roof shingles replaced", last(Month.JULY, 8, yearsBefore = 1), spend("9600.00"), receipt("RF-2207"), warranty(180)),
+          tx("Water system opened", last(Month.MAY, 16), spend("0.00"), body = "Primed the pump. No leaks."),
+          tx("Dock sections installed", last(Month.MAY, 17), spend("380.00")),
+          tx("Water system closed for winter", last(Month.OCTOBER, 18), spend("160.00")),
+        ),
+    )
+
+  val boat =
+    DemoLogbook(
+      name = "Fishing boat",
+      tags = listOf("Boat"),
+      txs =
+        listOf(
+          tx("Outboard oil and filter change", last(Month.MAY, 20), spend("145.00"), oilChange("10W-30")),
+          tx("Water pump impeller replaced", last(Month.MAY, 21), spend("210.00")),
+          tx("Propeller, bought in the US", last(Month.JULY, 11), spend("189.00", "USD"), receipt("MM-88213")),
+          tx("Old trolling motor sold", last(Month.AUGUST, 9), fund("350.00")),
+          tx("Outboard winterized", winterized, spend("240.00"), nextService(date = LocalDate.of(winterized.year + 1, Month.MAY, 15))),
+        ),
+    )
+
+  val trailer =
+    DemoLogbook(
+      name = "Boat trailer",
+      tags = listOf("Boat", "Trailer"),
+      txs =
+        listOf(
+          tx(
+            "Two new trailer tires",
+            last(Month.MAY, 6, yearsBefore = 1),
+            spend("318.00"),
+            tirePurchase("ST205/75R14", 2),
+            receipt("TT-4410"),
+          ),
+          tx("Wheel bearings repacked", last(Month.MAY, 13), spend("165.00")),
+        ),
+    )
+
+  return user("retired", ownTags = listOf(DemoTag("Trailer")), logbooks = listOf(cottage, boat, trailer))
+}
+
+private fun DemoClock.vanlife(): DemoUser {
+  val oilChangeDay = daysAgo(21)
+  val km = Reading(oilChangeDay, 148_200.0, perDay = 110.0)
+
+  fun odometerOn(day: LocalDate) = odometer(km.km(day))
+
+  val van =
+    DemoLogbook(
+      name = "Ford Transit van",
+      tags = listOf("RV", "Camper van"),
+      isDefault = true,
+      txs =
+        listOf(
+          last(Month.JANUARY, 14).let { day ->
+            tx("Oil change in Arizona", day, spend("96.00", "USD"), oilChange("5W-30"), odometerOn(day))
+          },
+          last(Month.MARCH, 9).let { day ->
+            tx(
+              "Two front tires in Utah",
+              day,
+              spend("438.00", "USD"),
+              tirePurchase("235/65R16C", 2),
+              receipt("UT-55102"),
+              odometerOn(day),
+            )
+          },
+          last(Month.JUNE, 12).let { day ->
+            tx(
+              "Engine and cabin air filters in Colorado",
+              day,
+              spend("164.00", "USD"),
+              EngineAirFilter of Unit,
+              CabinAirFilter of Unit,
+              odometerOn(day),
+            )
+          },
+          last(Month.OCTOBER, 6).let { day ->
+            tx("Front brake pads in Maine", day, spend("389.00", "USD"), odometerOn(day), receipt("ME-20931"), warranty(12))
+          },
+          tx(
+            "Oil change",
+            oilChangeDay,
+            spend("112.00"),
+            oilChange("5W-30"),
+            odometerOn(oilChangeDay),
+            receipt("ML-51907"),
+            nextService(km = km.km(oilChangeDay) + 8_000, date = oilChangeDay.plusMonths(6)),
+            by = TxProviders.MrLube,
+            editedBy = TxProviders.Manual, // the owner corrected the odometer
+            externalId = "ML-51907",
+            loggedAfter = Duration.ofMinutes(5),
+          ),
+          tx("Tire pressure check", daysAgo(4), spend("0.00"), TirePressure of TirePressureData(49, 49, 72, 72)),
+        ),
+    )
+
+  val livingSpace =
+    DemoLogbook(
+      name = "Van living space",
+      tags = listOf("RV", "Camper van"),
+      txs =
+        listOf(
+          tx("Insulation, floor and wall panels", monthsAgo(26), spend("2900.00"), receipt("BLD-1042")),
+          tx("Solar panels and lithium battery", monthsAgo(25), spend("4200.00"), receipt("SOL-7731"), warranty(60)),
+          tx("Cabin heater installed", monthsAgo(25).plusDays(9), spend("1150.00"), receipt("HT-3120"), warranty(24)),
+          tx("Roof vent fan installed", monthsAgo(24), spend("420.00"), warranty(24)),
+          tx("Water pump replaced in California", last(Month.FEBRUARY, 17), spend("89.00", "USD")),
+          tx("Fridge compressor repaired in Montana", last(Month.JULY, 23), spend("310.00", "USD"), receipt("MT-0611")),
+        ),
+    )
+
+  return user("vanlife", ownTags = listOf(DemoTag("Camper van")), logbooks = listOf(van, livingSpace))
+}
+
+private fun DemoClock.biker(): DemoUser {
+  val valveCheck = last(Month.SEPTEMBER, 12)
+  val km = Reading(valveCheck, 24_000.0, perDay = 16.0)
+
+  fun odometerOn(day: LocalDate) = odometer(km.km(day))
+
+  val motorcycle =
+    DemoLogbook(
+      name = "Honda CB500X",
+      tags = listOf("Motorcycle"),
+      isDefault = true,
+      txs =
+        listOf(
+          tx("New battery", last(Month.APRIL, 10), spend("139.00"), warranty(24)),
+          last(Month.APRIL, 18).let { day -> tx("Oil and filter change", day, spend("96.00"), oilChange("10W-40"), odometerOn(day)) },
+          tx("Front and rear tires", last(Month.MAY, 9), spend("520.00"), tirePurchase("110/80R19 and 160/60R17", 2), receipt("MC-7704")),
+          last(Month.JULY, 15).let { day -> tx("Chain and sprockets replaced", day, spend("385.00"), odometerOn(day)) },
+          tx("Brake fluid flushed", last(Month.AUGUST, 22), spend("120.00")),
+          tx("Valve clearance check", valveCheck, spend("410.00"), odometerOn(valveCheck), nextService(km = 48_000)),
+          tx("Stock exhaust sold", last(Month.OCTOBER, 3), fund("180.00")),
+          tx("Stored for winter", last(Month.NOVEMBER, 2), spend("25.00"), body = "Fuel stabilizer added. The battery is on a tender."),
+        ),
+    )
+
+  return user("biker", logbooks = listOf(motorcycle))
+}
+
+private fun DemoClock.homeOffice(): DemoUser {
+  val monitorBought = seedDay.plusWeeks(3).minusMonths(36) // its 36-month warranty ends 3 weeks after the seed day
+  val bestBuy = TxProviders.BestBuy
+  val apple = TxProviders.Apple
+
+  val office =
+    DemoLogbook(
+      name = "Home office",
+      tags = listOf("Work equipment"),
+      isDefault = true,
+      txs =
+        listOf(
+          tx(
+            "27-inch monitor",
+            monitorBought,
+            spend("749.99"),
+            receipt("BB-6120447"),
+            warranty(36),
+            by = bestBuy,
+            externalId = "BB-6120447",
+          ),
+          tx(
+            "MacBook Pro 14",
+            monthsAgo(20),
+            spend("2899.00"),
+            receipt("AP-40377120"),
+            warranty(12),
+            by = apple,
+            externalId = "AP-40377120",
+          ),
+          tx("Standing desk", monthsAgo(16), spend("680.00"), warranty(60)),
+          tx("Office chair", monthsAgo(16).plusDays(3), spend("540.00"), warranty(120)),
+          tx("Laser printer", monthsAgo(10), spend("329.99"), receipt("BB-7340981"), warranty(12), by = bestBuy, externalId = "BB-7340981"),
+          tx(
+            "Battery replaced",
+            monthsAgo(2),
+            spend("249.00"),
+            receipt("AP-52011846"),
+            warranty(3),
+            by = apple,
+            externalId = "AP-52011846",
+          ),
+          tx("Mechanical keyboard", daysAgo(42), spend("189.99"), receipt("BB-7811200"), by = bestBuy, externalId = "BB-7811200"),
+          tx("Refund for the keyboard", daysAgo(35), fund("189.99"), receipt("BB-7811377"), by = bestBuy, externalId = "BB-7811377"),
+          tx("Printer drum replaced", daysAgo(14), spend("119.00")),
+        ),
+    )
+
+  return user("home-office", ownTags = listOf(DemoTag("Work equipment")), logbooks = listOf(office))
 }

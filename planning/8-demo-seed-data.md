@@ -116,7 +116,7 @@ Not in this plan:
 - [x] 0. Write this plan
 - [x] 1. The config key and its guard
 - [x] 2. The seeder, with `first-logbook` and `family-man`
-- [ ] 3. `retired`, `vanlife`, `biker` and `home-office`
+- [x] 3. `retired`, `vanlife`, `biker` and `home-office`
 - [ ] 4. `pilot`
 - [ ] 5. `app_db_demo_reset` and the docs
 - [ ] 6. Result section, after `mise run test_everything` passes

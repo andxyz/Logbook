@@ -35,9 +35,9 @@ class DemoCastTest {
   @Test
   fun `the cast has these users, logbooks and txs`() {
     val cast = demoCast(docsSeed)
-    assertEquals(listOf("first-logbook", "family-man"), cast.map { it.name })
-    assertEquals(3, cast.sumOf { it.logbooks.size })
-    assertEquals(14, cast.txs().size)
+    assertEquals(listOf("first-logbook", "family-man", "retired", "vanlife", "biker", "home-office"), cast.map { it.name })
+    assertEquals(10, cast.sumOf { it.logbooks.size })
+    assertEquals(55, cast.txs().size)
   }
 
   @Test

@@ -141,6 +141,18 @@ class DemoSeedTest {
     assertEquals(listOf("Car", "Family van"), tags.map { it.text("name") })
     assertEquals("tag_3ZK8M1QW7T4HC", tags.single { it.text("name") == "Family van" }.text("id"))
 
-    assertEquals(HttpStatusCode.NotFound, signedInAs("first-logbook").get("/v1/txs/tx_7Q2M9X4K1B8ZP").status)
+    assertEquals(HttpStatusCode.NotFound, signedInAs("biker").get("/v1/txs/tx_7Q2M9X4K1B8ZP").status)
+  }
+
+  @Test
+  fun `a provider tx that the owner corrected shows both providers`() = testApplication {
+    application { apiTestModule(db.database) }
+    freshSeed()
+    val client = signedInAs("vanlife")
+    val van = client.get("/v1/logbooks").json().data().single { it.text("name") == "Ford Transit van" }.text("id")
+
+    val tx = client.get("/v1/logbooks/$van/txs?external_id=ML-51907").json().data().single()
+    assertEquals(listOf("manual", "mr_lube"), listOf("provided_by", "original_provided_by").map { tx.text(it) })
+    assertEquals(listOf("2026-11-21T15:35:00Z", "2026-11-23T15:35:00Z"), listOf("created_at", "updated_at").map { tx.text(it) })
   }
 }
