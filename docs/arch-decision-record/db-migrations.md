@@ -24,6 +24,8 @@ Flyway owns every schema change.
   Flyway runs it after the versioned migrations, and again when its checksum changes, so the list can grow. It must
   be safe to run again (`ON CONFLICT DO NOTHING`). A row that leaves the list stays in the database. A versioned
   migration removes or renames it.
+- Demo data is not a migration, because only `dev` needs it. The app adds it at boot, after the migrations, when
+  `database.demo_seed_enabled` is on (`docs/demo-users.md`).
 - The app runs the Flyway library at boot (`migrate()` in `db/Migrations.kt`, called from `configureDatabase`).
 - Developers and tools run the Flyway CLI. `mise run docs_erd` runs `flyway migrate`.
 - The Flyway CLI in `mise.toml` and the Flyway library in `gradle/libs.versions.toml` use the same version (13.13.0).
