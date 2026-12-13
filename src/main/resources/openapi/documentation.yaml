@@ -8,6 +8,23 @@ info:
 
     An operation that is a stub for now returns 501 `not_implemented`. Its responses list 501.
 
+    ## Authentication
+
+    A browser sends the session cookie that a login sets. Every other client, such as a script, sends an API token:
+
+    ```
+    curl -H "Authorization: Bearer logbook_pat_..." https://api.logbook.andxyz.com/v1/logbooks
+    ```
+
+    - A signed-in user creates a token with `POST /v1/api_tokens`. Only that response has the token text, so keep
+      it when it arrives. `tok_...` is the ID of the token, not the token.
+    - A token ends at its `expires_at`: 90 days after the create by default, and at most 365 days.
+    - A token acts as its user. It cannot create, list or revoke tokens: those operations take the cookie only, and
+      a token on them gets 403 `session_scope`.
+    - A request with an `Authorization` header is a token request. The server does not read the cookie for it.
+    - A token that is unknown, expired or revoked gets 401 with `WWW-Authenticate: Bearer realm="logbook",
+      error="invalid_token"`. Get a new token. Do not retry.
+
     ## Compatibility
 
     These are not breaking changes, and a client must ignore what it does not know:
@@ -55,6 +72,7 @@ tags:
     description: Bearer tokens for a script. The session cookie manages them.
 security:
   - cookieAuth: []
+  - bearerAuth: []
 paths:
   /health:
     get:
@@ -138,6 +156,8 @@ paths:
       operationId: logout
       tags: [Auth]
       summary: End the session
+      security:
+        - cookieAuth: []
       responses:
         '204':
           description: The session has ended and the cookie is cleared.
@@ -215,6 +235,8 @@ paths:
       operationId: deleteMe
       tags: [Me]
       summary: Delete the account
+      security:
+        - cookieAuth: []
       description: |
         Deletes the account, its logbooks and its txs. The audit events of the account stay. The request needs a
         login that is at most 10 minutes old.
@@ -947,6 +969,8 @@ paths:
       operationId: createApiToken
       tags: [API tokens]
       summary: Create an API token
+      security:
+        - cookieAuth: []
       description: |
         The response has the token text in `token`. No later response has it, so keep it when it arrives.
         The token ends at `expires_at`: 90 days after the create when the request has none, and at most 365 days
@@ -976,6 +1000,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '415':
           $ref: '#/components/responses/MediaTypeUnsupported'
         '429':
@@ -986,7 +1012,11 @@ components:
       type: apiKey
       in: cookie
       name: __Host-LOGBOOK_SESSION
-      description: The session cookie that a login sets.
+      description: The session cookie that a login sets. A browser sends it.
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: An API token from `POST /v1/api_tokens`, such as `logbook_pat_` and 64 hex characters.
   parameters:
     LogbookId:
       name: logbook_id
@@ -1112,19 +1142,26 @@ components:
                 detail: mr_lube may not write tire_purchase
                 pointer: '#/traits/tire_purchase'
     Unauthenticated:
-      description: No session, or the session has ended. Code `unauthenticated`.
+      description: |
+        No credential, or one that is not valid: no session, a session that has ended, or an API token that is
+        unknown, expired or revoked. Code `unauthenticated`.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/XRequestId'
+        WWW-Authenticate:
+          description: '`Bearer realm="logbook"`. A token request that fails also has `error="invalid_token"`.'
+          schema:
+            type: string
+            maxLength: 200
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
     Forbidden:
       description: |
-        The session may not do this. Codes: `session_scope` for a kiosk session, `origin_not_allowed` for a write
-        from another origin, `reauthentication_required` for an account delete without a recent login,
-        `tag_read_only` for a change to a global tag.
+        The credential may not do this. Codes: `session_scope` for an API token on an operation that takes the
+        session cookie only, `origin_not_allowed` for a write from another origin, `reauthentication_required` for
+        an account delete without a recent login, `tag_read_only` for a change to a global tag.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/XRequestId'

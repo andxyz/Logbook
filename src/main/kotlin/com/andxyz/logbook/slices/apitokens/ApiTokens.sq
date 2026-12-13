@@ -2,3 +2,8 @@ insert:
 INSERT INTO api_tokens (user_id, name, token_hash, token_last4, expires_at)
 VALUES (:user_id, :name, :token_hash, :token_last4, :expires_at)
 RETURNING *;
+
+selectCallerByTokenHash:
+SELECT public_id, user_id
+FROM api_tokens
+WHERE token_hash = :token_hash AND expires_at > now();

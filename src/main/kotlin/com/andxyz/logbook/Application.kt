@@ -50,7 +50,8 @@ fun Application.module(config: AppConfig) {
   configureHttp()
   configureMonitoring(config.datadog)
   configureSessions(config.sessions, config.redis)
-  configureAuthentication()
+  val repositories = Repositories(database)
+  configureAuthentication(repositories.apiTokens::findCaller)
   configureOpenApi(config.openapi, config.auth.devLoginEnabled)
-  configureRouting(Repositories(database), config.auth.devLoginEnabled)
+  configureRouting(repositories, config.auth.devLoginEnabled)
 }

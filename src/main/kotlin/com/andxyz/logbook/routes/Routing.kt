@@ -1,6 +1,6 @@
 package com.andxyz.logbook.routes
 
-import com.andxyz.logbook.config.SESSION_AUTH
+import com.andxyz.logbook.config.CALLER_AUTH
 import com.andxyz.logbook.db.AppDatabase
 import com.andxyz.logbook.slices.apitokens.ApiTokenRepository
 import com.andxyz.logbook.slices.apitokens.SqlDelightApiTokenRepository
@@ -36,7 +36,7 @@ fun Application.configureRouting(repositories: Repositories, devLoginEnabled: Bo
     get("/health") { call.respond(mapOf("status" to "UP")) }
     if (devLoginEnabled) devLoginRoutes(repositories.users)
     route("/v1") {
-      authenticate(SESSION_AUTH) {
+      authenticate(CALLER_AUTH) {
         logbookRoutes(repositories.logbooks)
         tagRoutes(repositories.tags)
         logbookTagRoutes(repositories.logbooks, repositories.tags)

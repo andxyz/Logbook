@@ -28,8 +28,9 @@ fun Application.apiTestModule(database: AppDatabase, devLoginEnabled: Boolean = 
   configureHttp()
   configureMonitoring(apiTestConfig.datadog)
   configureSessions(apiTestConfig.sessions, apiTestConfig.redis)
-  configureAuthentication()
-  configureRouting(Repositories(database), devLoginEnabled)
+  val repositories = Repositories(database)
+  configureAuthentication(repositories.apiTokens::findCaller)
+  configureRouting(repositories, devLoginEnabled)
 }
 
 fun ApplicationTestBuilder.cookieClient(): HttpClient = createClient {

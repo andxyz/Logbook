@@ -1,7 +1,9 @@
 package com.andxyz.logbook.plugins
 
+import com.andxyz.logbook.config.Caller
 import com.andxyz.logbook.config.DatadogSettings
 import io.ktor.server.application.*
+import io.ktor.server.auth.*
 import io.ktor.server.metrics.micrometer.*
 import io.ktor.server.plugins.*
 import io.ktor.server.plugins.callid.*
@@ -30,6 +32,8 @@ fun Application.configureMonitoring(config: DatadogSettings) {
     mdc("url.scheme") { it.request.origin.scheme }
     mdc("client.address") { it.request.origin.remoteAddress }
     mdc("user_agent.original") { it.request.userAgent() }
+    mdc("auth.method") { it.principal<Caller>()?.method?.logValue }
+    mdc("auth.api_token_id") { it.principal<Caller>()?.apiTokenId }
     mdc("http.response.status_code") { call ->
       call.response.takeIf { it.isCommitted }?.status()?.value?.toString()
     }

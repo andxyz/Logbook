@@ -2,7 +2,8 @@ package com.andxyz.logbook.testing
 
 import com.andxyz.logbook.api.response.configureHttp
 import com.andxyz.logbook.config.AppJson
-import com.andxyz.logbook.config.SESSION_AUTH
+import com.andxyz.logbook.config.CALLER_AUTH
+import com.andxyz.logbook.config.Caller
 import com.andxyz.logbook.config.configureAuthentication
 import com.andxyz.logbook.config.configureSerialization
 import com.andxyz.logbook.plugins.UserSession
@@ -25,18 +26,18 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Mounts [routes] under `/v1` with the real plugins and no database. `POST /test/login/{user_id}` signs in. */
-fun Application.routeTestModule(routes: Route.() -> Unit) {
+fun Application.routeTestModule(findTokenCaller: suspend (String) -> Caller? = { null }, routes: Route.() -> Unit) {
   configureSerialization()
   configureHttp()
   configureMonitoring(apiTestConfig.datadog)
   configureSessions(apiTestConfig.sessions, apiTestConfig.redis)
-  configureAuthentication()
+  configureAuthentication(findTokenCaller)
   routing {
     post("/test/login/{user_id}") {
       call.sessions.set(UserSession(checkNotNull(call.parameters["user_id"]).toLong()))
       call.respond(HttpStatusCode.NoContent)
     }
-    route("/v1") { authenticate(SESSION_AUTH) { routes() } }
+    route("/v1") { authenticate(CALLER_AUTH) { routes() } }
   }
 }
 

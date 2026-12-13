@@ -50,7 +50,7 @@ class OpenApiRoutesTest {
     configureHttp()
     configureMonitoring(config.datadog)
     configureSessions(SessionsSettings(SessionStore.MEMORY, 30.minutes), config.redis)
-    configureAuthentication()
+    configureAuthentication { null }
     configureOpenApi(OpenApiSettings(outputDir.path, docsEnabled), devLoginEnabled)
     configureRouting(Repositories(appDatabase(PGSimpleDataSource())), devLoginEnabled) // no test here runs a query, so nothing connects
   }

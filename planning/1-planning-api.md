@@ -105,8 +105,13 @@ Every caller is a signed-in user. There are two kinds of session.
 - A kiosk session that calls any other operation gets 403 `session_scope`. Another logbook is 404.
 - The session sets `provided_by`. The request body never does. A normal session creates `manual` txs. A kiosk session
   at Mr. Lube creates `mr_lube` txs.
-- The kiosk login flow is later work. The spec for this ticket has one security scheme, `cookieAuth`, for the
-  `__Host-LOGBOOK_SESSION` cookie.
+- The kiosk login flow is later work.
+- A script sends an API token in place of the cookie: `Authorization: Bearer logbook_pat_...`. The token acts as its
+  user, like a normal session. A request with an `Authorization` header is a token request, and the server does not
+  read the cookie for it.
+- The spec has two security schemes: `cookieAuth` for the `__Host-LOGBOOK_SESSION` cookie and `bearerAuth` for a
+  token. The token routes, the logout and the account delete take the cookie only.
+- The design of the token is in `planning/8-api-impl-fourthpass-auth.md`.
 
 ### Providers
 
@@ -152,8 +157,8 @@ Codes for a whole request:
 | 400    | `id_invalid`                 | An ID in the path has the wrong prefix or form                    |
 | 400    | `idempotency_key_required`   | A tx create has no `Idempotency-Key`                              |
 | 400    | `idempotency_key_invalid`    | The key is empty, too long or not printable ASCII                 |
-| 401    | `unauthenticated`            | No session, or the session has ended                              |
-| 403    | `session_scope`              | A kiosk session called an operation it may not use                |
+| 401    | `unauthenticated`            | No credential, or one that is not valid. Has `WWW-Authenticate`   |
+| 403    | `session_scope`              | An API token or a kiosk session on an operation it may not use    |
 | 403    | `origin_not_allowed`         | A write from an `Origin` that is not the front-end                |
 | 403    | `reauthentication_required`  | An account delete without a recent login                          |
 | 403    | `tag_read_only`              | A rename or delete of a global tag                                |

@@ -2,6 +2,7 @@ package com.andxyz.logbook.slices.apitokens
 
 import com.andxyz.logbook.api.RequestBody
 import com.andxyz.logbook.api.receiveRequestBody
+import com.andxyz.logbook.config.requireSession
 import com.andxyz.logbook.config.userId
 import com.andxyz.logbook.db.IdPrefix
 import io.ktor.http.*
@@ -52,6 +53,7 @@ fun IssuedApiToken.toResponse() =
 fun Route.apiTokenRoutes(apiTokens: ApiTokenRepository) {
   route("/api_tokens") {
     post {
+      call.requireSession()
       val body = call.receiveRequestBody()
       body.allowFields(writable = setOf("name", "expires_at"), readOnly = setOf("id", "object", "token", "token_hint", "created_at"))
       val now = Instant.now()

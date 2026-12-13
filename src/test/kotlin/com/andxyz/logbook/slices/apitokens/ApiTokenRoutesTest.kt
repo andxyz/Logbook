@@ -1,6 +1,7 @@
 package com.andxyz.logbook.slices.apitokens
 
 import com.andxyz.logbook.config.AppJson
+import com.andxyz.logbook.config.Caller
 import com.andxyz.logbook.db.PublicId
 import com.andxyz.logbook.testing.fieldErrors
 import com.andxyz.logbook.testing.json
@@ -34,6 +35,8 @@ class ApiTokenRoutesTest {
       val token = ApiTokenText.generate()
       return IssuedApiToken(ApiToken(9, PublicId(9), userId, name, token.takeLast(4), expiresAt, Instant.now()), token)
     }
+
+    override suspend fun findCaller(token: String): Caller? = null
   }
 
   private fun ApplicationTestBuilder.app(apiTokens: FakeApiTokens) = application { routeTestModule { apiTokenRoutes(apiTokens) } }

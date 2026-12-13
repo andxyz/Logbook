@@ -1,8 +1,8 @@
 package com.andxyz.logbook.routes
 
 import com.andxyz.logbook.config.AppConfig
+import com.andxyz.logbook.config.CALLER_AUTH
 import com.andxyz.logbook.config.KtorEnv
-import com.andxyz.logbook.config.SESSION_AUTH
 import com.andxyz.logbook.config.userId
 import com.andxyz.logbook.plugins.SESSION_COOKIE
 import com.andxyz.logbook.slices.users.SYSTEM_SEED_USER_ID
@@ -37,7 +37,7 @@ class DevLoginTest {
 
   private fun ApplicationTestBuilder.appWithWhoAmI(devLoginEnabled: Boolean = true) = application {
     apiTestModule(db.database, devLoginEnabled)
-    routing { authenticate(SESSION_AUTH) { get("/whoami") { call.respondText(call.userId.toString()) } } }
+    routing { authenticate(CALLER_AUTH) { get("/whoami") { call.respondText(call.userId.toString()) } } }
   }
 
   @Test
