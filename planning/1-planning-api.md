@@ -38,6 +38,7 @@ App pages and user slugs share `app.logbook.com/{slug}`.
 | Tx       | `tx_7Q2M9X4K1B8ZP`      |
 | Provider | `prv_1B6D4R9XK2M0A`     |
 | Tag      | `tag_3ZK8M1QW7T4HC`     |
+| API token | `tok_7Q2M9X4K1B8ZP`    |
 
 - A tx ID in a logbook parameter gets 400 `id_invalid`, not a confusing 404.
 - A reader can search logs and support tickets for an ID.
@@ -184,11 +185,12 @@ Codes inside `errors`:
 | `currency_invalid`     | Not 3 capital letters                                            |
 | `entry_type_invalid`   | Not `spend` or `fund`                                            |
 | `occurred_at_invalid`  | Not an RFC 3339 timestamp with an offset                         |
+| `expires_at_invalid`   | Not an RFC 3339 timestamp with an offset, in the past, or over 365 days away |
 | `trait_unknown`        | No such trait key                                                |
 | `trait_not_allowed`    | The provider may not write that trait key                        |
 | `trait_invalid`        | The data does not fit the trait                                  |
 | `meta_too_large`       | `meta` has more than 50 keys                                     |
-| `name_invalid`         | A logbook or tag name is empty                                   |
+| `name_invalid`         | A logbook, tag or API token name is empty                        |
 | `slug_invalid`         | The slug does not fit the format                                 |
 | `slug_reserved`        | The slug is a reserved name                                      |
 | `limit_invalid`        | `limit` is not 1 to 100                                          |
@@ -322,6 +324,14 @@ List and create need the parent logbook. The others do not, because a `tx_id` is
 - A tag has `id`, `object`, `name`, `is_global_tag`, `created_at` and `updated_at`.
 - The design is in `planning/6-api-impl-secondpass.md`.
 
+### API tokens
+
+| Method | Path             | What it does                                          |
+|--------|------------------|-------------------------------------------------------|
+| POST   | `/v1/api_tokens` | Creates a bearer token. The response has its text one time |
+
+- The design is in `planning/8-api-impl-fourthpass-auth.md`.
+
 ## Front-end routes
 
 | Front-end route                         | API calls                                                                  |
@@ -434,7 +444,8 @@ The rules follow Stripe and the IETF `Idempotency-Key` draft. The full design is
 | Same key, first request still running             | 409 `idempotency_key_in_use` at once, with `Retry-After: 1` |
 | Key older than 24 hours                           | A new key                                                 |
 
-- The key is required on a tx create. It is optional on every other POST.
+- The key is required on a tx create. It is optional on every other POST, except the API token create, which takes
+  no key. A stored replay would keep the token text in the database.
 - A key is unique per user. Two users with the same key do not clash.
 - The API accepts the key with or without quotes around it, and it removes the quotes.
 - A request that arrives while the first is still running does not wait. It gets the 409, and its retry gets the

@@ -8,6 +8,9 @@ import com.andxyz.logbook.db.PublicId
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.*
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -70,6 +73,16 @@ class RequestBody(val json: JsonObject) {
       return null
     }
     return text
+  }
+
+  fun timestamp(field: String, invalidCode: String): Instant? {
+    val text = string(field, invalidCode) ?: return null
+    return try {
+      OffsetDateTime.parse(text).toInstant()
+    } catch (_: DateTimeParseException) {
+      error(field, invalidCode, "$field must be an RFC 3339 timestamp with an offset, such as 2026-12-01T15:30:00-05:00")
+      null
+    }
   }
 
   fun throwIfInvalid() {

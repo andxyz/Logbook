@@ -1,0 +1,84 @@
+package com.andxyz.logbook.slices.apitokens
+
+import com.andxyz.logbook.api.RequestBody
+import com.andxyz.logbook.api.receiveRequestBody
+import com.andxyz.logbook.config.userId
+import com.andxyz.logbook.db.IdPrefix
+import io.ktor.http.*
+import io.ktor.server.application.*
+import io.ktor.server.response.*
+import io.ktor.server.routing.*
+import java.time.Duration
+import java.time.Instant
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+val DEFAULT_LIFETIME: Duration = Duration.ofDays(90)
+val MAX_LIFETIME: Duration = Duration.ofDays(365)
+private const val NAME_MAX_LENGTH = 100
+
+@Serializable
+data class ApiTokenResponse(
+  val id: String,
+  @SerialName("object") val objectType: String,
+  val name: String,
+  @SerialName("token_hint") val tokenHint: String,
+  @SerialName("expires_at") val expiresAt: String,
+  @SerialName("created_at") val createdAt: String,
+)
+
+@Serializable
+data class ApiTokenCreatedResponse(
+  val id: String,
+  @SerialName("object") val objectType: String,
+  val name: String,
+  @SerialName("token_hint") val tokenHint: String,
+  @SerialName("expires_at") val expiresAt: String,
+  @SerialName("created_at") val createdAt: String,
+  val token: String,
+) {
+  override fun toString() = "ApiTokenCreatedResponse(id=$id, token=<hidden>)"
+}
+
+fun ApiToken.apiId() = publicId.toApiId(IdPrefix.API_TOKEN)
+
+fun ApiToken.toResponse() = ApiTokenResponse(apiId(), "api_token", name, tokenLast4, expiresAt.toString(), createdAt.toString())
+
+fun IssuedApiToken.toResponse() =
+  with(apiToken) {
+    ApiTokenCreatedResponse(apiId(), "api_token", name, tokenLast4, expiresAt.toString(), createdAt.toString(), token)
+  }
+
+fun Route.apiTokenRoutes(apiTokens: ApiTokenRepository) {
+  route("/api_tokens") {
+    post {
+      val body = call.receiveRequestBody()
+      body.allowFields(writable = setOf("name", "expires_at"), readOnly = setOf("id", "object", "token", "token_hint", "created_at"))
+      val now = Instant.now()
+      val name = body.tokenName()
+      val expiresAt = body.expiresAt(now)
+      body.throwIfInvalid()
+      val issued = apiTokens.create(call.userId, checkNotNull(name), expiresAt ?: now.plus(DEFAULT_LIFETIME))
+      call.logApiToken("API token created", issued.apiToken)
+      call.response.header(HttpHeaders.CacheControl, "no-store")
+      call.respond(HttpStatusCode.Created, issued.toResponse())
+    }
+  }
+}
+
+private fun ApplicationCall.logApiToken(message: String, apiToken: ApiToken) =
+  application.log.atInfo().setMessage(message).addKeyValue("api_token.id", apiToken.apiId()).addKeyValue("user.id", apiToken.userId).log()
+
+private fun RequestBody.tokenName(): String? {
+  val name = string("name", "name_invalid", NAME_MAX_LENGTH, required = true) ?: return null
+  if (name.isBlank()) error("name", "name_invalid", "name must not be empty or only spaces")
+  return name
+}
+
+private fun RequestBody.expiresAt(now: Instant): Instant? {
+  val expiresAt = timestamp("expires_at", "expires_at_invalid") ?: return null
+  if (expiresAt <= now || expiresAt > now.plus(MAX_LIFETIME)) {
+    error("expires_at", "expires_at_invalid", "expires_at must be in the future and at most ${MAX_LIFETIME.toDays()} days away")
+  }
+  return expiresAt
+}

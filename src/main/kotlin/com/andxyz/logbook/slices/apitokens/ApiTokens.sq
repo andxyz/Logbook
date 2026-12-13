@@ -1,0 +1,4 @@
+insert:
+INSERT INTO api_tokens (user_id, name, token_hash, token_last4, expires_at)
+VALUES (:user_id, :name, :token_hash, :token_last4, :expires_at)
+RETURNING *;

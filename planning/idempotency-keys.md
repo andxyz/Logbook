@@ -42,7 +42,8 @@ and 17.
 
 - The header is `Idempotency-Key`. The value is 1 to 255 printable ASCII characters. A UUID is the normal value.
 - The IETF draft writes the value in quotes, and Stripe sends it bare. The API accepts both and removes the quotes.
-- The key is required on `POST /v1/logbooks/{logbook_id}/txs`. It is optional on every other POST.
+- The key is required on `POST /v1/logbooks/{logbook_id}/txs`. It is optional on every other POST, except
+  `POST /v1/api_tokens`, which takes no key. A stored replay would keep the token text in the database.
 - A key is unique per user: `UNIQUE (user_id, key)`. Every caller is a signed-in user, also at a kiosk.
 
 ### The fingerprint

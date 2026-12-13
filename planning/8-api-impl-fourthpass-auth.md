@@ -60,7 +60,7 @@ Not in this pass:
 - [x] 0. Rebase on `origin/main`, add this plan
 - [x] 1. The host-only session cookie
 - [x] 2. The `api_tokens` table
-- [ ] 3. `POST /v1/api_tokens`
+- [x] 3. `POST /v1/api_tokens`
 - [ ] 4. The API accepts a token or the cookie
 - [ ] 5. `GET /v1/api_tokens` and `DELETE /v1/api_tokens/{api_token_id}`
 - [ ] 6. The one-host planning docs and the result section, after `mise run test_everything` passes
