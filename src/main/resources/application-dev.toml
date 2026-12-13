@@ -8,6 +8,7 @@ docs_enabled = "${APP_OPENAPI_DOCS:-true}"
 
 [database]
 url = "${APP_DB_URL:-jdbc:postgresql://postgres.logbook.localhost:5432/logbook?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory}"
+demo_seed_enabled = "${APP_DB_DEMO_SEED:-true}"
 
 [auth]
 dev_login_enabled = "${APP_AUTH_DEV_LOGIN:-true}"

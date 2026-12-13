@@ -55,6 +55,9 @@ data class AppConfig(
           check(!config.auth.devLoginEnabled || env !in setOf(KtorEnv.STAGING, KtorEnv.PROD)) {
             "APP_AUTH_DEV_LOGIN=true is not allowed in ${env.id}. It lets anyone sign in as any user."
           }
+          check(!config.database.demoSeedEnabled || env !in setOf(KtorEnv.STAGING, KtorEnv.PROD)) {
+            "APP_DB_DEMO_SEED=true is not allowed in ${env.id}. It adds demo users that are not real people."
+          }
         }
   }
 }
@@ -67,7 +70,7 @@ data class HttpServerSettings(val port: Int, val watchPaths: List<String>) {
 
 data class OpenApiSettings(val outputDir: String, val docsEnabled: Boolean)
 
-data class DatabaseSettings(val url: String, val maxPoolSize: Int) {
+data class DatabaseSettings(val url: String, val maxPoolSize: Int, val demoSeedEnabled: Boolean) {
   init {
     requireSet(url, "database.url", "APP_DB_URL")
     require(maxPoolSize >= 1) { "database.max_pool_size must be >= 1 (APP_DB_MAX_POOL_SIZE), was $maxPoolSize" }
