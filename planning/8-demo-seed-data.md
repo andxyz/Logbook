@@ -119,7 +119,7 @@ Not in this plan:
 - [x] 3. `retired`, `vanlife`, `biker` and `home-office`
 - [x] 4. `pilot`
 - [x] 5. `app_db_demo_reset` and the docs
-- [ ] 6. Result section, after `mise run test_everything` passes
+- [x] 6. Result section, after `mise run test_everything` passes
 
 ## Design
 
@@ -485,8 +485,8 @@ Step 1 changes the demo data. Run `mise run app_db_demo_reset` and start the app
 
 ## Result
 
-Steps 0 to 5 are built and committed. A dev boot adds the 7 demo users with 12 logbooks and 89 txs. Step 6 is open:
-`mise run test_everything` fails at its last step on this Mac, for a reason outside the code.
+The demo seed is done. A dev boot adds the 7 demo users with 12 logbooks and 89 txs, and `mise run test_everything`
+passes.
 
 ### Changes from the first draft
 
@@ -514,28 +514,28 @@ The questions of the first draft have these answers:
 
 On 2026-12-12, in an AI session, each mise task in a Rex pane beside the session:
 
-- `mise run test_everything` up to its last step. The steps that passed: lint, the nginx check, compile, 168 unit
-  tests, 8 e2e tests, no skipped tests, and the image build.
+- `mise run test_everything`. Every step passed: lint, the nginx check, compile, 168 unit tests, 8 e2e tests, no
+  skipped tests, the image build, and `catchall_image_smoke`, which ran the 109 Hurl requests against the image.
 - `intellij` `lint_files` found no errors in the changed Kotlin files.
 - The dev app, with a new dev database: the first boot added 2 users, and the next two boots added only the 4 and
   then the 1 new user. Dev login as `vanlife` gave the demo user when a `dev:vanlife` user also existed.
 - The 5 Hurl files, 109 requests, against `http://localhost:8080`: on the dev app after steps 2, 3 and 4, and on
   the built image.
 
-### The check that failed
+### Port 443 during the build
 
-`catchall_image_smoke` failed in `mise run test_hurl`: all 5 Hurl files, with 0 requests sent.
+The first run of `mise run test_everything` failed in `catchall_image_smoke`, with 0 Hurl requests sent.
 
-- Another program on this Mac holds port 443. Lima logs `listen tcp 0.0.0.0:443: bind: address already in use`, so
-  nothing forwards `127.0.0.1:443` to nginx.
-- `https://backend.logbook.localhost` and `https://vault.logbook.localhost` then do not answer. The dev app ran with
-  `APP_VAULT_ADDR=http://127.0.0.1:8200`.
-- Tailscale runs on this Mac and is the likely holder. This is not confirmed: `lsof` shows the holder only with
-  `sudo`.
+- Another program on this Mac held port 443. Lima logged `listen tcp 0.0.0.0:443: bind: address already in use`, so
+  nothing forwarded `127.0.0.1:443` to nginx. `https://backend.logbook.localhost` and `https://vault.logbook.localhost`
+  did not answer.
+- During that time, the dev app ran with `APP_VAULT_ADDR=http://127.0.0.1:8200`, and the Hurl files ran against
+  `http://localhost:8080`.
+- Lima tries the forward only when the nginx container starts. After a developer freed the port, `mise run app_stop`
+  and `mise run app_services_only` brought the forward back. The second run of `test_everything` passed.
 
 ### Next
 
-- Free port 443, then run `mise run test_everything` again and tick step 6.
 - Run `mise run app_db_demo_reset` one time, and start the app again.
 - Check "Try it out" in Swagger UI with the example IDs.
 - Someone who knows aircraft maintenance reads the txs of `pilot`.
