@@ -207,8 +207,8 @@ The wait values are first values. Tune them with real traffic.
 The server sends `Retry-After` on a 409 `idempotency_key_in_use`, a 429 and a 503. The header lets a server in
 trouble tell its callers how long to stay away.
 
-The front-end is on another origin than the API. A browser lets a script read `Retry-After`, `Idempotent-Replayed`
-and `X-Request-Id` only when the API names them in `Access-Control-Expose-Headers`.
+The front-end is on the same origin as the API. So a script in the browser reads `Retry-After`,
+`Idempotent-Replayed` and `X-Request-Id` with no CORS header.
 
 ## Compared with the Stripe blog post
 

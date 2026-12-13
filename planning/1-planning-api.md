@@ -3,6 +3,9 @@
 Goal: a first OpenAPI spec for `users`, `logbooks` and `txs`. This ticket writes the spec and stub routes. It does not
 write the real handlers.
 
+- One host serves the front-end pages and the API under `/v1`. The `app.logbook.com` and `api.logbook.com` names
+  below are from before that choice: read them as one host. The API needs no CORS. See
+  `planning/8-api-impl-fourthpass-auth.md`.
 - Later work is in `planning/99-future-plans.md`.
 - The idempotency design and its sources are in `planning/idempotency-keys.md`.
 - The expert review and the owner's answers are in `planning/2-outdated-api-review.md`.
@@ -94,7 +97,7 @@ Every caller is a signed-in user. There are two kinds of session.
 
 | Session | Where                                   | What it may do                                                    |
 |---------|-----------------------------------------|-------------------------------------------------------------------|
-| Normal  | The front-end at `app.logbook.com`      | Everything in this plan                                           |
+| Normal  | The front-end, on the host of the API   | Everything in this plan                                           |
 | Kiosk   | A kiosk in a provider's place of business | Add txs to one logbook, and read that logbook and its txs       |
 
 - A kiosk is hardware and software that the provider owns. We do not control it. We provide the login and the API.
@@ -159,7 +162,7 @@ Codes for a whole request:
 | 400    | `idempotency_key_invalid`    | The key is empty, too long or not printable ASCII                 |
 | 401    | `unauthenticated`            | No credential, or one that is not valid. Has `WWW-Authenticate`   |
 | 403    | `session_scope`              | An API token or a kiosk session on an operation it may not use    |
-| 403    | `origin_not_allowed`         | A write from an `Origin` that is not the front-end                |
+| 403    | `origin_not_allowed`         | A cookie write from an `Origin` that is not the front-end         |
 | 403    | `reauthentication_required`  | An account delete without a recent login                          |
 | 403    | `tag_read_only`              | A rename or delete of a global tag                                |
 | 404    | `not_found`                  | No such resource for this user                                    |

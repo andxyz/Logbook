@@ -63,7 +63,7 @@ Not in this pass:
 - [x] 3. `POST /v1/api_tokens`
 - [x] 4. The API accepts a token or the cookie
 - [x] 5. `GET /v1/api_tokens` and `DELETE /v1/api_tokens/{api_token_id}`
-- [ ] 6. The one-host planning docs and the result section, after `mise run test_everything` passes
+- [x] 6. The one-host planning docs and the result section, after `mise run test_everything` passes
 
 ## Design
 
@@ -111,8 +111,8 @@ Not in this pass:
   A later kind of token can get its own prefix.
 - The server stores `sha256(token)` as 64 hex characters, and the last 4 characters of the token. A token has 256
   random bits, so a plain hash is enough and needs no salt. A copy of the database holds no token that works.
-- The check: a header that is not `Bearer` and one token, or a token with the wrong prefix or length, fails with
-  no database read. Any other token is one read by `token_hash`, with `expires_at > now()` in the query.
+- The check: a header that is not `Bearer` and one token, or a token with the wrong prefix, length or characters,
+  fails with no database read. Any other token is one read by `token_hash`, with `expires_at > now()` in the query.
 - A database error in that read is a 500, never a 401. A 401 tells a script that its token is dead.
 - The server reads the raw header and writes nothing from it to a log.
 
@@ -187,9 +187,9 @@ Not in this pass:
 
 ### The request log
 
-- Each log line of a request gets `auth.method` (`session` or `token`) and, for a token, `auth.api_token_id` with
-  the `tok_...` ID.
-- A create and a revoke each write one log line with the `tok_...` ID and the user ID.
+- The access log line of a request gets `auth.method` (`session` or `token`) and, for a token, `auth.api_token_id`
+  with the `tok_...` ID.
+- A create and a revoke each write one log line with `api_token.id` and `user.id`.
 - A revoke deletes the row, so these lines are the only record of what a leaked token did. They hold IDs and never
   the token text.
 
@@ -223,7 +223,7 @@ Not in this pass:
 
 - `ApiTokens.sq`: `insert` with `RETURNING *`. `db/Adapters.kt` gets the adapter of the new table.
 - `ApiToken.kt`: `ApiToken`, the token generator, and one function that gives the hash of a token text, or null for
-  a wrong prefix or length. `ApiTokenRepository.create(userId, name, expiresAt)` returns the `ApiToken` and the
+  a wrong prefix, length or characters. `IssuedApiToken` and the create response hide the token in `toString()`. `ApiTokenRepository.create(userId, name, expiresAt)` returns the `ApiToken` and the
   token text, inside `retryOnPublicIdCollision("api_tokens_public_id_key")`.
 - `IdPrefix.API_TOKEN` with `tok_`. `Repositories` gets `apiTokens`.
 - `ApiTokenRoutes.kt`: `Route.apiTokenRoutes(apiTokens)` with the create and the log line. `Routing.kt` mounts it
@@ -274,7 +274,8 @@ Not in this pass:
 
 ### 5. `GET /v1/api_tokens` and `DELETE /v1/api_tokens/{api_token_id}`
 
-- `ApiTokens.sq`: `selectForUser`, the three page queries in the form of `Logbooks.sq`, and `deleteForUser`.
+- `ApiTokens.sq`: `selectForUser`, the three page queries in the form of `Logbooks.sq`, and `deleteForUser`, which
+  returns the row count.
 - `ApiTokenRepository.list(userId, limit, cursor)` and `delete(userId, publicId)`. Both routes, with
   `listParams(IdPrefix.API_TOKEN)`, `pathId("api_token_id", IdPrefix.API_TOKEN)` and the log line of the revoke.
 - Spec: `listApiTokens`, `deleteApiToken`, `ApiTokenList`, `DeletedApiToken` and the `ApiTokenId` parameter.
@@ -296,15 +297,72 @@ Not in this pass:
 - Run `mise run test_everything`. Write down the checks that passed and what changed from this plan, as in
   `7-api-impl-thirdpass-txs.md`.
 
-## Not checked yet
+## Result
 
-These come from the source and the docs. No test has run them yet.
+The fourth pass is done. A browser sends the `__Host-LOGBOOK_SESSION` cookie, and a script sends a bearer API token.
+A signed-in user creates, lists and revokes tokens. The commits are on the branch and are not pushed yet.
 
-- A test client with `https://localhost` reaches the app in `testApplication`. Every signed-in test uses
-  `cookieClient()`, so that one change covers them all.
-- `CallLogging` reads the `auth.*` fields after the authentication, when the caller is known.
+### Changes from the first draft
+
+The step text above shows the final design. It changed from the first draft in these places:
+
+- Step 2: `app_db_comments` puts a blank line between the `COMMENT ON COLUMN` lines that it appends. They were
+  removed by hand, as in the other migrations. A second `app_db_comments` run repaired the checksum of `V28` in the
+  dev database.
+- Step 3: `ApiTokenText.hashOf` also refuses a token that is not lowercase hex after the prefix. `IssuedApiToken` and
+  `ApiTokenCreatedResponse` hide the token in `toString()`. The two lifetimes are `Duration` values, so they are
+  `val`, not `const val`.
+- Step 4: `call.caller` gives the whole `Caller`, and `call.userId` reads it. `respondProblem` adds the plain
+  `WWW-Authenticate` header to every `unauthenticated`. The provider sets the `invalid_token` header first, so the
+  plain one does not replace it. `AuthenticationTest` also checks a session alone and a lowercase `bearer`.
+- Step 4: a log line that a handler writes has no `auth.*` field. `CallLogging` sets the MDC of the `Call` phase
+  before the route runs the authentication. It reads the MDC again for the access log line, so that line has them.
+  The create and revoke lines name the token ID and the user ID themselves.
+- Step 4: the row `session_scope` in `1-planning-api.md` names an API token and a kiosk session, because item 23
+  still plans the kiosk use.
+- Step 5: `deleteForUser` returns the row count. The revoke takes the `tok_...` ID from the path, so it needs no
+  `RETURNING`.
+- Step 6: `1-planning-api.md` has one note at the top that the old host names mean one host. The front-end routes
+  below it keep `app.logbook.com`, which a later pass can rename.
+
+The open questions of the first draft have these answers:
+
+- A test client with `https://localhost` reaches the app in `testApplication`.
+- `CallLogging` reads the `auth.*` fields for the access log line, after the authentication. See step 4 above.
 - Hurl 8.1.0 asserts a cookie attribute in the form `cookie "__Host-LOGBOOK_SESSION[Secure]" exists`.
 - SQLDelight names the row class of `api_tokens` as `Api_tokens`.
+
+### Checks that passed
+
+On 2026-12-13, after step 5, in an AI session:
+
+- `mise run test_unit`: 180 tests passed, and none were skipped.
+- `mise run lint_only`, with Redocly on the spec.
+- `mise run test_hurl` against `mise run app_dev_onlocal_fs`: 6 files and 130 requests. `api-tokens.hurl` makes 21
+  of them.
+- `mise run app_db_comments` applied `V28` to the dev database, and `mise run app_db_dump_schema dev` matched
+  `db/test_schema.sql`.
+- The app log had `auth.method` and `auth.api_token_id` on the access lines, and no token text.
+- `intellij` `lint_files` found no errors in the changed Kotlin files.
+- Each mise task ran in a Rex pane beside the session.
+
+The Compose stack of another worktree held the ports of nginx and Postgres. The Docker tasks ran against it with
+`COMPOSE_PROJECT_NAME`, so its dev database now has `V28`.
+
+`mise run test_everything` passed after these checks, in a Rex pane. Every step passed: lint, compile, 180 unit
+tests, 8 e2e tests, no skipped tests, the image build, and `catchall_image_smoke`, which ran the 130 Hurl requests
+against the image.
+
+Hurl takes about 4 s for each request against `app_dev_onlocal_fs`, and less than 10 ms against the image. nginx
+first tries the host name `app`, and it falls back to `host.docker.internal` only after that lookup fails.
+
+### Next
+
+- The `Origin` check for cookie writes (item 10).
+- The Google login with a new session ID at each login, and a recent-login check on the token create (items 8
+  and 9).
+- `last_used_at` on a token, a limit of tokens per user and rate limits (items 12 and 24).
+- A purge of expired tokens, for the privacy note in "The `api_tokens` table".
 
 ## Code to reuse
 

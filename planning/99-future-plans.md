@@ -135,6 +135,10 @@ No endpoint works without a session, so login comes before the resource handlers
 - `return_to` is checked against the pattern in `1-planning-api.md` and stored with the `state`.
 - A failed login redirects to the front-end with a fixed error code. It never shows Google's error text.
 - Each login writes a `user_logged_in` event, and each logout a `user_logged_out` event.
+- Ship it with a new session ID at each login (item 9). Today `/dev/login` is the only login, and staging and prod
+  refuse it.
+- Add a recent-login check to `POST /v1/api_tokens`, as `deleteMe` has. A stolen session must not make a token
+  that outlives the session.
 
 ### 9. Session hardening
 
@@ -149,18 +153,19 @@ Partly built in the fourth pass (`planning/8-api-impl-fourthpass-auth.md`): the 
   extends the lifetime on every read with no upper limit.
 - Each request loads the user row, so a deleted user is out at once.
 - API responses have `Cache-Control: no-store`. Staging and prod send HSTS.
+- Refuse `/v1` on port 80 with an error, not a redirect. A script that calls `http://` sends its API token in clear
+  text before any redirect.
 
-### 10. CORS and the `Origin` check
+### 10. The `Origin` check
 
-- `app.logbook.com` calls `api.logbook.com` with the cookie, so the API needs CORS with credentials for that one
-  exact origin. No wildcard.
-- `Access-Control-Expose-Headers` names `Retry-After`, `Idempotent-Replayed` and `X-Request-Id`. Without it, the
-  front-end cannot follow the retry rules. The preflight allows the `Idempotency-Key` request header.
-- The two hosts are the same site, so `SameSite=Lax` does not stop a request from another `logbook.com` subdomain.
-  For a cookie session, the API rejects a POST, PATCH or DELETE whose `Origin` is missing or is not the front-end:
-  403 `origin_not_allowed`. This covers the logout too.
-- The allowed origin is a config key: `http_server.allowed_origin = "${APP_HTTP_ORIGIN:-}"`. An empty value stops the
-  app at start in staging and prod.
+- One host serves the front-end pages and `/v1` (`planning/8-api-impl-fourthpass-auth.md`). The API needs no CORS
+  and no `allowed_origin` config key.
+- `SameSite=Lax` does not stop a request from another subdomain of the same site. For a cookie request, the API
+  rejects a POST, PATCH or DELETE whose `Origin` is missing or is not the origin of the host itself:
+  403 `origin_not_allowed`. This covers the logout and the API token routes too.
+- A token request has no cookie, so it needs no `Origin` check.
+- Until then, a write from another site fails, because the body must be `application/json` and the app answers no
+  preflight.
 
 ### 11. `/v1/me` and the slug rules
 
@@ -170,6 +175,7 @@ Partly built in the fourth pass (`planning/8-api-impl-fourthpass-auth.md`): the 
   must be the caller's own.
 - A slug that a user gives up stays held for that user for a time, so a stranger cannot take over old links.
 - The front-end `/welcome` page uses this to let a new user pick a slug.
+- The pages share the host with the API, so reserve the slugs `health`, `openapi`, `swagger`, `dev` and `v1`.
 
 ### 12. A first rate limit
 
@@ -295,7 +301,8 @@ What is not designed yet:
 - How a kiosk shows our login which provider it belongs to, and how we check that.
 - How the kiosk names the logbook. First idea: it sends a logbook ID with the login, and we check that the user owns
   it. With no ID, the user picks a logbook after the login.
-- Which security scheme the kiosk uses in the spec: the cookie, or a token.
+- Which security scheme the kiosk uses in the spec: the cookie, or a token. A kiosk token can build on
+  `api_tokens` from the fourth pass, with a provider and one logbook bound to the row.
 - The trait set of a provider that registered online.
 - How long a kiosk session lives. It should be short and end with the visit, or the next customer at the same screen
   gets the session.
