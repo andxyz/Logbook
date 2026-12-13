@@ -331,9 +331,13 @@ List and create need the parent logbook. The others do not, because a `tx_id` is
 
 ### API tokens
 
-| Method | Path             | What it does                                          |
-|--------|------------------|-------------------------------------------------------|
-| POST   | `/v1/api_tokens` | Creates a bearer token. The response has its text one time |
+| Method | Path                            | What it does                                               |
+|--------|---------------------------------|------------------------------------------------------------|
+| GET    | `/v1/api_tokens`                | Lists the caller's tokens, with expired ones               |
+| POST   | `/v1/api_tokens`                | Creates a bearer token. The response has its text one time |
+| DELETE | `/v1/api_tokens/{api_token_id}` | Revokes a token. It fails on the next request              |
+
+- The three routes take the session cookie only. A token on them gets 403 `session_scope`.
 
 - The design is in `planning/8-api-impl-fourthpass-auth.md`.
 

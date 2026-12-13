@@ -1,7 +1,13 @@
 package com.andxyz.logbook.slices.apitokens
 
 import com.andxyz.logbook.api.RequestBody
+import com.andxyz.logbook.api.cursorNotInList
+import com.andxyz.logbook.api.listParams
+import com.andxyz.logbook.api.pathId
 import com.andxyz.logbook.api.receiveRequestBody
+import com.andxyz.logbook.api.response.ProblemException
+import com.andxyz.logbook.api.response.ProblemType
+import com.andxyz.logbook.api.toListResponse
 import com.andxyz.logbook.config.requireSession
 import com.andxyz.logbook.config.userId
 import com.andxyz.logbook.db.IdPrefix
@@ -41,6 +47,8 @@ data class ApiTokenCreatedResponse(
   override fun toString() = "ApiTokenCreatedResponse(id=$id, token=<hidden>)"
 }
 
+@Serializable data class DeletedApiTokenResponse(val id: String, @SerialName("object") val objectType: String, val deleted: Boolean)
+
 fun ApiToken.apiId() = publicId.toApiId(IdPrefix.API_TOKEN)
 
 fun ApiToken.toResponse() = ApiTokenResponse(apiId(), "api_token", name, tokenLast4, expiresAt.toString(), createdAt.toString())
@@ -52,6 +60,12 @@ fun IssuedApiToken.toResponse() =
 
 fun Route.apiTokenRoutes(apiTokens: ApiTokenRepository) {
   route("/api_tokens") {
+    get {
+      call.requireSession()
+      val params = call.listParams(IdPrefix.API_TOKEN)
+      val page = apiTokens.list(call.userId, params.limit, params.cursor) ?: cursorNotInList(checkNotNull(params.cursor))
+      call.respond(page.toListResponse { it.toResponse() })
+    }
     post {
       call.requireSession()
       val body = call.receiveRequestBody()
@@ -61,15 +75,23 @@ fun Route.apiTokenRoutes(apiTokens: ApiTokenRepository) {
       val expiresAt = body.expiresAt(now)
       body.throwIfInvalid()
       val issued = apiTokens.create(call.userId, checkNotNull(name), expiresAt ?: now.plus(DEFAULT_LIFETIME))
-      call.logApiToken("API token created", issued.apiToken)
+      call.logApiToken("API token created", issued.apiToken.apiId(), issued.apiToken.userId)
       call.response.header(HttpHeaders.CacheControl, "no-store")
       call.respond(HttpStatusCode.Created, issued.toResponse())
+    }
+    delete("/{api_token_id}") {
+      call.requireSession()
+      val id = call.pathId("api_token_id", IdPrefix.API_TOKEN)
+      if (!apiTokens.delete(call.userId, id)) throw ProblemException(ProblemType.NOT_FOUND)
+      val apiTokenId = id.toApiId(IdPrefix.API_TOKEN)
+      call.logApiToken("API token revoked", apiTokenId, call.userId)
+      call.respond(DeletedApiTokenResponse(apiTokenId, "api_token", deleted = true))
     }
   }
 }
 
-private fun ApplicationCall.logApiToken(message: String, apiToken: ApiToken) =
-  application.log.atInfo().setMessage(message).addKeyValue("api_token.id", apiToken.apiId()).addKeyValue("user.id", apiToken.userId).log()
+private fun ApplicationCall.logApiToken(message: String, apiTokenId: String, userId: Long) =
+  application.log.atInfo().setMessage(message).addKeyValue("api_token.id", apiTokenId).addKeyValue("user.id", userId).log()
 
 private fun RequestBody.tokenName(): String? {
   val name = string("name", "name_invalid", NAME_MAX_LENGTH, required = true) ?: return null

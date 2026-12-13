@@ -2,6 +2,8 @@ package com.andxyz.logbook.slices.apitokens
 
 import com.andxyz.logbook.config.AppJson
 import com.andxyz.logbook.config.Caller
+import com.andxyz.logbook.db.Page
+import com.andxyz.logbook.db.PageCursor
 import com.andxyz.logbook.db.PublicId
 import com.andxyz.logbook.testing.fieldErrors
 import com.andxyz.logbook.testing.json
@@ -9,6 +11,7 @@ import com.andxyz.logbook.testing.routeTestModule
 import com.andxyz.logbook.testing.sendJson
 import com.andxyz.logbook.testing.signedInAs
 import com.andxyz.logbook.testing.text
+import io.ktor.client.request.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
 import java.time.Duration
@@ -37,6 +40,16 @@ class ApiTokenRoutesTest {
     }
 
     override suspend fun findCaller(token: String): Caller? = null
+
+    var listResult: Page<ApiToken>? = Page(emptyList(), hasMore = false)
+    var deleteResult = true
+    val calls = mutableListOf<String>()
+
+    override suspend fun list(userId: Long, limit: Int, cursor: PageCursor?): Page<ApiToken>? = listResult.also {
+      calls += "list $userId $limit ${cursor?.direction}"
+    }
+
+    override suspend fun delete(userId: Long, publicId: PublicId): Boolean = deleteResult.also { calls += "delete $userId $publicId" }
   }
 
   private fun ApplicationTestBuilder.app(apiTokens: FakeApiTokens) = application { routeTestModule { apiTokenRoutes(apiTokens) } }
@@ -139,5 +152,39 @@ class ApiTokenRoutesTest {
     assertEquals(emptyList(), apiTokens.creates, "an invalid body must not reach the repository")
     val longest = client.sendJson(HttpMethod.Post, "/v1/api_tokens", """{"name":"${"🔑".repeat(100)}"}""")
     assertEquals(HttpStatusCode.Created, longest.status)
+  }
+
+  @Test
+  fun `list answers with the list shape, and a cursor that the repository cannot find is cursor_invalid`() = testApplication {
+    val token = ApiTokenText.generate()
+    val apiTokens = FakeApiTokens()
+    apiTokens.listResult =
+      Page(listOf(ApiToken(9, PublicId(9), userId, "Home script", token.takeLast(4), created, created)), hasMore = true)
+    app(apiTokens)
+    val client = signedInAs(userId)
+    val list = client.get("/v1/api_tokens?limit=1").json()
+    assertEquals("list", list.text("object"))
+    assertEquals("true", list.text("has_more"))
+    assertFalse(token in list.toString())
+
+    apiTokens.listResult = null
+    val response = client.get("/v1/api_tokens?starting_after=tok_0000000000009")
+    assertEquals(listOf("cursor_invalid" to "?starting_after"), response.json().fieldErrors())
+    assertEquals(listOf("list 42 1 null", "list 42 25 STARTING_AFTER"), apiTokens.calls)
+  }
+
+  @Test
+  fun `delete answers with the deleted shape, and an unknown token is 404`() = testApplication {
+    val apiTokens = FakeApiTokens()
+    app(apiTokens)
+    val client = signedInAs(userId)
+    val deleted = client.delete("/v1/api_tokens/tok_0000000000009")
+    assertEquals(HttpStatusCode.OK, deleted.status)
+    assertEquals(AppJson.parseToJsonElement("""{"id":"tok_0000000000009","object":"api_token","deleted":true}"""), deleted.json())
+
+    apiTokens.deleteResult = false
+    assertEquals(HttpStatusCode.NotFound, client.delete("/v1/api_tokens/tok_0000000000009").status)
+    assertEquals(HttpStatusCode.BadRequest, client.delete("/v1/api_tokens/tag_0000000000009").status)
+    assertEquals(listOf("delete 42 0000000000009", "delete 42 0000000000009"), apiTokens.calls)
   }
 }

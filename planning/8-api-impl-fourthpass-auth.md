@@ -62,7 +62,7 @@ Not in this pass:
 - [x] 2. The `api_tokens` table
 - [x] 3. `POST /v1/api_tokens`
 - [x] 4. The API accepts a token or the cookie
-- [ ] 5. `GET /v1/api_tokens` and `DELETE /v1/api_tokens/{api_token_id}`
+- [x] 5. `GET /v1/api_tokens` and `DELETE /v1/api_tokens/{api_token_id}`
 - [ ] 6. The one-host planning docs and the result section, after `mise run test_everything` passes
 
 ## Design

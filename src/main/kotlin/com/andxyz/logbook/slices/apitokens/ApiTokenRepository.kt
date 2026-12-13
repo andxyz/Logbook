@@ -4,6 +4,10 @@ import com.andxyz.logbook.config.AuthMethod
 import com.andxyz.logbook.config.Caller
 import com.andxyz.logbook.db.AppDatabase
 import com.andxyz.logbook.db.IdPrefix
+import com.andxyz.logbook.db.Page
+import com.andxyz.logbook.db.PageCursor
+import com.andxyz.logbook.db.PublicId
+import com.andxyz.logbook.db.inTransaction
 import com.andxyz.logbook.db.io
 import com.andxyz.logbook.db.migrations.Api_tokens as ApiTokenRow
 import com.andxyz.logbook.db.retryOnPublicIdCollision
@@ -14,6 +18,12 @@ interface ApiTokenRepository {
 
   /** The caller of a token that exists and has not expired. A text that cannot be a token is null with no database read. */
   suspend fun findCaller(token: String): Caller?
+
+  /** Newest first, expired tokens too. Null when the cursor is not one of the user's tokens. */
+  suspend fun list(userId: Long, limit: Int, cursor: PageCursor? = null): Page<ApiToken>?
+
+  /** False when the user has no such token. The token fails on the next request. */
+  suspend fun delete(userId: Long, publicId: PublicId): Boolean
 }
 
 class SqlDelightApiTokenRepository(private val db: AppDatabase) : ApiTokenRepository {
@@ -38,6 +48,26 @@ class SqlDelightApiTokenRepository(private val db: AppDatabase) : ApiTokenReposi
     val hash = ApiTokenText.hashOf(token) ?: return null
     val row = db.io { apiTokensQueries.selectCallerByTokenHash(hash).executeAsOneOrNull() } ?: return null
     return Caller(row.user_id, AuthMethod.TOKEN, row.public_id.toApiId(IdPrefix.API_TOKEN))
+  }
+
+  override suspend fun list(userId: Long, limit: Int, cursor: PageCursor?): Page<ApiToken>? = db.inTransaction {
+    val after = cursor?.direction != PageCursor.Direction.ENDING_BEFORE
+    val fetch = limit + 1L
+    val query =
+      if (cursor == null) {
+        apiTokensQueries.selectFirstPage(userId, fetch)
+      } else {
+        val past = apiTokensQueries.selectForUser(userId, cursor.id).executeAsOneOrNull() ?: return@inTransaction null
+        if (after) apiTokensQueries.selectPageAfter(userId, past.created_at, past.id, fetch)
+        else apiTokensQueries.selectPageBefore(userId, past.created_at, past.id, fetch)
+      }
+    val rows = query.executeAsList().map { it.toApiToken() }
+    val page = rows.take(limit)
+    Page(if (after) page else page.asReversed(), hasMore = rows.size > limit)
+  }
+
+  override suspend fun delete(userId: Long, publicId: PublicId): Boolean = db.io {
+    apiTokensQueries.deleteForUser(user_id = userId, public_id = publicId).value > 0
   }
 
   private fun ApiTokenRow.toApiToken() =

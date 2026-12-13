@@ -83,3 +83,51 @@ Authorization: Bearer {{token}}
 HTTP 403
 [Asserts]
 jsonpath "$.code" == "session_scope"
+
+GET {{host}}/v1/api_tokens
+Authorization: Bearer {{token}}
+HTTP 403
+[Asserts]
+jsonpath "$.code" == "session_scope"
+
+DELETE {{host}}/v1/api_tokens/{{token_id}}
+Authorization: Bearer {{token}}
+HTTP 403
+
+# The second user cannot see or revoke the token of the first user
+GET {{host}}/v1/api_tokens
+HTTP 200
+[Asserts]
+jsonpath "$.data" count == 0
+
+DELETE {{host}}/v1/api_tokens/{{token_id}}
+HTTP 404
+
+# The first user lists and revokes the token. It fails on the next request
+POST {{host}}/dev/login?user={{user}}-tok
+HTTP 204
+
+GET {{host}}/v1/api_tokens
+HTTP 200
+[Asserts]
+jsonpath "$.object" == "list"
+jsonpath "$.data" count == 1
+jsonpath "$.data[0].id" == "{{token_id}}"
+jsonpath "$.data[0].token_hint" exists
+jsonpath "$.data[0].token" not exists
+
+DELETE {{host}}/v1/api_tokens/{{token_id}}
+HTTP 200
+[Asserts]
+jsonpath "$.id" == "{{token_id}}"
+jsonpath "$.object" == "api_token"
+jsonpath "$.deleted" == true
+
+GET {{host}}/v1/logbooks
+Authorization: Bearer {{token}}
+HTTP 401
+[Asserts]
+header "WWW-Authenticate" contains "invalid_token"
+
+DELETE {{host}}/v1/api_tokens/{{token_id}}
+HTTP 404

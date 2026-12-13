@@ -965,6 +965,35 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimited'
   /v1/api_tokens:
+    get:
+      operationId: listApiTokens
+      tags: [API tokens]
+      summary: List the user's API tokens
+      description: Newest first. The list has expired tokens too, so a user can see why a token stopped. It never has the token text.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/StartingAfter'
+        - $ref: '#/components/parameters/EndingBefore'
+      responses:
+        '200':
+          description: One page of API tokens.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiTokenList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       operationId: createApiToken
       tags: [API tokens]
@@ -1006,6 +1035,36 @@ paths:
           $ref: '#/components/responses/MediaTypeUnsupported'
         '429':
           $ref: '#/components/responses/RateLimited'
+  /v1/api_tokens/{api_token_id}:
+    parameters:
+      - $ref: '#/components/parameters/ApiTokenId'
+    delete:
+      operationId: deleteApiToken
+      tags: [API tokens]
+      summary: Revoke an API token
+      description: Deletes the token. The token gets 401 on the next request. A second delete returns 404.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: The token is revoked.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedApiToken'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 components:
   securitySchemes:
     cookieAuth:
@@ -1039,6 +1098,13 @@ components:
       description: The ID of a tag.
       schema:
         $ref: '#/components/schemas/TagId'
+    ApiTokenId:
+      name: api_token_id
+      in: path
+      required: true
+      description: The ID of an API token.
+      schema:
+        $ref: '#/components/schemas/ApiTokenId'
     Limit:
       name: limit
       in: query
@@ -1579,6 +1645,32 @@ components:
               pattern: '^logbook_pat_[0-9a-f]{64}$'
               description: 'The token text. Only this response has it. Send it as `Authorization: Bearer <token>`.'
               example: logbook_pat_4f0c2a9d81b7e6c35a0d9e2f7b1c8a4d6e3f5b9c0a7d2e1f8b6c4a3d9e0f9f2c
+    ApiTokenList:
+      type: object
+      required: [object, data, has_more]
+      properties:
+        object:
+          type: string
+          enum: [list]
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ApiToken'
+        has_more:
+          type: boolean
+    DeletedApiToken:
+      type: object
+      required: [id, object, deleted]
+      properties:
+        id:
+          $ref: '#/components/schemas/ApiTokenId'
+        object:
+          type: string
+          enum: [api_token]
+        deleted:
+          type: boolean
+          enum: [true]
     LogbookList:
       type: object
       required: [object, data, has_more]

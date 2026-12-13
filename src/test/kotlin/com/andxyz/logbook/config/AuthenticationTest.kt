@@ -1,5 +1,9 @@
 package com.andxyz.logbook.config
 
+import com.andxyz.logbook.db.Page
+import com.andxyz.logbook.db.PageCursor
+import com.andxyz.logbook.db.PublicId
+import com.andxyz.logbook.slices.apitokens.ApiToken
 import com.andxyz.logbook.slices.apitokens.ApiTokenRepository
 import com.andxyz.logbook.slices.apitokens.ApiTokenText
 import com.andxyz.logbook.slices.apitokens.IssuedApiToken
@@ -36,6 +40,10 @@ class AuthenticationTest {
     override suspend fun create(userId: Long, name: String, expiresAt: Instant): IssuedApiToken = error("not used")
 
     override suspend fun findCaller(token: String): Caller = error("not used")
+
+    override suspend fun list(userId: Long, limit: Int, cursor: PageCursor?): Page<ApiToken> = error("not used")
+
+    override suspend fun delete(userId: Long, publicId: PublicId): Boolean = error("not used")
   }
 
   private fun ApplicationTestBuilder.app(lookup: suspend (String) -> Caller? = findTokenCaller) = application {
@@ -124,6 +132,17 @@ class AuthenticationTest {
     val response = client.whoAmI("Bearer $goodToken")
     assertEquals(HttpStatusCode.InternalServerError, response.status)
     assertEquals("internal_error", response.json().text("code"))
+  }
+
+  @Test
+  fun `a good token on the token list and revoke is 403 session_scope`() = testApplication {
+    app()
+    val list = client.get("/v1/api_tokens") { header(HttpHeaders.Authorization, "Bearer $goodToken") }
+    assertEquals(HttpStatusCode.Forbidden, list.status)
+    assertEquals("session_scope", list.json().text("code"))
+    val delete = client.delete("/v1/api_tokens/tok_0000000000009") { header(HttpHeaders.Authorization, "Bearer $goodToken") }
+    assertEquals(HttpStatusCode.Forbidden, delete.status)
+    assertEquals("session_scope", delete.json().text("code"))
   }
 
   @Test

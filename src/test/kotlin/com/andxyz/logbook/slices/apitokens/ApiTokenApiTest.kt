@@ -115,4 +115,59 @@ class ApiTokenApiTest {
     assertEquals(HttpStatusCode.Forbidden, response.status)
     assertEquals("session_scope", response.json().text("code"))
   }
+
+  @Test
+  fun `the list has the user's own tokens with the hint and never the token`() = testApplication {
+    application { apiTestModule(db.database) }
+    val sam = signedIn()
+    val first = sam.createApiToken("""{"name":"First"}""").json()
+    val second = sam.createApiToken("""{"name":"Second"}""").json()
+    signedIn().createApiToken("""{"name":"Alice"}""")
+
+    val response = sam.get("/v1/api_tokens")
+    assertEquals(HttpStatusCode.OK, response.status)
+    val data = response.json().getValue("data").jsonArray.map { it.jsonObject }
+    assertEquals(listOf(second.text("id"), first.text("id")), data.map { it.text("id") })
+    assertEquals(setOf("id", "object", "name", "token_hint", "expires_at", "created_at"), data.first().keys)
+    assertEquals(second.text("token_hint"), data.first().text("token_hint"))
+    assertTrue(first.text("token") !in response.bodyAsText())
+
+    val page = sam.get("/v1/api_tokens?limit=1&starting_after=${second.text("id")}").json()
+    assertEquals(listOf(first.text("id")), page.getValue("data").jsonArray.map { it.jsonObject.text("id") })
+  }
+
+  @Test
+  fun `a revoked token fails on the next request, and a second revoke is 404`() = testApplication {
+    application { apiTestModule(db.database) }
+    val sam = signedIn()
+    val created = sam.createApiToken().json()
+    val token = created.text("token")
+    assertEquals(HttpStatusCode.OK, client.getWithToken("/v1/logbooks", token).status)
+
+    val deleted = sam.delete("/v1/api_tokens/${created.text("id")}")
+    assertEquals(HttpStatusCode.OK, deleted.status)
+    assertEquals("true", deleted.json().text("deleted"))
+    assertEquals(HttpStatusCode.Unauthorized, client.getWithToken("/v1/logbooks", token).status)
+    assertEquals(HttpStatusCode.NotFound, sam.delete("/v1/api_tokens/${created.text("id")}").status)
+  }
+
+  @Test
+  fun `another user's token is 404 and keeps working`() = testApplication {
+    application { apiTestModule(db.database) }
+    val created = signedIn().createApiToken().json()
+    assertEquals(HttpStatusCode.NotFound, signedIn().delete("/v1/api_tokens/${created.text("id")}").status)
+    assertEquals(HttpStatusCode.OK, client.getWithToken("/v1/logbooks", created.text("token")).status)
+  }
+
+  @Test
+  fun `a token cannot list or revoke tokens`() = testApplication {
+    application { apiTestModule(db.database) }
+    val created = signedIn().createApiToken().json()
+    val token = created.text("token")
+    assertEquals(HttpStatusCode.Forbidden, client.getWithToken("/v1/api_tokens", token).status)
+    val delete = client.delete("/v1/api_tokens/${created.text("id")}") { header(HttpHeaders.Authorization, "Bearer $token") }
+    assertEquals(HttpStatusCode.Forbidden, delete.status)
+    assertEquals("session_scope", delete.json().text("code"))
+    assertEquals(HttpStatusCode.OK, client.getWithToken("/v1/logbooks", token).status)
+  }
 }
