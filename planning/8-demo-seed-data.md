@@ -114,8 +114,8 @@ Not in this plan:
 ## Status
 
 - [x] 0. Write this plan
-- [ ] 1. The config key and its guard
-- [ ] 2. The seeder, with `first-logbook` and `family-man`
+- [x] 1. The config key and its guard
+- [x] 2. The seeder, with `first-logbook` and `family-man`
 - [ ] 3. `retired`, `vanlife`, `biker` and `home-office`
 - [ ] 4. `pilot`
 - [ ] 5. `app_db_demo_reset` and the docs

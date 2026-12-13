@@ -2,12 +2,16 @@ package com.andxyz.logbook
 
 import com.andxyz.logbook.config.AppConfig
 import com.andxyz.logbook.config.KtorEnv
+import com.andxyz.logbook.testing.cookieClient
+import com.andxyz.logbook.testing.devLogin
 import com.andxyz.logbook.testing.testPostgres
 import com.andxyz.logbook.testing.testVault
 import io.ktor.client.request.*
+import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -39,5 +43,20 @@ class ApplicationIntegrationTest {
     }
 
     assertEquals(HttpStatusCode.OK, client.get("/health").status)
+  }
+
+  @Test
+  fun `boots with the demo seed on and adds the demo users`() = testApplication {
+    application {
+      module(
+        config.copy(
+          database = config.database.copy(url = postgres.jdbcUrl, demoSeedEnabled = true),
+          vault = config.vault.copy(address = vault.httpHostAddress),
+        ),
+      )
+    }
+
+    val client = cookieClient().also { it.devLogin("family-man") }
+    assertContains(client.get("/v1/logbooks").bodyAsText(), "lb_3ZK8M1QW7T4HC")
   }
 }

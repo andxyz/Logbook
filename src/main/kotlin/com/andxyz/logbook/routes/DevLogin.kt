@@ -3,6 +3,7 @@ package com.andxyz.logbook.routes
 import com.andxyz.logbook.api.response.ProblemException
 import com.andxyz.logbook.api.response.ProblemType
 import com.andxyz.logbook.plugins.UserSession
+import com.andxyz.logbook.slices.demo.DEMO_SUBJECT_PREFIX
 import com.andxyz.logbook.slices.users.NewUser
 import com.andxyz.logbook.slices.users.UserRepository
 import io.ktor.http.*
@@ -20,7 +21,8 @@ fun Route.devLoginRoutes(users: UserRepository) {
       throw ProblemException(ProblemType.VALIDATION_FAILED, "user must match ${DEV_USER_NAME.pattern}")
     }
     val subject = "dev:$name"
-    val user = users.findByGoogleSubject(subject) ?: users.create(NewUser(subject, "$name@dev.logbook.test", "Dev $name"))
+    val demoUser = users.findByGoogleSubject(DEMO_SUBJECT_PREFIX + name) // a seeded demo user wins over a dev user with the same name
+    val user = demoUser ?: users.findByGoogleSubject(subject) ?: users.create(NewUser(subject, "$name@dev.logbook.test", "Dev $name"))
     call.sessions.set(UserSession(user.id))
     call.respond(HttpStatusCode.NoContent)
   }
