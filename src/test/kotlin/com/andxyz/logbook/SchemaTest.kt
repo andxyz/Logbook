@@ -299,6 +299,47 @@ class SchemaTest {
     assertEquals(emptyList(), tags.tagsFor(logbook.id))
   }
 
+  private fun insertApiToken(userId: Long, name: String = "Home script", hash: String = "a".repeat(64)) =
+    db.execute(
+      """
+      INSERT INTO api_tokens (user_id, name, token_hash, token_last4, expires_at)
+      VALUES ($userId, '$name', '$hash', '9f2c', now() + interval '90 days')
+      """,
+    )
+
+  @Test
+  fun `an api token stores the hash of the token, which is unique`() = runBlocking {
+    val user = newUser()
+    val hash = "0123456789abcdef".repeat(4)
+    insertApiToken(user.id, hash = hash)
+    assertEquals(
+      listOf("Home script 9f2c true"),
+      db.query("SELECT name || ' ' || token_last4 || ' ' || (public_id <> id) FROM api_tokens WHERE token_hash = '$hash'"),
+    )
+    val error = assertFailsWith<SQLException> { insertApiToken(newUser().id, hash = hash) }
+    assertTrue(error.isUniqueViolation("api_tokens_token_hash_key"), error.message)
+  }
+
+  @Test
+  fun `an api token needs a hex hash and a name`() = runBlocking {
+    val user = newUser()
+    val upperCase = assertFailsWith<SQLException> { insertApiToken(user.id, hash = "A".repeat(64)) }
+    assertTrue("api_tokens_token_hash_check" in upperCase.message.orEmpty(), upperCase.message)
+    assertFailsWith<SQLException> { insertApiToken(user.id, hash = "a".repeat(63)) }
+    val empty = assertFailsWith<SQLException> { insertApiToken(user.id, name = "", hash = "b".repeat(64)) }
+    assertTrue("api_tokens_name_check" in empty.message.orEmpty(), empty.message)
+    assertFailsWith<SQLException> { insertApiToken(user.id, name = "x".repeat(101), hash = "c".repeat(64)) }
+    Unit
+  }
+
+  @Test
+  fun `deleting a user deletes their api tokens`() = runBlocking {
+    val user = newUser()
+    insertApiToken(user.id, hash = "d".repeat(64))
+    db.execute("DELETE FROM users WHERE id = ${user.id}")
+    assertEquals(listOf("0"), db.query("SELECT count(*) FROM api_tokens WHERE user_id = ${user.id}"))
+  }
+
   @Test
   fun `deleting a user deletes their logbooks, txs and tag links`() = runBlocking {
     val user = newUser()

@@ -108,6 +108,110 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: api_tokens; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.api_tokens (
+    id bigint NOT NULL,
+    public_id bigint DEFAULT public.random_public_id() NOT NULL,
+    user_id bigint NOT NULL,
+    name text NOT NULL,
+    token_hash text NOT NULL,
+    token_last4 text NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT api_tokens_name_check CHECK (((char_length(name) >= 1) AND (char_length(name) <= 100))),
+    CONSTRAINT api_tokens_token_hash_check CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT api_tokens_token_last4_check CHECK ((token_last4 ~ '^[0-9a-f]{4}$'::text))
+);
+
+
+--
+-- Name: TABLE api_tokens; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.api_tokens IS 'A bearer token that a script sends in place of the session cookie. Stores the hash, never the token';
+
+
+--
+-- Name: COLUMN api_tokens.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.api_tokens.id IS 'Internal key for joins. Never shown in the API';
+
+
+--
+-- Name: COLUMN api_tokens.public_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.api_tokens.public_id IS 'Random ID for URLs, sent as Crockford base32, e.g. 3NQ8ZK4T1W0VX';
+
+
+--
+-- Name: COLUMN api_tokens.user_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.api_tokens.user_id IS 'Owner. The token acts as this user';
+
+
+--
+-- Name: COLUMN api_tokens.name; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.api_tokens.name IS 'Picked by the user, 1 to 100 characters, e.g. Home script';
+
+
+--
+-- Name: COLUMN api_tokens.token_hash; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.api_tokens.token_hash IS 'SHA-256 of the token as 64 hex characters. The token itself is never stored';
+
+
+--
+-- Name: COLUMN api_tokens.token_last4; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.api_tokens.token_last4 IS 'Last 4 characters of the token, so a user can match a leaked token to its row';
+
+
+--
+-- Name: COLUMN api_tokens.expires_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.api_tokens.expires_at IS 'The token fails from this time on. Picked by the caller, at most 365 days';
+
+
+--
+-- Name: COLUMN api_tokens.created_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.api_tokens.created_at IS 'When the row was inserted';
+
+
+--
+-- Name: COLUMN api_tokens.updated_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.api_tokens.updated_at IS 'When the row last changed. Set by set_updated_at()';
+
+
+--
+-- Name: api_tokens_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.api_tokens ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.api_tokens_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
 -- Name: logbooks; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -667,6 +771,30 @@ ALTER TABLE public.users ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 
 
 --
+-- Name: api_tokens api_tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.api_tokens
+    ADD CONSTRAINT api_tokens_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: api_tokens api_tokens_public_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.api_tokens
+    ADD CONSTRAINT api_tokens_public_id_key UNIQUE (public_id);
+
+
+--
+-- Name: api_tokens api_tokens_token_hash_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.api_tokens
+    ADD CONSTRAINT api_tokens_token_hash_key UNIQUE (token_hash);
+
+
+--
 -- Name: logbooks logbooks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -771,6 +899,13 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: api_tokens_user_created_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX api_tokens_user_created_idx ON public.api_tokens USING btree (user_id, created_at DESC, id DESC);
+
+
+--
 -- Name: logbooks_one_default_per_user; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -834,6 +969,13 @@ CREATE INDEX txs_payload_idx ON public.txs USING gin (payload);
 
 
 --
+-- Name: api_tokens api_tokens_set_updated_at; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER api_tokens_set_updated_at BEFORE UPDATE ON public.api_tokens FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+
+--
 -- Name: logbooks logbooks_set_updated_at; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -873,6 +1015,14 @@ CREATE TRIGGER txs_set_updated_at BEFORE UPDATE ON public.txs FOR EACH ROW EXECU
 --
 
 CREATE TRIGGER users_set_updated_at BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+
+--
+-- Name: api_tokens api_tokens_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.api_tokens
+    ADD CONSTRAINT api_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
