@@ -183,7 +183,7 @@ A new slice, `slices/demo`:
 - `DemoCast.kt` holds the data. A tx is built from the types that the API uses: `Money`, `TxProviders`, and a
   `TraitBag` made with `with(OilChange, OilChangeData("0W-20", true))`.
 - `DemoSeed.kt` has `seedDemoData(database, seedDay)`. It writes the cast and logs one line for each user it creates.
-- `DemoSeed.sq` has the inserts.
+- `DemoSeed.sq` has the inserts. The seeder puts a tag on a logbook with the query `tag` of `Tags.sq`.
 - `Application.module` calls `seedDemoData` after `configureDatabase`, when the key is on.
 
 The seeder does not use `LogbookRepository.create` or `TxRepository.create`. A repository cannot set `created_at`,
@@ -195,19 +195,20 @@ and 12 logbooks shows the time of the boot.
 The seed day is the day that the seeder runs, in `America/Toronto`. Each date comes from it by one of two rules:
 
 - A recent tx is a number of days before the seed day: the oil change of `family-man` is 11 days before.
-- A seasonal tx is the most recent date in its month, on or before the seed day: "last November" for winter tires,
+- A seasonal tx is the most recent date in its month before the seed day: "last November" for winter tires,
   "last October" for the winter work on a boat. Older seasons are whole years before that.
 
 With these rules, a seed in July gives a recent oil change, and no winter tire change in June.
 
 - A seed day of 2026-12-12 gives the oil change the date of the docs, `2026-12-01T20:30:00Z`.
-- A seasonal tx and its follow-up, such as "1 week later", move as one group. The whole group is on or before the
-  seed day.
-- No `occurred_at` is after the seed day. A `next_service.date` and the end of a warranty can be.
-- `created_at` is from 0 to 3 days after `occurred_at`, and never after the moment of the seed.
+- A seasonal tx and its follow-up, such as "1 week later", move as one group. The whole group is before the seed
+  day.
+- No `occurred_at` is after the moment of the seed. A `next_service.date` and the end of a warranty can be.
+- `created_at` is 2 hours after `occurred_at`, or 5 minutes for the two Mr. Lube txs. It is never after the moment of
+  the seed.
 - An odometer or tach reading comes from its date: one anchor reading for the logbook, and a fixed rate for each
   day. A recent tx and a seasonal tx can change order from one seed day to the next, and the readings still go up.
-- `DemoCastTest` passes the seed day itself, so the test does not depend on the clock.
+- `DemoCastTest` passes the moment of the seed itself, so the test does not depend on the clock.
 
 ### IDs from the OpenAPI examples
 
@@ -222,7 +223,7 @@ The spec and `planning/1-planning-api.md` use three example IDs. The seed gives 
 - The example user of `dev-login.yaml` changes from `andy` to `family-man`.
 - In Swagger UI, a presenter runs `devLogin` and then `getTx` with the example values, and gets the oil change of
   the docs.
-- Every other row gets its random `public_id` from the database default.
+- Every other row gets its `public_id` from the seeder: 64 random bits, which is what `random_public_id()` makes.
 
 ### Provider records
 
@@ -261,8 +262,7 @@ The spec and `planning/1-planning-api.md` use three example IDs. The seed gives 
 
 Also:
 
-- `DevLoginTest` has the guard of `APP_AUTH_DEV_LOGIN`. A case next to it checks `APP_DB_DEMO_SEED`: on in `dev`, off
-  in `test`, refused in `staging` and `prod`.
+- `DemoSeedGuardTest` checks `APP_DB_DEMO_SEED`: on in `dev`, off in `test`, refused in `staging` and `prod`.
 - `ApplicationIntegrationTest` boots `module` with the key on and finds the 7 users.
 
 ## The cast
@@ -387,7 +387,7 @@ The monitor is 3 weeks short of 36 months old, so its warranty ends 3 weeks afte
 
 ### 7. `pilot`
 
-The hero. Every tx is `manual`, and each inspection has the tach hours in `meta.tach_hours`. The Cessna flies about
+The hero. Every tx is `manual`, and each maintenance tx has the tach hours in `meta.tach_hours`. The Cessna flies about
 390 hours each year. Its 28 txs cover more than 2 years and fill more than one page of 25.
 
 | Logbook                      | Tags                                 | Txs |
@@ -445,13 +445,13 @@ Step 1 changes the demo data. Run `mise run app_db_demo_reset` and start the app
 
 - `DatabaseSettings.demoSeedEnabled`, the key in `application.toml` and `application-dev.toml`, and the check in
   `AppConfig.load`.
-- `gradle/run-env.allowlist`, and the guard case in `DevLoginTest`.
+- `gradle/run-env.allowlist`, and `DemoSeedGuardTest`.
 - Nothing reads the key yet.
 
 ### 2. The seeder, with the two base users
 
-- `DemoSeed.sq`: `insertUser`, `insertLogbook`, `insertTx`, `insertOwnTag`, `selectGlobalTagId` and `tagLogbook`.
-  `insertLogbook`, `insertTx` and `insertOwnTag` take an optional `public_id`.
+- `DemoSeed.sq`: `insertUser`, `insertLogbook`, `insertTx`, `insertOwnTag` and `selectGlobalTagId`. Each insert of
+  a logbook, a tx or a tag takes the `public_id`.
 - `DemoCast.kt` with `first-logbook` and `family-man`, the date rules and the reading rule.
 - `DemoSeed.kt`, and the call in `Application.module`.
 - `DevLogin.kt` looks for `demo:<name>` first. `dev-login.yaml` says so, and its example user is `family-man`.
@@ -483,11 +483,62 @@ Step 1 changes the demo data. Run `mise run app_db_demo_reset` and start the app
 
 - Run `mise run test_everything`. Write down the checks that passed and what changed from this plan.
 
-## Questions to answer in the build
+## Result
 
-- Does SQLDelight accept `COALESCE(:public_id, random_public_id())` for the optional `public_id`?
-- Does Swagger UI fill a path parameter from the `example` of its schema?
-- Does the dev boot of `JsonLoggingE2ETest` still log only JSON lines with the seeder on?
+Steps 0 to 5 are built and committed. A dev boot adds the 7 demo users with 12 logbooks and 89 txs. Step 6 is open:
+`mise run test_everything` fails at its last step on this Mac, for a reason outside the code.
+
+### Changes from the first draft
+
+The text above shows the final design. It changed from the first draft in these places:
+
+- Step 1: the guard test is `DemoSeedGuardTest`, not a case in `DevLoginTest`. It needs no Docker.
+- Step 2: the seeder gives each row its `public_id`. A row with no pinned ID gets 64 random bits from `SecureRandom`.
+- Step 2: `DemoSeed.sq` has no query to put a tag on a logbook. The seeder uses `tag` of `Tags.sq`. The link then has
+  the time of the boot in `created_at`, and the API does not show that column.
+- Step 2: a seasonal date is before the seed day, not on it. A tx on the seed day can be later than the moment of the
+  seed.
+- Step 2: `ApplicationIntegrationTest` signs in as `family-man` and reads the logbooks. It does not count the users.
+- Step 4: the single jobs of the Cessna also have `meta.tach_hours`.
+- Step 5: nobody ran `app_db_demo_reset`, because it deletes rows. `DemoSeedTest` runs its `DELETE` statement,
+  and the `psql` call of the task works with a `SELECT` in its place.
+
+The questions of the first draft have these answers:
+
+- SQLDelight 2.4.1 does not compile `COALESCE(:public_id, random_public_id())`.
+- The dev boot of `JsonLoggingE2ETest` passes with the seeder on.
+- Not checked: that Swagger UI fills a path parameter from the `example` of its schema. A developer checks it in a
+  browser.
+
+### Checks that passed
+
+On 2026-12-12, in an AI session, each mise task in a Rex pane beside the session:
+
+- `mise run test_everything` up to its last step. The steps that passed: lint, the nginx check, compile, 168 unit
+  tests, 8 e2e tests, no skipped tests, and the image build.
+- `intellij` `lint_files` found no errors in the changed Kotlin files.
+- The dev app, with a new dev database: the first boot added 2 users, and the next two boots added only the 4 and
+  then the 1 new user. Dev login as `vanlife` gave the demo user when a `dev:vanlife` user also existed.
+- The 5 Hurl files, 109 requests, against `http://localhost:8080`: on the dev app after steps 2, 3 and 4, and on
+  the built image.
+
+### The check that failed
+
+`catchall_image_smoke` failed in `mise run test_hurl`: all 5 Hurl files, with 0 requests sent.
+
+- Another program on this Mac holds port 443. Lima logs `listen tcp 0.0.0.0:443: bind: address already in use`, so
+  nothing forwards `127.0.0.1:443` to nginx.
+- `https://backend.logbook.localhost` and `https://vault.logbook.localhost` then do not answer. The dev app ran with
+  `APP_VAULT_ADDR=http://127.0.0.1:8200`.
+- Tailscale runs on this Mac and is the likely holder. This is not confirmed: `lsof` shows the holder only with
+  `sudo`.
+
+### Next
+
+- Free port 443, then run `mise run test_everything` again and tick step 6.
+- Run `mise run app_db_demo_reset` one time, and start the app again.
+- Check "Try it out" in Swagger UI with the example IDs.
+- Someone who knows aircraft maintenance reads the txs of `pilot`.
 
 ## Checks for each commit
 
