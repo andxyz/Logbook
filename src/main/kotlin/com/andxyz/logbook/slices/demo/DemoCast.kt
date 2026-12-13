@@ -37,6 +37,7 @@ import java.time.LocalTime
 import java.time.Month
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import kotlin.math.roundToInt
 
 const val DEMO_SUBJECT_PREFIX = "demo:"
@@ -168,7 +169,7 @@ private fun nextService(km: Int? = null, date: LocalDate? = null) = NextService 
 
 /** The demo users and all of their rows, as of [seededAt]. See `docs/demo-users.md`. */
 fun demoCast(seededAt: Instant): List<DemoUser> =
-  with(DemoClock(seededAt)) { listOf(user("first-logbook"), familyMan(), retired(), vanlife(), biker(), homeOffice()) }
+  with(DemoClock(seededAt)) { listOf(user("first-logbook"), familyMan(), retired(), vanlife(), biker(), homeOffice(), pilot()) }
 
 private fun DemoClock.familyMan(): DemoUser {
   val oilChangeDay = daysAgo(11)
@@ -501,4 +502,79 @@ private fun DemoClock.homeOffice(): DemoUser {
     )
 
   return user("home-office", ownTags = listOf(DemoTag("Work equipment")), logbooks = listOf(office))
+}
+
+private fun DemoClock.pilot(): DemoUser {
+  val newestInspection = daysAgo(9)
+  val cessnaTach = Reading(newestInspection, 4312.6, perDay = 390.0 / 365)
+  val overhaul = daysAgo(700)
+  val piperTach = Reading(overhaul, 2003.4, perDay = 150.0 / 365)
+
+  fun Reading.hoursOn(day: LocalDate) = mapOf("tach_hours" to "%.1f".format(Locale.ROOT, on(day)))
+
+  val inspectionCosts = listOf("2140.00", "3650.00", "1985.00", "2260.00", "2075.00", "3400.00", "1950.00", "2300.00", "2010.00", "3900.00")
+  val inspections = inspectionCosts.flatMapIndexed { index, cost ->
+    val day = newestInspection.minusWeeks(13L * index)
+    val oilDay = day.minusDays(45)
+    val annual = index % 4 == 1 // each fourth inspection, and the newest one is a 100-hour inspection
+    listOf(
+      tx(
+        if (annual) "Annual inspection" else "100-hour inspection",
+        day,
+        spend(cost),
+        receipt("AMO-${5210 - 37 * index}"),
+        nextService(date = day.plusWeeks(13)),
+        meta = cessnaTach.hoursOn(day),
+      ),
+      tx("Oil and filter change (50 hours)", oilDay, spend("310.00"), oilChange("15W-50"), meta = cessnaTach.hoursOn(oilDay)),
+    )
+  }
+
+  fun cessna(title: String, daysAgo: Long, money: Money, vararg traits: TraitValue<*>) =
+    daysAgo(daysAgo).let { day -> tx(title, day, money, *traits, meta = cessnaTach.hoursOn(day)) }
+
+  fun piper(title: String, daysAgo: Long, money: Money, vararg traits: TraitValue<*>) =
+    daysAgo(daysAgo).let { day -> tx(title, day, money, *traits, meta = piperTach.hoursOn(day)) }
+
+  val cessna =
+    DemoLogbook(
+      name = "Cessna 172 trainer",
+      tags = listOf("Aircraft", "Training fleet"),
+      isDefault = true,
+      txs =
+        inspections +
+          listOf(
+            cessna("Vacuum pump replaced", 610, spend("1150.00"), receipt("AMO-4630"), warranty(12)),
+            cessna(
+              "Transponder and altimeter check (24 months)",
+              500,
+              spend("380.00"),
+              receipt("AVX-2291"),
+              nextService(date = daysAgo(500).plusMonths(24)),
+            ),
+            cessna("ELT battery replaced", 400, spend("240.00"), nextService(date = daysAgo(400).plusYears(5))),
+            cessna("Compass swing", 310, spend("220.00")),
+            cessna("Two new main tires", 240, spend("760.00"), tirePurchase("6.00-6", 2), receipt("AMO-4982")),
+            cessna("Brake linings replaced", 180, spend("340.00")),
+            cessna("Wingtip repaired after hangar damage", 130, spend("2800.00"), receipt("AMO-5121")),
+            tx("Insurance payout for the wingtip repair", daysAgo(95), fund("2300.00")),
+          ),
+    )
+
+  val piper =
+    DemoLogbook(
+      name = "Piper Archer tourer",
+      tags = listOf("Aircraft"),
+      txs =
+        listOf(
+          piper("Engine overhaul at 2,000 hours", 700, spend("46800.00"), receipt("ENG-0417"), warranty(24)),
+          piper("Annual inspection", 560, spend("2900.00"), receipt("AMO-4688"), nextService(date = daysAgo(560).plusYears(1))),
+          piper("Oil and filter change", 380, spend("290.00"), oilChange("15W-50")),
+          tx("New battery", daysAgo(260), spend("410.00"), warranty(24)),
+          piper("Annual inspection", 195, spend("3100.00"), receipt("AMO-5055"), nextService(date = daysAgo(195).plusYears(1))),
+          piper("Oil and filter change", 75, spend("290.00"), oilChange("15W-50")),
+        ),
+    )
+
+  return user("pilot", ownTags = listOf(DemoTag("Aircraft"), DemoTag("Training fleet")), logbooks = listOf(cessna, piper))
 }

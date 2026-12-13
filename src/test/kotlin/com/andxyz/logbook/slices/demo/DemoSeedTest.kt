@@ -155,4 +155,22 @@ class DemoSeedTest {
     assertEquals(listOf("manual", "mr_lube"), listOf("provided_by", "original_provided_by").map { tx.text(it) })
     assertEquals(listOf("2026-11-21T15:35:00Z", "2026-11-23T15:35:00Z"), listOf("created_at", "updated_at").map { tx.text(it) })
   }
+
+  @Test
+  fun `the hero logbook fills more than one page`() = testApplication {
+    application { apiTestModule(db.database) }
+    freshSeed()
+    val client = signedInAs("pilot")
+    val cessna = client.get("/v1/logbooks").json().data().single { it.text("name") == "Cessna 172 trainer" }.text("id")
+
+    val first = client.get("/v1/logbooks/$cessna/txs").json()
+    assertEquals(listOf(25, "true"), listOf(first.data().size, first.text("has_more")))
+    assertEquals(
+      listOf("100-hour inspection", "4312.6"),
+      first.data().first().let { listOf(it.text("title"), it.getValue("meta").jsonObject.text("tach_hours")) },
+    )
+
+    val second = client.get("/v1/logbooks/$cessna/txs?starting_after=${first.data().last().text("id")}").json()
+    assertEquals(listOf(3, "false"), listOf(second.data().size, second.text("has_more")))
+  }
 }

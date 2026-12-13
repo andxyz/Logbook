@@ -1,6 +1,8 @@
 package com.andxyz.logbook.slices.demo
 
+import com.andxyz.logbook.slices.txs.TxEntryType
 import com.andxyz.logbook.slices.txs.providers.TxProviders
+import com.andxyz.logbook.slices.txs.traits.AllTraits
 import com.andxyz.logbook.slices.txs.traits.Odometer
 import com.andxyz.logbook.slices.txs.traits.TraitBag
 import com.andxyz.logbook.slices.txs.traits.TraitParseResult
@@ -35,9 +37,22 @@ class DemoCastTest {
   @Test
   fun `the cast has these users, logbooks and txs`() {
     val cast = demoCast(docsSeed)
-    assertEquals(listOf("first-logbook", "family-man", "retired", "vanlife", "biker", "home-office"), cast.map { it.name })
-    assertEquals(10, cast.sumOf { it.logbooks.size })
-    assertEquals(55, cast.txs().size)
+    val txs = cast.txs().map { it.third }
+    assertEquals(listOf("first-logbook", "family-man", "retired", "vanlife", "biker", "home-office", "pilot"), cast.map { it.name })
+    assertEquals(12, cast.sumOf { it.logbooks.size })
+    assertEquals(89, txs.size)
+    assertEquals(14, txs.count { it.origin != TxProviders.Manual })
+    assertEquals(7, txs.count { it.money.currencyCode == "USD" })
+    assertEquals(5, txs.count { it.money.entryType == TxEntryType.FUND })
+  }
+
+  @Test
+  fun `each trait and each provider is in use, and each global tag but Truck`() {
+    val cast = demoCast(docsSeed)
+    val txs = cast.txs().map { it.third }
+    assertEquals(AllTraits.map { it.key }.toSet(), txs.flatMap { it.traits.keys }.toSet())
+    assertEquals(TxProviders.all.map { it.key }.toSet(), txs.map { it.origin.key }.toSet())
+    assertEquals(globalTags - "Truck", cast.flatMap { user -> user.logbooks.flatMap { it.tags } }.toSet() intersect globalTags)
   }
 
   @Test
