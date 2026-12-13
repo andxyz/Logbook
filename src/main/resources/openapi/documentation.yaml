@@ -945,7 +945,7 @@ components:
     cookieAuth:
       type: apiKey
       in: cookie
-      name: LOGBOOK_SESSION
+      name: __Host-LOGBOOK_SESSION
       description: The session cookie that a login sets.
   parameters:
     LogbookId:

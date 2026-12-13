@@ -58,7 +58,7 @@ Not in this pass:
 ## Status
 
 - [x] 0. Rebase on `origin/main`, add this plan
-- [ ] 1. The host-only session cookie
+- [x] 1. The host-only session cookie
 - [ ] 2. The `api_tokens` table
 - [ ] 3. `POST /v1/api_tokens`
 - [ ] 4. The API accepts a token or the cookie

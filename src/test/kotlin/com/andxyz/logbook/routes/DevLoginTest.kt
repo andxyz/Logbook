@@ -4,6 +4,7 @@ import com.andxyz.logbook.config.AppConfig
 import com.andxyz.logbook.config.KtorEnv
 import com.andxyz.logbook.config.SESSION_AUTH
 import com.andxyz.logbook.config.userId
+import com.andxyz.logbook.plugins.SESSION_COOKIE
 import com.andxyz.logbook.slices.users.SYSTEM_SEED_USER_ID
 import com.andxyz.logbook.testing.apiTestModule
 import com.andxyz.logbook.testing.cookieClient
@@ -22,6 +23,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 
@@ -58,6 +60,17 @@ class DevLoginTest {
 
     assertEquals(idOf("sam"), idOf("sam"))
     assertNotEquals(idOf("sam"), idOf("alice"))
+  }
+
+  @Test
+  fun `the session cookie is host-only and secure`() = testApplication {
+    appWithWhoAmI()
+    val setCookie = client.post("/dev/login").headers.getAll(HttpHeaders.SetCookie).orEmpty().single()
+    val attributes = setCookie.split("; ")
+    assertTrue(attributes.first().startsWith("$SESSION_COOKIE="), setCookie)
+    assertTrue(SESSION_COOKIE.startsWith("__Host-"), "a browser enforces host-only only for the __Host- prefix")
+    assertTrue(attributes.containsAll(listOf("Path=/", "Secure", "HttpOnly", "SameSite=lax")), setCookie)
+    assertTrue(attributes.none { it.startsWith("Domain", ignoreCase = true) }, setCookie)
   }
 
   @Test

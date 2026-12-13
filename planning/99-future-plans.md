@@ -138,8 +138,10 @@ No endpoint works without a session, so login comes before the resource handlers
 
 ### 9. Session hardening
 
-- The cookie is `__Host-LOGBOOK_SESSION` with `Secure`. A config key turns both off for local development over plain
-  HTTP.
+Partly built in the fourth pass (`planning/8-api-impl-fourthpass-auth.md`): the cookie name and `Secure`.
+
+- The cookie is `__Host-LOGBOOK_SESSION` with `Secure`. No config key turns them off, because every local caller
+  uses TLS.
 - A new session ID at every login. Ktor keeps the ID of a session that the browser already sent, so a planted
   cookie becomes a working session after the victim logs in. This needs a small custom session tracker and a test:
   log in while holding a session, and check that the ID changed.
