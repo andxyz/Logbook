@@ -353,8 +353,10 @@ The Compose stack of another worktree held the ports of nginx and Postgres. The 
 tests, 8 e2e tests, no skipped tests, the image build, and `catchall_image_smoke`, which ran the 130 Hurl requests
 against the image.
 
-Hurl takes about 4 s for each request against `app_dev_onlocal_fs`, and less than 10 ms against the image. nginx
-first tries the host name `app`, and it falls back to `host.docker.internal` only after that lookup fails.
+Hurl took about 4 s for each request against `app_dev_onlocal_fs`, and less than 10 ms against the image. nginx
+asked for the `A` and `AAAA` records of `app`, which has no container then. The Lima host resolver of Colima answers
+every `AAAA` query with `SERVFAIL` after 2 s, and the `dnsmasq` of the VM tries twice. `ipv6=off` on the nginx
+`resolver` fixed it: the 130 Hurl requests now take less than 1 s.
 
 ### Next
 
