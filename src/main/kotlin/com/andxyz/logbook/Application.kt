@@ -11,6 +11,7 @@ import com.andxyz.logbook.config.loadSecrets
 import com.andxyz.logbook.plugins.*
 import com.andxyz.logbook.routes.Repositories
 import com.andxyz.logbook.routes.configureRouting
+import com.andxyz.logbook.slices.demo.seedDemoData
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
@@ -43,6 +44,7 @@ fun Application.module(config: AppConfig) {
   }
   val secrets = loadSecrets(config.vault, env)
   val database = configureDatabase(config.database, secrets)
+  if (config.database.demoSeedEnabled) seedDemoData(database)
 
   configureSerialization()
   configureHttp()

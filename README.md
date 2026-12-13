@@ -52,6 +52,7 @@ mise run app_dev_incontainer            # build and start only the app container
 ## Useful admin
 mise run app_db_migrate                 # run Flyway migrations against compose Postgres
 mise run app_db_shell                   # pgcli in docker-compose Postgres
+mise run app_db_demo_reset              # delete the demo users, so the next app boot seeds them again
 
 ## Schema comments (A small sample of task wrappers to keep the kotlin in sync with flyway, annotating the columns in the db)
 mise run app_db_comments                # Exposed .comment() texts into the Flyway migrations
@@ -72,6 +73,7 @@ mise run test_hurl                      # Hurl API tests in src/e2eTest/hurl aga
 mise run test_everything
 ```
 
+- Demo users: the app seeds 7 users with data at boot in `dev`. See [`docs/demo-users.md`](docs/demo-users.md)
 - Health: [`https://backend.logbook.localhost/health`](https://backend.logbook.localhost/health) (`mise run app_health`)
 - Swagger UI: [`https://backend.logbook.localhost/swagger`](https://backend.logbook.localhost/swagger), spec at
   [`/openapi`](https://backend.logbook.localhost/openapi). Swagger links are available only in dev (`APP_OPENAPI_DOCS=true`)

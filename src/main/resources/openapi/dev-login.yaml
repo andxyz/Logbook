@@ -21,7 +21,8 @@ paths:
       tags: [Dev]
       summary: Sign in as a dev user
       description: |
-        Stands in for the Google login. Finds or creates the user with the Google subject `dev:<user>`, then sets the
+        Stands in for the Google login. Signs in as the seeded demo user with this name, such as `family-man`. If no
+        demo user has the name, it finds or creates the user with the Google subject `dev:<user>`. Then it sets the
         session cookie. A second call with the same `user` signs in as the same user.
       security: []
       parameters:
@@ -32,7 +33,7 @@ paths:
             type: string
             pattern: '^[a-z0-9-]{1,30}$'
             default: dev
-            example: andy
+            example: family-man
       responses:
         '204':
           description: The session cookie is set.

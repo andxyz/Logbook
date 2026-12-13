@@ -1,0 +1,43 @@
+insertUser:
+INSERT INTO users (public_url_slug, google_subject, email, display_name, created_at, updated_at)
+VALUES (:public_url_slug, :google_subject, :email, :display_name, :created_at, :created_at)
+ON CONFLICT (google_subject) DO NOTHING
+RETURNING id;
+
+insertOwnTag:
+INSERT INTO tags (public_id, user_id, name, created_at, updated_at)
+VALUES (:public_id, :user_id, :name, :created_at, :created_at)
+RETURNING id;
+
+selectGlobalTagId:
+SELECT id
+FROM tags
+WHERE is_global_tag AND name = CAST(:name AS citext);
+
+insertLogbook:
+INSERT INTO logbooks (public_id, user_id, name, is_default, created_at, updated_at)
+VALUES (:public_id, :user_id, :name, :is_default, :created_at, :created_at)
+RETURNING id;
+
+insertTx:
+INSERT INTO txs (
+  public_id, logbook_id, provider_id, origin_provider_id, entry_type, total_amount, currency_code, payload, occurred_at, external_id, title,
+  body, meta, created_at, updated_at
+)
+VALUES (
+  :public_id,
+  :logbook_id,
+  (SELECT id FROM providers WHERE key = :provider_key),
+  (SELECT id FROM providers WHERE key = :origin_provider_key),
+  :entry_type,
+  :total_amount,
+  :currency_code,
+  :payload,
+  :occurred_at,
+  :external_id,
+  :title,
+  :body,
+  :meta,
+  :created_at,
+  :updated_at
+);

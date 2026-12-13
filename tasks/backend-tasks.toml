@@ -35,6 +35,15 @@ docker compose exec -T postgres psql --username=logbook --dbname=logbook --set=O
 description = "Dumps the schema of one environment to db/<env>_schema.sql and diffs it with db/test_schema.sql"
 run = "bin/db_dump_schema.sh"
 
+[app_db_demo_reset]
+description = "Deletes the demo users from the local Compose Postgres, so the next app boot seeds them again"
+# The delete cascades to their logbooks, txs and own tags. An old session then points at a deleted user, so sign in again
+run = """
+set -e
+docker compose exec -T postgres psql --username=logbook --dbname=logbook --set=ON_ERROR_STOP=1 --command="DELETE FROM users WHERE google_subject LIKE 'demo:%'"
+echo "Start the app again, for example with: mise run app_dev_onlocal_fs. It seeds the demo users at boot."
+"""
+
 [app_db_shell]
 description = "Opens a pgcli shell on the local Compose Postgres"
 env = { PGPASSWORD = "logbook" }
