@@ -6,7 +6,8 @@ port number, and the setup is the same on every laptop.
 ## Host names
 
 The services use names under `.localhost`: `app.logbook.localhost`, `api.logbook.localhost`,
-`postgres.logbook.localhost`, `redis.logbook.localhost` and `vault.logbook.localhost`. nginx publishes its ports on
+`postgres.logbook.localhost`, `redis.logbook.localhost` and `vault.logbook.localhost`. The leaf also has
+`www.logbook.localhost`, for the public site of the front-end. nginx publishes its ports on
 `127.0.0.1`, and Colima forwards them to `127.0.0.1` on the Mac.
 
 - macOS resolves `*.localhost` to `127.0.0.1` and `::1` with no `/etc/hosts` entry (checked on Darwin 27.2, 0.01 s).
@@ -68,8 +69,11 @@ be `0600` and owned by the server user, or `0640` and owned by root.
 3. `config/nginx.conf`: change the `server_name` values to the `.localhost` names.
 4. `tasks/backend-tasks.toml` `setup_local_tls`
    - Keep the name list in one place and write it to `names.txt` in `LOGBOOK_TLS_DIR`.
-   - Make a new leaf when a file is missing, `names.txt` changed, the leaf expires within 30 days, or the leaf does not
-     verify against `$(mkcert -CAROOT)/rootCA.pem`. Use Homebrew or mise OpenSSL. `/usr/bin/openssl` is LibreSSL.
+   - Make a new leaf when a file is missing, `names.txt` lacks a name of the list, the leaf expires within 30 days, or
+     the leaf does not verify against `$(mkcert -CAROOT)/rootCA.pem`. Use Homebrew or mise OpenSSL. `/usr/bin/openssl`
+     is LibreSSL.
+   - A new leaf also keeps the names of the old leaf. All worktrees share one leaf, so a branch with a new name and a
+     branch without it then accept the same leaf.
    - Write the new files to a temp folder next to `LOGBOOK_TLS_DIR`, then move them in. Hold a `mkdir` lock while the
      task works, because two worktrees can run it at the same time.
    - Copy `rootCA.pem` from `CAROOT` each time it differs.

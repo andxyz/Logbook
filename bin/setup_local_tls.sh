@@ -4,6 +4,7 @@ set -euo pipefail
 names=(
   app.logbook.localhost
   api.logbook.localhost
+  www.logbook.localhost
   postgres.logbook.localhost
   redis.logbook.localhost
   vault.logbook.localhost
@@ -23,15 +24,28 @@ done
 }
 trap 'rmdir "$lock"' EXIT
 
+leaf_names=""
+[[ -f $dir/names.txt ]] && leaf_names="$(cat "$dir/names.txt")"
+
+leaf_has_every_name() {
+  local name
+  for name in "${names[@]}"; do
+    [[ " $leaf_names " == *" $name "* ]] || return 1
+  done
+}
+
 leaf_is_current() {
   [[ -f $dir/logbook-local.pem && -f $dir/logbook-local-key.pem && -f $dir/names.txt && -f $caroot/rootCA.pem ]] &&
-    [[ "$(cat "$dir/names.txt")" == "${names[*]}" ]] &&
+    leaf_has_every_name &&
     openssl x509 -checkend 2592000 -noout -in "$dir/logbook-local.pem" >/dev/null &&
     openssl verify -CAfile "$caroot/rootCA.pem" "$dir/logbook-local.pem" >/dev/null 2>&1
 }
 
 made_new_leaf=false
 if ! leaf_is_current; then
+  for name in $leaf_names; do # keep the names of the old leaf, so two branches do not replace each other's leaf
+    [[ " ${names[*]} " == *" $name "* ]] || names+=("$name")
+  done
   new="$(mktemp -d "$dir.new.XXXXXX")"
   mkcert -cert-file "$new/logbook-local.pem" -key-file "$new/logbook-local-key.pem" "${names[@]}"
   echo "${names[*]}" >"$new/names.txt"
