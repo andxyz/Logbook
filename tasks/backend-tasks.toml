@@ -11,7 +11,7 @@ run = "./gradlew clean --console=auto"
 
 [app_db_migrate]
 description = "Applies new Flyway migrations to the local Compose Postgres"
-depends = [ "setup_local_tls" ]
+depends = [ "setup_local_tls", "setup_worktree_ports" ]
 run = """
 set -e
 docker compose up -d --wait postgres nginx
@@ -20,7 +20,7 @@ flyway migrate
 
 [app_db_comments]
 description = "Writes the Exposed .comment() texts into the Flyway migrations, then updates db/test_schema.sql and the Compose Postgres"
-depends = [ "setup_local_tls" ]
+depends = [ "setup_local_tls", "setup_worktree_ports" ]
 run = """
 set -e
 ./gradlew test --tests com.andxyz.logbook.SchemaCommentsTest --rerun -PwriteColumnComments=true --console=auto
@@ -46,21 +46,25 @@ echo "Start the app again, for example with: mise run app_dev_onlocal_fs. It see
 
 [app_db_shell]
 description = "Opens a pgcli shell on the local Compose Postgres"
+depends = [ "setup_worktree_ports" ]
 env = { PGPASSWORD = "logbook" }
-run = "pgcli 'postgresql://logbook@postgres.logbook.localhost:5432/logbook?sslmode=verify-full&sslrootcert={{env.LOGBOOK_TLS_DIR}}/rootCA.pem'"
+run = "pgcli 'postgresql://logbook@postgres.logbook.localhost:{{env.LOGBOOK_PORT_DB}}/logbook?sslmode=verify-full&sslrootcert={{env.LOGBOOK_TLS_DIR}}/rootCA.pem'"
 
 [app_dev_onlocal_fs]
 description = "Runs the app on the host with auto-reload for fast local edits"
+depends = [ "setup_worktree_ports" ]
 # --console=auto lets Gradle detect color support
 run = "./gradlew run --console=auto"
 
 [app_dev_incontainer]
 description = "Builds and starts only the app container, against the services from app_services_only"
+depends = [ "setup_worktree_ports" ]
 run = "docker compose --profile app up -d --build --no-deps app"
 
 [app_health]
 description = "Checks that the local app is up through nginx at api.logbook.localhost"
-run = "curl -fsS https://api.logbook.localhost/health"
+depends = [ "setup_worktree_ports" ]
+run = "curl -fsS \"$LOGBOOK_URL_API/health\""
 
 [app_image_build]
 description = "Builds the multi-platform app image without starting services"
@@ -72,18 +76,30 @@ run = "docker compose --profile app logs -f"
 
 [app_services_only]
 description = "Starts only the backing services, for app_dev_onlocal_fs or app_dev_incontainer"
-depends = [ "setup_local_tls", "lint_nginx" ]
+depends = [ "setup_local_tls", "setup_worktree_ports", "lint_nginx" ]
 # Services: postgres, redis, vault, nginx
 run = "docker compose up -d"
 
 [app_stack]
 description = "Builds and starts the backing services and the app container"
-depends = [ "setup_local_tls", "lint_nginx" ]
+depends = [ "setup_local_tls", "setup_worktree_ports", "lint_nginx" ]
 run = "docker compose --profile app up -d --build"
 
 [app_stop]
 description = "Stops the local app container and backing services"
 run = "docker compose --profile app down"
+
+[app_urls]
+description = "Prints the addresses of the local Compose stack of this checkout or worktree"
+depends = [ "setup_worktree_ports" ]
+run = """
+echo "api          $LOGBOOK_URL_API"
+echo "app          https://app.logbook.localhost:$LOGBOOK_PORT_HTTPS"
+echo "vault        https://vault.logbook.localhost:$LOGBOOK_PORT_HTTPS"
+echo "postgres     postgres.logbook.localhost:$LOGBOOK_PORT_DB"
+echo "redis        redis.logbook.localhost:$LOGBOOK_PORT_REDIS"
+echo "app no nginx http://localhost:$LOGBOOK_PORT_APP"
+"""
 
 [catchall_compile]
 description = "Catchall task for test_everything: finds compile errors before any test runs"
@@ -107,11 +123,12 @@ run = "./gradlew e2eTest --rerun --console=auto"
 
 [test_hurl]
 description = "Runs the Hurl API tests against the app through nginx at api.logbook.localhost"
+depends = [ "setup_worktree_ports" ]
 # Start the app first, for example with mise run app_dev_onlocal_fs. Each run signs in as new dev users and leaves their logbooks
 run = """
 set -e
-for _ in $(seq 1 60); do curl --fail --silent --output /dev/null https://api.logbook.localhost/health && break; sleep 1; done
-hurl --test --variable host=https://api.logbook.localhost --variable user="hurl-$(date +%s)" src/e2eTest/hurl/*.hurl
+for _ in $(seq 1 60); do curl --fail --silent --output /dev/null "$LOGBOOK_URL_API/health" && break; sleep 1; done
+hurl --test --variable host="$LOGBOOK_URL_API" --variable user="hurl-$(date +%s)" src/e2eTest/hurl/*.hurl
 """
 
 [catchall_test_no_skips]
@@ -133,7 +150,7 @@ run = "docker compose --profile app build app"
 
 [catchall_image_smoke]
 description = "Catchall task for test_everything: checks the built image answers /health and passes test_hurl"
-depends = [ "setup_local_tls" ]
+depends = [ "setup_local_tls", "setup_worktree_ports" ]
 # Starts the catchall_image_build image and nginx, waits for /health inside the app container, runs test_hurl, then removes the app container
 run = """
 set -e
@@ -153,8 +170,9 @@ exit 1
 
 [test_everything]
 description = "Runs every check in order and stops at the first failure"
-# Order: lint, compile, tests, e2e for each environment, skipped tests, image build, image smoke test
+# Order: worktree ports, lint, compile, tests, e2e for each environment, skipped tests, image build, image smoke test
 run = [
+  { task = "setup_worktree_ports" },
   { task = "lint_only" },
   { task = "lint_nginx" },
   { task = "catchall_compile" },
@@ -168,6 +186,12 @@ run = [
 [setup_local_tls]
 description = "Setup task to make or renew the mkcert certificate in LOGBOOK_TLS_DIR for nginx, Postgres and Redis"
 run = "bin/setup_local_tls.sh"
+
+[setup_worktree_ports]
+description = "Setup task to give a linked worktree its own block of host ports in .env"
+# Fails one time after it writes a new slot, because mise loads .env before it runs a task. The second run passes
+run = "bin/setup_worktree_ports.sh --loaded"
+
 [setup_serena_index]
 description = "Setup task to build the Serena symbol index for the serena MCP server"
 # Indexes the Kotlin and TOML files
@@ -180,7 +204,7 @@ run = "bin/selfheal_fix_serena.sh"
 
 [docs_erd]
 description = "Generates ERD documentation in build-docs/erd"
-depends = [ "setup_local_tls" ]
+depends = [ "setup_local_tls", "setup_worktree_ports" ]
 # Migrates the Compose Postgres with Flyway first. Then tbls writes Markdown docs with a Mermaid ERD
 run = """
 set -e
@@ -218,9 +242,9 @@ env = { HK_FAIL_FAST = "0" }
 run = "hk check --all"
 
 [lint_nginx]
-description = "Checks config/nginx.conf with nginx -t in a one-off nginx container"
+description = "Checks config/nginx.conf.template with nginx -t in a one-off nginx container"
 depends = [ "setup_local_tls" ]
-run = "docker compose --progress quiet run --rm --no-deps -T --entrypoint nginx nginx -t"
+run = "docker compose --progress quiet run --rm --no-deps -T nginx nginx -t" # the image entrypoint renders the template first
 
 [lint_fix]
 description = "Fixes what hk can fix, then reports what is left"

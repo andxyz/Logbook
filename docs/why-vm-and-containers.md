@@ -74,11 +74,15 @@ These settings matter most:
 [`compose.yaml`](../compose.yaml) has the backing services, an `app` service behind the `app` profile, and nginx.
 
 - **nginx is the front door.** It publishes ports 80, 443, 5432 and 6379 on `127.0.0.1` only.
+  - A linked worktree publishes its own block of host ports from the `LOGBOOK_PORT_*` variables. See "Ports in a
+    worktree" in the [README](../README.md).
   - HTTPS on 443 routes by host name: `app.logbook.localhost` and `api.logbook.localhost` to the app,
     `vault.logbook.localhost` to Vault.
   - The `stream` block passes raw TCP on 5432 to Postgres and on 6379 to the Redis TLS port 6380.
   - If the `app` container is not running, nginx sends the request to `host.docker.internal:8080`. This is the app
     that runs on the host. So `api.logbook.localhost` works for both ways of running the app.
+  - The nginx image makes its config from `config/nginx.conf.template` when the container starts. It replaces only
+    `${LOGBOOK_PORT_APP}` and `${LOGBOOK_PORT_HTTPS}`, so the port 8080 above is the port of the main checkout.
   - Each target is in a variable, and nginx uses the Docker DNS resolver at `127.0.0.11`. So nginx starts even when a
     target container does not exist.
 - **The TLS key gets the correct owner.** The `x-tls-entrypoint` anchor copies the bind-mounted key to `/tmp/server.key`

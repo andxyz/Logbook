@@ -3,6 +3,7 @@
 
 [pre-start]
 mise-install = "mise install --quiet"
+worktree-ports = "bin/setup_worktree_ports.sh || true" # a worktree without a free slot is still made
 
 # To run mcps things. serena. idea. So that it updates the kotlin mcp things
 [post-start]
@@ -13,4 +14,4 @@ intellij = "idea {{ worktree_path }}"
 refresh-tools = "mise install --quiet && mise run setup_serena_index"
 
 [post-remove]
-compose-down = "project=$(printf '%s' {{ worktree_name }} | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-') && docker compose -p \"$project\" --profile app down --volumes --remove-orphans"
+compose-down = "project=$(printf '%s' {{ worktree_name }} | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-') && docker compose -p \"$project\" --profile app down --volumes --remove-orphans; docker image rm \"$project-app\" 2>/dev/null || true"

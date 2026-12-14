@@ -143,7 +143,7 @@ mise run app_stack                                 # + the app at http://localho
 mise run app_image_build                           # build both platforms into the local image store (`docker compose --profile app build`)
 mise run app_stop                                  # stop local app and backing services (`docker compose --profile app down`)
 docker buildx bake -f compose.yaml app --print     # inspect the generated bake definition
-docker image inspect logbook:dev --format '{{json .Manifests}}'   # (or `docker buildx imagetools`) check platforms
+docker image inspect logbook-app --format '{{json .Manifests}}'   # (or `docker buildx imagetools`) check platforms. The image name is `<compose project>-app`
 ```
 
 ## Testcontainers

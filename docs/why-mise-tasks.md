@@ -43,6 +43,7 @@ mise tasks --all
 | `app_services_only` | Starts only the backing services, for `app_dev_onlocal_fs` or `app_dev_incontainer` |
 | `app_stack` | Builds and starts the backing services and the app container |
 | `app_stop` | Stops the local app container and backing services |
+| `app_urls` | Prints the addresses of the local Compose stack of this checkout or worktree |
 | `catchall_compile` | Catchall task for `test_everything`: finds compile errors before any test runs |
 | `catchall_image_build` | Catchall task for `test_everything`: builds the multi-platform app image |
 | `catchall_image_smoke` | Catchall task for `test_everything`: checks the built image answers `/health` and passes `test_hurl` |
@@ -54,8 +55,9 @@ mise tasks --all
 | `lint_only` | Checks every tracked file before a commit, without changes |
 | `selfheal_fix_serena` | Selfheal task to unblock Serena when stale processes hold this worktree |
 | `setup_serena_index` | Setup task to build the Serena symbol index for the `serena` MCP server |
+| `setup_worktree_ports` | Setup task to give a linked worktree its own block of host ports in `.env` |
 | `test_e2e` | Boots the fat jar as the test environment and checks every log line is JSON |
 | `test_e2e_all` | Runs `test_e2e` once for each environment: `dev`, `test`, `staging`, `prod` |
-| `test_hurl` | Runs the Hurl API tests against the app on `127.0.0.1:8080` |
+| `test_hurl` | Runs the Hurl API tests against the app through nginx at `api.logbook.localhost` |
 | `test_everything` | Runs every check in order and stops at the first failure |
 | `test_unit` | Runs unit and integration tests as the test environment |
