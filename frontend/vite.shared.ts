@@ -38,7 +38,7 @@ export function appConfig(name: AppName) {
         },
       },
     },
-    adapter: { pages: outDir, assets: outDir, fallback, strict: true },
+    adapter: { pages: outDir, assets: outDir, fallback, strict: true, precompress: true },
     devServer: devServer(name),
   };
 }

@@ -15,12 +15,12 @@ A front-end expert and a staff engineer reviewed the last draft. This text has t
 - [x] 6. The customer app (`app`) with the login page
 - [x] 7. The admin app (`admin`)
 - [x] 8. The hk steps
-- [ ] 9. Compression
-- [ ] 10. `test_frontend_bundle_size` with the measured budgets
-- [ ] 11. The `Dockerfile` stage
-- [ ] 12. `pages.hurl` and the `test_hurl` change
-- [ ] 13. Playwright, `test_browser` and the step in `catchall_image_smoke`
-- [ ] 14. The other doc corrections and the result section, after `mise run test_everything` passes
+- [x] 9. Compression
+- [x] 10. `test_frontend_bundle_size` with the measured budgets
+- [x] 11. The `Dockerfile` stage
+- [x] 12. `pages.hurl` and the `test_hurl` change
+- [x] 13. Playwright, `test_browser` and the step in `catchall_image_smoke`
+- [x] 14. The other doc corrections and the result section, after `mise run test_everything` passes
 
 ## 1. Context
 
@@ -458,3 +458,48 @@ so the first build of step 5 and step 6 is the check.
 - A redirect from `/x/` to `/x`, so each page of `www` has one address.
 - Canonical links, a sitemap and share images for `www`. They need the address of the site in the build.
 - A typed API client from the OpenAPI spec, unit tests for `hosts.ts`, and an accessibility check in `test_browser`.
+
+## Result
+
+### Changes from the plan
+
+- The browser test of step 13 came before the linters, the compression and the size check. So a browser test
+  covered the page changes of those steps. Its step in `catchall_image_smoke` came with the image stage.
+- `app_frontend_build` and `setup_frontend_deps` run each time. mise did not skip them with `sources` and `outputs`.
+  The build takes about 2 seconds, and pnpm stops early when the lockfile has no change.
+- The login page shows one fixed message for any `?error=`. The API plan has no list of error codes yet.
+- The `bypass` function of a dev server reads the host name from `:authority` when the request has no `Host`
+  header. HTTP/2 has no `Host` header, so the first version sent every request to the Kotlin app. No automated test
+  covers the dev servers.
+- Chromium accepts the mkcert certificate, so `playwright.config.ts` has no `ignoreHTTPSErrors`.
+- `setup_frontend_lockfile` is a new task. It updates `frontend/pnpm-lock.yaml` after a change of a `package.json`,
+  so nobody runs `pnpm` by hand.
+- The disk space for the image stage came from a trim, not from a prune: `fstrim` on `/mnt/lima-colima` in the
+  Colima VM returned 33.2 GiB to the Mac.
+
+### Checks that passed
+
+On 2026-12-14, in an AI session, each mise task in a Rex pane beside the session. The branch was on top of `main`
+with pull request #32, and the certificate had the `www.logbook.localhost` name.
+
+- `mise run test_everything`. Every step passed: the worktree ports, lint with prettier and eslint, the nginx check,
+  compile, `svelte-check` with 0 errors in the 4 packages, the size check with the sizes of section 8, 219 unit
+  tests, 8 e2e tests, no skipped tests, the image build with the `web` stage, and `catchall_image_smoke`. That last
+  step ran 145 Hurl requests in 7 files and the 9 browser tests against the image `logbooklb-5mandrill-app`. With
+  warm caches the run took about 1.5 minutes. The first `pnpm fetch` in the image took 67 seconds.
+- The image has the three SvelteKit apps in `/app/web`, which is 1.2 MB. It runs as `app` and has no `node` command.
+- With `mise run app_dev_onlocal_fs`, through nginx on port 11443: `mise run test_hurl` and `mise run test_browser`
+  passed with strict certificate checks. `pages.hurl` got a 302 from
+  `https://www.logbook.localhost:11443/login?return_to=/pilot` to
+  `https://app.logbook.localhost:11443/login?return_to=/pilot`, and the `application/problem+json` 404 for an
+  unknown `/v1` path.
+- Compression: the largest chunk went from 41,443 bytes to 14,523 bytes with brotli.
+- The dev servers, with `curl`: each of the three answered for its own app from source and sent every other
+  request to the Kotlin app. The `X-Content-Type-Options` header showed which server answered, because only the
+  Kotlin app sends it. The `Set-Cookie` of `/dev/login` passed through the proxy with no change.
+
+### Not checked
+
+- Hot reload in a browser, and the full page load between apps in the network panel of a browser. Section 11
+  lists both. The browser test proves the full load between apps on the built pages only.
+- Chrome on a dev port. The browser test uses the nginx port.

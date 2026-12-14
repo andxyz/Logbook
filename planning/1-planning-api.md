@@ -28,7 +28,8 @@ App pages and user slugs share `app.logbook.com/{slug}`.
   another one. The random 16-character default passes.
 - Reserved names: `login`, `logout`, `signup`, `auth`, `settings`, `welcome`, `api`, `admin`, `me`, `new`, `help`,
   `support`, `security`, `docs`, `status`, `pricing`, `privacy`, `terms`, `static`, `assets`, `www`, `logbook`,
-  `system`, and the `key` of every provider.
+  `system`, and the `key` of every provider. The pages share the host with the API, so `dev`, `health`, `openapi`,
+  `swagger` and `v1` are reserved too.
 - The API checks both when a user sets a slug.
 - `users.slug_chosen_at` is `NULL` until the user picks a slug. The front-end sends such a user to `/welcome`.
 
@@ -353,6 +354,9 @@ List and create need the parent logbook. The others do not, because a `tx_id` is
 | `app.logbook.com/andy/lb_...`           | `GET /v1/logbooks/{id}`, `GET /v1/logbooks/{id}/txs`                       |
 | `app.logbook.com/andy/lb_.../tx_...`    | `GET /v1/txs/{id}`, `GET /v1/txs/{id}/versions`                            |
 | `app.logbook.com/settings`              | `GET`, `PATCH` or `DELETE` on `/v1/me`                                     |
+
+The customer app (`app`) of `frontend/` has these routes. `admin` has the paths under `/admin`, and `www` has the `www.` host.
+See `planning/10-frontend-impl-firstpass.md`.
 
 ### The dashboard at `app.logbook.com/andy`
 

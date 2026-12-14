@@ -36,8 +36,9 @@ To work around these "code comments" rules, if the git commit does not merit thi
 ## Mise tasks
 
 - Use the mise tasks in `tasks/backend-tasks.toml` to run Gradle. Run `mise tasks` to list them
-- Do not run a one-off `./gradlew` command when a mise task does the same job
-- If no mise task fits, add one to `tasks/backend-tasks.toml` and then run it
+- Use the mise tasks in `tasks/frontend-tasks.toml` to run pnpm, Vite and Playwright
+- Do not run a one-off `./gradlew` or `pnpm` command when a mise task does the same job
+- If no mise task fits, add one to the task file of that side and then run it
 - Human developers use the same mise tasks as an entrypoint, so keep them working
 - Name tasks with underscore prefixes (`app_`, `docs_`, `test_`) where the prefix answers "What am I trying to do?" rather than naming the underlying tool
 - Any task involving tests must start with `test_` (except `catchall_` steps used only by `test_everything`)
@@ -54,7 +55,41 @@ To work around these "code comments" rules, if the git commit does not merit thi
 - Run `mise run lint_fix` to apply the fixes. Then fix by hand what it still reports
 - `.config/hk.pkl` lists the linters. Do not install `hk` as a git hook
 - `ktfmt` formats Kotlin in Google style with a 2-space indent and 140 columns from `.editorconfig`
+- `prettier` and `eslint` check `frontend/`. Prettier takes the 2-space indent and the 140 columns from `.editorconfig`
 - The `intellij` `reformat_file` tool formats Kotlin with the ktfmt IntelliJ plugin and `.idea/ktfmt.xml`, the same as `mise run lint_fix`
+
+## Front-end
+
+The front-end is a pnpm workspace in `frontend/` with three SvelteKit 3 apps: the public site `www`, the customer app
+`app` and the admin app `admin`. The Kotlin app serves the built files. See
+`docs/arch-decision-record/frontend-sveltekit-apps.md`.
+
+- A link that leaves its SvelteKit app, or that goes to a Kotlin path such as `/v1/auth/google/start`, needs
+  `rel="external"`. The prerender step stops the build on a link to a path that the SvelteKit app does not have
+- A link to a page of the same SvelteKit app uses `resolve()` from `$app/paths` with the route ID, for example
+  `resolve('/(public)/login')`
+- Code that goes to another SvelteKit app uses `location.href`, never `goto()`
+- `ssr = false` does not mean "never runs in Node". The build loads layout modules, so no module reads `window` or
+  `location` at the top level. Put browser code in `onMount`
+- `frontend/packages/ui` imports nothing from `$app/*` or `#lib`
+- The list of paths that are not pages has two copies: `notPagePrefixes` in `routes/WebPages.kt` and `API_PREFIXES` in
+  `frontend/packages/ui/src/paths.ts`. Change both
+- When a SvelteKit app goes over its budget in `frontend/bundle-budget.json`, raise the budget in a commit that says why
+- The versions that the SvelteKit apps share are in the `catalog:` of `frontend/pnpm-workspace.yaml`
+
+### SvelteKit 3 is not SvelteKit 2
+
+Most examples are for version 2, and some of them fail with no error. Read the
+[migration guide](https://svelte.dev/docs/kit/migrating-to-sveltekit-3) before you copy one.
+
+| Version 2 | Version 3 |
+|---|---|
+| `svelte.config.js` | The options of `sveltekit({...})` in `vite.config.ts` |
+| `$lib` | `#lib`, from `imports` in `package.json` |
+| `$app/environment` | `$app/env` |
+| `$app/stores` | `$app/state` |
+| `src/params/name.ts` that returns `true` or `false` | `src/params.ts` with `defineParams`. A matcher refuses with `undefined`, and `false` matches |
+| `base` from `$app/paths` | `resolve()` with a route ID |
 
 ## App Config Rules
 

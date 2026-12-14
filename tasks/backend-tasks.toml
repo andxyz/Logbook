@@ -126,13 +126,14 @@ env = { APP_KTOR_ENV = "" }
 run = "./gradlew e2eTest --rerun --console=auto"
 
 [test_hurl]
-description = "Runs the Hurl API tests against the app through nginx at api.logbook.localhost"
-depends = [ "setup_worktree_ports" ]
+description = "Runs the Hurl tests of the API and of the front-end pages against the app through nginx"
+depends = [ "setup_worktree_ports", "app_frontend_build" ]
 # Start the app first, for example with mise run app_dev_onlocal_fs. Each run signs in as new dev users and leaves their logbooks
 run = """
 set -e
 for _ in $(seq 1 60); do curl --fail --silent --output /dev/null "$LOGBOOK_URL_API/health" && break; sleep 1; done
-hurl --test --variable host="$LOGBOOK_URL_API" --variable user="hurl-$(date +%s)" src/e2eTest/hurl/*.hurl
+hurl --test --variable host="$LOGBOOK_URL_API" --variable app_host="$LOGBOOK_URL_APP" --variable www_host="$LOGBOOK_URL_WWW" \\
+  --variable user="hurl-$(date +%s)" src/e2eTest/hurl/*.hurl
 """
 
 [catchall_test_no_skips]
@@ -153,9 +154,9 @@ description = "Catchall task for test_everything: builds the multi-platform app 
 run = "docker compose --profile app build app"
 
 [catchall_image_smoke]
-description = "Catchall task for test_everything: checks the built image answers /health and passes test_hurl"
+description = "Catchall task for test_everything: checks the built image answers /health and passes test_hurl and test_browser"
 depends = [ "setup_local_tls", "setup_worktree_ports" ]
-# Starts the catchall_image_build image and nginx, waits for /health inside the app container, runs test_hurl, then removes the app container
+# Starts the catchall_image_build image and nginx, waits for /health inside the app container, runs both tests, then removes the app container
 run = """
 set -e
 trap 'docker compose --profile app rm --stop --force app' EXIT
@@ -164,6 +165,7 @@ for _ in $(seq 1 60); do
   if docker compose exec app curl --fail --silent http://localhost:8080/health; then
     echo
     mise run test_hurl
+    mise run test_browser
     exit 0
   fi
   sleep 1
@@ -174,15 +176,15 @@ exit 1
 
 [test_everything]
 description = "Runs every check in order and stops at the first failure"
-# Order: worktree ports, lint, compile, front-end types and build, tests, e2e for each environment, skipped tests,
-# image build, image smoke test
+# Order: worktree ports, lint, compile, front-end types, front-end build with its size check, tests, e2e for each
+# environment, skipped tests, image build, image smoke test
 run = [
   { task = "setup_worktree_ports" },
   { task = "lint_only" },
   { task = "lint_nginx" },
   { task = "catchall_compile" },
   { task = "test_frontend_types" },
-  { task = "app_frontend_build" },
+  { task = "test_frontend_bundle_size" },
   { task = "test_unit --rerun" },
   { task = "test_e2e_all" },
   { task = "catchall_test_no_skips" },

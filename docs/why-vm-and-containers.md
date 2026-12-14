@@ -92,12 +92,16 @@ These settings matter most:
 
 ## How the image is built
 
-The [`Dockerfile`](../Dockerfile) has two stages:
+The [`Dockerfile`](../Dockerfile) has three build stages. A fourth stage, `pnpm`, only holds the pnpm files that
+the `web` stage copies.
 
-1. The `build` stage runs Gradle once, on the native platform of the build host (`--platform=$BUILDPLATFORM`). It
-   makes `logbook-all.jar`. A BuildKit cache mount keeps the Gradle cache between builds.
-2. The runtime stage starts from `amazoncorretto:25-al2023-headless`, adds a system user `app`, and copies in the jar.
-   BuildKit builds this stage once for each platform. The `linux/amd64` copy runs under Rosetta.
+1. The `web` stage runs `pnpm` and Vite once, on the native platform of the build host
+   (`--platform=$BUILDPLATFORM`). It makes the front-end files in `frontend/dist`. Node is only in this stage.
+2. The `build` stage runs Gradle once, on the same platform. It makes `logbook-all.jar`. A BuildKit cache mount
+   keeps the Gradle cache between builds.
+3. The runtime stage starts from `amazoncorretto:25-al2023-headless`, adds a system user `app`, and copies in the jar
+   and the front-end files. BuildKit builds this stage once for each platform. The `linux/amd64` copy runs under
+   Rosetta.
 
 The image runs as the `app` user with `-XX:MaxRAMPercentage=75`. The buildx `multi` builder uses the
 `docker-container` driver. It keeps its cache in `.buildx-cache/`.

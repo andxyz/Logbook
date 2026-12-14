@@ -7,5 +7,7 @@
   `/etc/profile` runs `path_helper`, which puts `/opt/homebrew/bin` ahead of the mise tools.
 - An AI session may start `mise run app_services_only` and `mise run app_dev_onlocal_fs` itself.
 - While working, run the quick checks: `lint_only`, `test_unit`, `test_e2e`, and `test_hurl` against `app_dev_onlocal_fs`.
+- For front-end work, the quick checks are `lint_only`, `test_frontend_types`, `test_frontend_bundle_size`, and `test_browser`
+  against `app_dev_onlocal_fs`.
 - At the end of an implementation, run `mise run test_everything` and wait for it to pass before you report the work
   as done.
