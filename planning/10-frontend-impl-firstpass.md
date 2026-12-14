@@ -12,8 +12,8 @@ A front-end expert and a staff engineer reviewed the last draft. This text has t
 - [x] 3. Kotlin: the two headers in `configureHttp`
 - [x] 4. nginx `$http_host`, the `www` server name, the port and URL variables
 - [x] 5. The workspace with pnpm, `packages/ui` and the `www` site
-- [ ] 6. The customer app (`app`) with the login page
-- [ ] 7. The admin app (`admin`)
+- [x] 6. The customer app (`app`) with the login page
+- [x] 7. The admin app (`admin`)
 - [x] 8. The hk steps
 - [ ] 9. Compression
 - [ ] 10. `test_frontend_bundle_size` with the measured budgets
