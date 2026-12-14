@@ -58,7 +58,7 @@ services:
       VAULT_DEV_ROOT_TOKEN_ID: dev-root-token
       VAULT_ADDR: http://127.0.0.1:8200
     cap_add: [IPC_LOCK]
-    ports: ["127.0.0.1:8200:8200"]
+    ports: ["127.0.0.1:${LOGBOOK_PORT_VAULT:-8200}:8200"]
     healthcheck:
       test: ["CMD", "vault", "status"]
       interval: 2s
@@ -77,7 +77,6 @@ services:
 
   app:
     profiles: [app]
-    image: logbook:dev
     build:
       context: .
       dockerfile: Dockerfile
@@ -93,7 +92,7 @@ services:
       APP_DB_URL: jdbc:postgresql://postgres:5432/logbook
       APP_REDIS_URL: redis://redis:6379
       APP_VAULT_ADDR: http://vault:8200
-    ports: ["127.0.0.1:8080:8080"]
+    ports: ["127.0.0.1:${LOGBOOK_PORT_APP:-8080}:8080"]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_started }
@@ -101,9 +100,19 @@ services:
 
   nginx:
     image: nginx:1
-    ports: ["127.0.0.1:80:80", "127.0.0.1:443:443", "127.0.0.1:5432:5432", "127.0.0.1:6379:6379"]
+    environment:
+      NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx
+      NGINX_ENVSUBST_FILTER: "^LOGBOOK_"
+      NGINX_ENTRYPOINT_QUIET_LOGS: "1"
+      LOGBOOK_PORT_APP: "${LOGBOOK_PORT_APP:-8080}"
+      LOGBOOK_PORT_HTTPS: "${LOGBOOK_PORT_HTTPS:-443}"
+    ports:
+      - "127.0.0.1:${LOGBOOK_PORT_HTTP:-80}:80"
+      - "127.0.0.1:${LOGBOOK_PORT_HTTPS:-443}:443"
+      - "127.0.0.1:${LOGBOOK_PORT_DB:-5432}:5432"
+      - "127.0.0.1:${LOGBOOK_PORT_REDIS:-6379}:6379"
     volumes:
-      - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./config/nginx.conf.template:/etc/nginx/templates/nginx.conf.template:ro
       - *tls-volume
 
 volumes:

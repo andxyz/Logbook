@@ -1,4 +1,4 @@
-dsn: postgres://logbook:logbook@localhost:5432/logbook?sslmode=disable
+dsn: postgres://logbook:logbook@localhost:${LOGBOOK_PORT_DB}/logbook?sslmode=disable
 docPath: build-docs/erd
 er:
   format: mermaid

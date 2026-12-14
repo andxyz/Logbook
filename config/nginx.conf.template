@@ -38,7 +38,7 @@ http {
 
   server {
     listen 80 default_server;
-    return 301 https://$host$request_uri;
+    return 301 https://$host:${LOGBOOK_PORT_HTTPS}$request_uri;
   }
 
   ###
@@ -53,7 +53,7 @@ http {
       error_page 502 = @app_on_host;
     }
     location @app_on_host {
-      set $target host.docker.internal:8080;
+      set $target host.docker.internal:${LOGBOOK_PORT_APP};
       proxy_pass http://$target;
     }
   }

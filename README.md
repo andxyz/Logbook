@@ -28,7 +28,8 @@ mise run setup_local_tls       # makes or renews the shared certificate in LOGBO
 `https://app.logbook.localhost` and `https://api.logbook.localhost` reach the app from `app_stack`, `app_dev_incontainer`
 or `app_dev_onlocal_fs`. Use `app.` in the browser and `api.` for Hurl and scripts. The session cookie is for one host only.
 nginx first tries the `app` container. When that container does not run, nginx sends the request to
-`app_dev_onlocal_fs` at `host.docker.internal:8080`.
+`app_dev_onlocal_fs` at `host.docker.internal:8080`. A linked worktree uses other ports, see
+[Ports in a worktree](#ports-in-a-worktree).
 
 - `mkcert -install` asks for your password, because it adds the CA to the System keychain. Firefox also needs
   `brew install nss`.
@@ -36,6 +37,29 @@ nginx first tries the `app` container. When that container does not run, nginx s
   that start Compose run `setup_local_tls` first.
 - When mise installs a new Java, a `postinstall` hook adds the mkcert CA to its truststore.
 - Keep worktrees under `$HOME`. Colima mounts only `$HOME` into the VM.
+
+### Ports in a worktree
+
+A linked git worktree has its own Compose stack on its own host ports, so the stacks of several worktrees run at the
+same time. The main checkout keeps the default ports. `mise run app_urls` prints the addresses of the current checkout
+or worktree.
+
+| Service | Variable | Main checkout | Worktree with slot 11 |
+|---|---|---|---|
+| nginx HTTPS | `LOGBOOK_PORT_HTTPS` | 443 | 11443 |
+| nginx HTTP redirect | `LOGBOOK_PORT_HTTP` | 80 | 11800 |
+| Postgres through nginx | `LOGBOOK_PORT_DB` | 5432 | 11432 |
+| Redis through nginx | `LOGBOOK_PORT_REDIS` | 6379 | 11379 |
+| Vault direct | `LOGBOOK_PORT_VAULT` | 8200 | 11200 |
+| App, container or host | `LOGBOOK_PORT_APP` | 8080 | 11080 |
+
+- [`bin/setup_worktree_ports.sh`](bin/setup_worktree_ports.sh) gives a worktree the lowest free slot from 11 to 15. It
+  writes the slot and the ports to the untracked `.env` of the worktree. mise and Compose read that file.
+- The worktrunk `pre-start` hook runs the script. In a worktree from plain `git worktree add`, the first mise task that
+  needs the ports writes the slot and stops with "Run the command again".
+- The hostnames and the certificate are the same in each worktree. Only the port is different, for example
+  `https://api.logbook.localhost:11443`.
+- At most 5 worktrees have a slot at the same time. Remove a worktree, or its `.env`, to free its slot.
 
 ## 2. Application Runtime Notes, Ktor+Kotlin: Ktor 3.6+ / Kotlin 2.4+ web app on Gradle 9.4+ / Java 25+ JVM
 
@@ -49,6 +73,7 @@ mise run app_services_only              # postgres, redis, vault, nginx (docker 
 mise run app_dev_onlocal_fs             # dev mode with auto-reload
 ## OR
 mise run app_dev_incontainer            # build and start only the app container (start services first)
+mise run app_urls                       # addresses and ports of this checkout or worktree
 
 ## Useful admin
 mise run app_db_migrate                 # run Flyway migrations against compose Postgres

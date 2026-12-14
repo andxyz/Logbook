@@ -1,5 +1,5 @@
 [environments.dev]
-url = "jdbc:postgresql://postgres.logbook.localhost:5432/logbook?sslmode=verify-full&sslrootcert=${env.LOGBOOK_TLS_DIR}/rootCA.pem"
+url = "jdbc:postgresql://postgres.logbook.localhost:${env.LOGBOOK_PORT_DB}/logbook?sslmode=verify-full&sslrootcert=${env.LOGBOOK_TLS_DIR}/rootCA.pem"
 user = "logbook"
 password = "logbook"
 
