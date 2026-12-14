@@ -80,3 +80,16 @@ CREATE TABLE logbooks_tags
     updated_at timestamptz AS Instant NOT NULL DEFAULT now(),
     PRIMARY KEY (logbook_id, tag_id)
 );
+
+CREATE TABLE api_tokens
+(
+    id          bigint                 GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    public_id   bigint AS PublicId     NOT NULL UNIQUE DEFAULT random_public_id(),
+    user_id     bigint                 NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    name        text                   NOT NULL CHECK (char_length(name) BETWEEN 1 AND 100),
+    token_hash  text                   NOT NULL UNIQUE CHECK (token_hash ~ '^[0-9a-f]{64}$'),
+    token_last4 text                   NOT NULL CHECK (token_last4 ~ '^[0-9a-f]{4}$'),
+    expires_at  timestamptz AS Instant NOT NULL,
+    created_at  timestamptz AS Instant NOT NULL DEFAULT now(),
+    updated_at  timestamptz AS Instant NOT NULL DEFAULT now()
+);

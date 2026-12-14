@@ -11,6 +11,7 @@ import com.andxyz.logbook.plugins.configureSessions
 import com.andxyz.logbook.routes.Repositories
 import com.andxyz.logbook.routes.configureRouting
 import io.ktor.client.*
+import io.ktor.client.plugins.*
 import io.ktor.client.plugins.cookies.*
 import io.ktor.client.request.*
 import io.ktor.http.*
@@ -27,11 +28,15 @@ fun Application.apiTestModule(database: AppDatabase, devLoginEnabled: Boolean = 
   configureHttp()
   configureMonitoring(apiTestConfig.datadog)
   configureSessions(apiTestConfig.sessions, apiTestConfig.redis)
-  configureAuthentication()
-  configureRouting(Repositories(database), devLoginEnabled)
+  val repositories = Repositories(database)
+  configureAuthentication(repositories.apiTokens::findCaller)
+  configureRouting(repositories, devLoginEnabled)
 }
 
-fun ApplicationTestBuilder.cookieClient(): HttpClient = createClient { install(HttpCookies) }
+fun ApplicationTestBuilder.cookieClient(): HttpClient = createClient {
+  install(HttpCookies)
+  defaultRequest { url { protocol = URLProtocol.HTTPS } } // the Ktor client sends a Secure cookie only on an https URL
+}
 
 suspend fun HttpClient.devLogin(user: String = "dev") {
   assertEquals(HttpStatusCode.NoContent, post("/dev/login?user=$user").status, "dev login as $user")

@@ -1,7 +1,10 @@
 package com.andxyz.logbook.routes
 
-import com.andxyz.logbook.config.SESSION_AUTH
+import com.andxyz.logbook.config.CALLER_AUTH
 import com.andxyz.logbook.db.AppDatabase
+import com.andxyz.logbook.slices.apitokens.ApiTokenRepository
+import com.andxyz.logbook.slices.apitokens.SqlDelightApiTokenRepository
+import com.andxyz.logbook.slices.apitokens.apiTokenRoutes
 import com.andxyz.logbook.slices.logbooks.LogbookRepository
 import com.andxyz.logbook.slices.logbooks.SqlDelightLogbookRepository
 import com.andxyz.logbook.slices.logbooks.logbookRoutes
@@ -25,6 +28,7 @@ class Repositories(database: AppDatabase) {
   val logbooks: LogbookRepository = SqlDelightLogbookRepository(database)
   val tags: TagRepository = SqlDelightTagRepository(database)
   val txs: TxRepository = SqlDelightTxRepository(database)
+  val apiTokens: ApiTokenRepository = SqlDelightApiTokenRepository(database)
 }
 
 fun Application.configureRouting(repositories: Repositories, devLoginEnabled: Boolean = false) {
@@ -32,12 +36,13 @@ fun Application.configureRouting(repositories: Repositories, devLoginEnabled: Bo
     get("/health") { call.respond(mapOf("status" to "UP")) }
     if (devLoginEnabled) devLoginRoutes(repositories.users)
     route("/v1") {
-      authenticate(SESSION_AUTH) {
+      authenticate(CALLER_AUTH) {
         logbookRoutes(repositories.logbooks)
         tagRoutes(repositories.tags)
         logbookTagRoutes(repositories.logbooks, repositories.tags)
         logbookTxRoutes(repositories.logbooks, repositories.txs)
         txRoutes(repositories.txs)
+        apiTokenRoutes(repositories.apiTokens)
       }
       apiV1Stubs()
     }

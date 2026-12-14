@@ -23,8 +23,6 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.format.DateTimeParseException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -169,7 +167,7 @@ private fun RequestBody.newTx(provider: TxProvider): NewTx? {
   val amount = amount(required = true)
   val entryType = entryType()
   val currency = currency()
-  val occurredAt = occurredAt()
+  val occurredAt = timestamp("occurred_at", "occurred_at_invalid")
   val externalId = text("external_id", EXTERNAL_ID_MAX_LENGTH, allowEmpty = false)
   val title = text("title", TITLE_MAX_LENGTH, allowEmpty = false)
   val body = text("body", BODY_MAX_LENGTH, allowEmpty = true)
@@ -192,7 +190,7 @@ private fun RequestBody.txChanges(provider: TxProvider): TxChanges? {
   val amount = amount(required = false)
   val entryType = entryType()
   val currency = currency()
-  val occurredAt = occurredAt()
+  val occurredAt = timestamp("occurred_at", "occurred_at_invalid")
   val title = textChange("title", TITLE_MAX_LENGTH, allowEmpty = false)
   val body = textChange("body", BODY_MAX_LENGTH, allowEmpty = true)
   val removedTraits = removedTraitKeys()
@@ -230,20 +228,6 @@ private fun RequestBody.currency(): String? {
     return null
   }
   return text
-}
-
-private fun RequestBody.occurredAt(): Instant? {
-  val text = string("occurred_at", "occurred_at_invalid") ?: return null
-  return try {
-    OffsetDateTime.parse(text).toInstant()
-  } catch (_: DateTimeParseException) {
-    error(
-      "occurred_at",
-      "occurred_at_invalid",
-      "occurred_at must be an RFC 3339 timestamp with an offset, such as 2026-12-01T15:30:00-05:00",
-    )
-    null
-  }
 }
 
 private fun RequestBody.text(field: String, maxLength: Int, allowEmpty: Boolean): String? {

@@ -3,6 +3,7 @@ package com.andxyz.logbook.db
 import app.cash.sqldelight.ColumnAdapter
 import app.cash.sqldelight.driver.jdbc.asJdbcDriver
 import com.andxyz.logbook.config.AppJson
+import com.andxyz.logbook.db.migrations.Api_tokens
 import com.andxyz.logbook.db.migrations.Logbooks
 import com.andxyz.logbook.db.migrations.Tags
 import com.andxyz.logbook.db.migrations.Txs
@@ -57,4 +58,11 @@ fun appDatabase(dataSource: DataSource): AppDatabase =
         updated_atAdapter = InstantAdapter,
       ),
     usersAdapter = Users.Adapter(created_atAdapter = InstantAdapter, updated_atAdapter = InstantAdapter),
+    api_tokensAdapter =
+      Api_tokens.Adapter(
+        public_idAdapter = PublicIdAdapter,
+        expires_atAdapter = InstantAdapter,
+        created_atAdapter = InstantAdapter,
+        updated_atAdapter = InstantAdapter,
+      ),
   )

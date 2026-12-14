@@ -25,7 +25,8 @@ mise run setup_local_tls       # makes or renews the shared certificate in LOGBO
 `https://vault.logbook.localhost` and `postgres.logbook.localhost:5432`. macOS resolves these names to `127.0.0.1`, so
 `/etc/hosts` needs no change.
 
-`https://backend.logbook.localhost` reaches the app from `app_stack`, `app_dev_incontainer` or `app_dev_onlocal_fs`.
+`https://app.logbook.localhost` and `https://api.logbook.localhost` reach the app from `app_stack`, `app_dev_incontainer`
+or `app_dev_onlocal_fs`. Use `app.` in the browser and `api.` for Hurl and scripts. The session cookie is for one host only.
 nginx first tries the `app` container. When that container does not run, nginx sends the request to
 `app_dev_onlocal_fs` at `host.docker.internal:8080`.
 
@@ -67,16 +68,16 @@ mise tasks --all                        # list all tasks
 
 ## Testing (These probably need further breakdown, but right now they are big one shots)
 mise run test_e2e_all                   # once per env: dev, test, staging, prod
-mise run test_hurl                      # Hurl API tests in src/e2eTest/hurl against https://backend.logbook.localhost
+mise run test_hurl                      # Hurl API tests in src/e2eTest/hurl against https://api.logbook.localhost
 
 # Testing AI. Live in fear of changes. Every test check we can think of, in order: lint, compile, tests, e2e, image build, image smoke, hurl_e2e
 mise run test_everything
 ```
 
 - Demo users: the app seeds 7 users with data at boot in `dev`. See [`docs/demo-users.md`](docs/demo-users.md)
-- Health: [`https://backend.logbook.localhost/health`](https://backend.logbook.localhost/health) (`mise run app_health`)
-- Swagger UI: [`https://backend.logbook.localhost/swagger`](https://backend.logbook.localhost/swagger), spec at
-  [`/openapi`](https://backend.logbook.localhost/openapi). Swagger links are available only in dev (`APP_OPENAPI_DOCS=true`)
+- Health: [`https://api.logbook.localhost/health`](https://api.logbook.localhost/health) (`mise run app_health`)
+- Swagger UI: [`https://api.logbook.localhost/swagger`](https://api.logbook.localhost/swagger), spec at
+  [`/openapi`](https://api.logbook.localhost/openapi). Swagger links are available only in dev (`APP_OPENAPI_DOCS=true`)
 - Config: [`src/main/resources/application.toml`](src/main/resources/application.toml), with per-environment overrides in:
   - [`application-dev.toml`](src/main/resources/application-dev.toml),
   - [`application-test.toml`](src/main/resources/application-test.toml),

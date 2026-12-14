@@ -2,11 +2,11 @@
 set -euo pipefail
 
 names=(
-  backend.logbook.localhost
+  app.logbook.localhost
+  api.logbook.localhost
   postgres.logbook.localhost
   redis.logbook.localhost
   vault.logbook.localhost
-  webapp.logbook.localhost
 )
 dir="${LOGBOOK_TLS_DIR:-$HOME/.local/share/logbook/tls}"
 lock="$dir.lock"

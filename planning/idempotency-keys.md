@@ -42,7 +42,8 @@ and 17.
 
 - The header is `Idempotency-Key`. The value is 1 to 255 printable ASCII characters. A UUID is the normal value.
 - The IETF draft writes the value in quotes, and Stripe sends it bare. The API accepts both and removes the quotes.
-- The key is required on `POST /v1/logbooks/{logbook_id}/txs`. It is optional on every other POST.
+- The key is required on `POST /v1/logbooks/{logbook_id}/txs`. It is optional on every other POST, except
+  `POST /v1/api_tokens`, which takes no key. A stored replay would keep the token text in the database.
 - A key is unique per user: `UNIQUE (user_id, key)`. Every caller is a signed-in user, also at a kiosk.
 
 ### The fingerprint
@@ -206,8 +207,8 @@ The wait values are first values. Tune them with real traffic.
 The server sends `Retry-After` on a 409 `idempotency_key_in_use`, a 429 and a 503. The header lets a server in
 trouble tell its callers how long to stay away.
 
-The front-end is on another origin than the API. A browser lets a script read `Retry-After`, `Idempotent-Replayed`
-and `X-Request-Id` only when the API names them in `Access-Control-Expose-Headers`.
+The front-end is on the same origin as the API. So a script in the browser reads `Retry-After`,
+`Idempotent-Replayed` and `X-Request-Id` with no CORS header.
 
 ## Compared with the Stripe blog post
 

@@ -1,0 +1,39 @@
+insert:
+INSERT INTO api_tokens (user_id, name, token_hash, token_last4, expires_at)
+VALUES (:user_id, :name, :token_hash, :token_last4, :expires_at)
+RETURNING *;
+
+selectCallerByTokenHash:
+SELECT public_id, user_id
+FROM api_tokens
+WHERE token_hash = :token_hash AND expires_at > now();
+
+selectForUser:
+SELECT *
+FROM api_tokens
+WHERE user_id = :user_id AND public_id = :public_id;
+
+selectFirstPage:
+SELECT *
+FROM api_tokens
+WHERE user_id = :user_id
+ORDER BY created_at DESC, id DESC
+LIMIT :limit;
+
+selectPageAfter:
+SELECT *
+FROM api_tokens
+WHERE user_id = :user_id AND (created_at, id) < (:created_at, :id)
+ORDER BY created_at DESC, id DESC
+LIMIT :limit;
+
+selectPageBefore:
+SELECT *
+FROM api_tokens
+WHERE user_id = :user_id AND (created_at, id) > (:created_at, :id)
+ORDER BY created_at ASC, id ASC
+LIMIT :limit;
+
+deleteForUser:
+DELETE FROM api_tokens
+WHERE user_id = :user_id AND public_id = :public_id;

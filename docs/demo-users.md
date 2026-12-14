@@ -8,10 +8,10 @@ The design is in [`planning/8-demo-seed-data.md`](../planning/8-demo-seed-data.m
 
 ## Sign in
 
-Open Swagger UI at <https://backend.logbook.localhost/swagger>. Run `POST /dev/login` with the name of a demo user:
+Open Swagger UI at <https://api.logbook.localhost/swagger>. Run `POST /dev/login` with the name of a demo user:
 
 ```shell
-curl --cookie-jar cookies.txt --request POST 'https://backend.logbook.localhost/dev/login?user=pilot'
+curl --cookie-jar cookies.txt --request POST 'https://api.logbook.localhost/dev/login?user=pilot'
 ```
 
 ## The users

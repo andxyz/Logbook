@@ -9,6 +9,8 @@ import io.ktor.server.application.*
 import io.ktor.server.sessions.*
 import kotlinx.serialization.Serializable
 
+const val SESSION_COOKIE = "__Host-LOGBOOK_SESSION"
+
 @Serializable data class UserSession(val userId: Long)
 
 fun Application.configureSessions(config: SessionsSettings, redisConfig: RedisSettings) {
@@ -26,8 +28,9 @@ fun Application.configureSessions(config: SessionsSettings, redisConfig: RedisSe
     }
 
   install(Sessions) {
-    cookie<UserSession>("LOGBOOK_SESSION", storage) {
+    cookie<UserSession>(SESSION_COOKIE, storage) {
       cookie.path = "/"
+      cookie.secure = true
       cookie.httpOnly = true
       cookie.maxAgeInSeconds = ttl.inWholeSeconds
       cookie.extensions["SameSite"] = "lax"

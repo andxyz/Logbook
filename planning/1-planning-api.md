@@ -3,6 +3,9 @@
 Goal: a first OpenAPI spec for `users`, `logbooks` and `txs`. This ticket writes the spec and stub routes. It does not
 write the real handlers.
 
+- One host serves the front-end pages and the API under `/v1`. The `app.logbook.com` and `api.logbook.com` names
+  below are from before that choice: read them as one host. The API needs no CORS. See
+  `planning/8-api-impl-fourthpass-auth.md`.
 - Later work is in `planning/99-future-plans.md`.
 - The idempotency design and its sources are in `planning/idempotency-keys.md`.
 - The expert review and the owner's answers are in `planning/2-outdated-api-review.md`.
@@ -38,6 +41,7 @@ App pages and user slugs share `app.logbook.com/{slug}`.
 | Tx       | `tx_7Q2M9X4K1B8ZP`      |
 | Provider | `prv_1B6D4R9XK2M0A`     |
 | Tag      | `tag_3ZK8M1QW7T4HC`     |
+| API token | `tok_7Q2M9X4K1B8ZP`    |
 
 - A tx ID in a logbook parameter gets 400 `id_invalid`, not a confusing 404.
 - A reader can search logs and support tickets for an ID.
@@ -93,7 +97,7 @@ Every caller is a signed-in user. There are two kinds of session.
 
 | Session | Where                                   | What it may do                                                    |
 |---------|-----------------------------------------|-------------------------------------------------------------------|
-| Normal  | The front-end at `app.logbook.com`      | Everything in this plan                                           |
+| Normal  | The front-end, on the host of the API   | Everything in this plan                                           |
 | Kiosk   | A kiosk in a provider's place of business | Add txs to one logbook, and read that logbook and its txs       |
 
 - A kiosk is hardware and software that the provider owns. We do not control it. We provide the login and the API.
@@ -104,8 +108,13 @@ Every caller is a signed-in user. There are two kinds of session.
 - A kiosk session that calls any other operation gets 403 `session_scope`. Another logbook is 404.
 - The session sets `provided_by`. The request body never does. A normal session creates `manual` txs. A kiosk session
   at Mr. Lube creates `mr_lube` txs.
-- The kiosk login flow is later work. The spec for this ticket has one security scheme, `cookieAuth`, for the
-  `__Host-LOGBOOK_SESSION` cookie.
+- The kiosk login flow is later work.
+- A script sends an API token in place of the cookie: `Authorization: Bearer logbook_pat_...`. The token acts as its
+  user, like a normal session. A request with an `Authorization` header is a token request, and the server does not
+  read the cookie for it.
+- The spec has two security schemes: `cookieAuth` for the `__Host-LOGBOOK_SESSION` cookie and `bearerAuth` for a
+  token. The token routes, the logout and the account delete take the cookie only.
+- The design of the token is in `planning/8-api-impl-fourthpass-auth.md`.
 
 ### Providers
 
@@ -151,9 +160,9 @@ Codes for a whole request:
 | 400    | `id_invalid`                 | An ID in the path has the wrong prefix or form                    |
 | 400    | `idempotency_key_required`   | A tx create has no `Idempotency-Key`                              |
 | 400    | `idempotency_key_invalid`    | The key is empty, too long or not printable ASCII                 |
-| 401    | `unauthenticated`            | No session, or the session has ended                              |
-| 403    | `session_scope`              | A kiosk session called an operation it may not use                |
-| 403    | `origin_not_allowed`         | A write from an `Origin` that is not the front-end                |
+| 401    | `unauthenticated`            | No credential, or one that is not valid. Has `WWW-Authenticate`   |
+| 403    | `session_scope`              | An API token or a kiosk session on an operation it may not use    |
+| 403    | `origin_not_allowed`         | A cookie write from an `Origin` that is not the front-end         |
 | 403    | `reauthentication_required`  | An account delete without a recent login                          |
 | 403    | `tag_read_only`              | A rename or delete of a global tag                                |
 | 404    | `not_found`                  | No such resource for this user                                    |
@@ -184,11 +193,12 @@ Codes inside `errors`:
 | `currency_invalid`     | Not 3 capital letters                                            |
 | `entry_type_invalid`   | Not `spend` or `fund`                                            |
 | `occurred_at_invalid`  | Not an RFC 3339 timestamp with an offset                         |
+| `expires_at_invalid`   | Not an RFC 3339 timestamp with an offset, in the past, or over 365 days away |
 | `trait_unknown`        | No such trait key                                                |
 | `trait_not_allowed`    | The provider may not write that trait key                        |
 | `trait_invalid`        | The data does not fit the trait                                  |
 | `meta_too_large`       | `meta` has more than 50 keys                                     |
-| `name_invalid`         | A logbook or tag name is empty                                   |
+| `name_invalid`         | A logbook, tag or API token name is empty                        |
 | `slug_invalid`         | The slug does not fit the format                                 |
 | `slug_reserved`        | The slug is a reserved name                                      |
 | `limit_invalid`        | `limit` is not 1 to 100                                          |
@@ -322,6 +332,18 @@ List and create need the parent logbook. The others do not, because a `tx_id` is
 - A tag has `id`, `object`, `name`, `is_global_tag`, `created_at` and `updated_at`.
 - The design is in `planning/6-api-impl-secondpass.md`.
 
+### API tokens
+
+| Method | Path                            | What it does                                               |
+|--------|---------------------------------|------------------------------------------------------------|
+| GET    | `/v1/api_tokens`                | Lists the caller's tokens, with expired ones               |
+| POST   | `/v1/api_tokens`                | Creates a bearer token. The response has its text one time |
+| DELETE | `/v1/api_tokens/{api_token_id}` | Revokes a token. It fails on the next request              |
+
+- The three routes take the session cookie only. A token on them gets 403 `session_scope`.
+
+- The design is in `planning/8-api-impl-fourthpass-auth.md`.
+
 ## Front-end routes
 
 | Front-end route                         | API calls                                                                  |
@@ -434,7 +456,8 @@ The rules follow Stripe and the IETF `Idempotency-Key` draft. The full design is
 | Same key, first request still running             | 409 `idempotency_key_in_use` at once, with `Retry-After: 1` |
 | Key older than 24 hours                           | A new key                                                 |
 
-- The key is required on a tx create. It is optional on every other POST.
+- The key is required on a tx create. It is optional on every other POST, except the API token create, which takes
+  no key. A stored replay would keep the token text in the database.
 - A key is unique per user. Two users with the same key do not clash.
 - The API accepts the key with or without quotes around it, and it removes the quotes.
 - A request that arrives while the first is still running does not wait. It gets the 409, and its retry gets the

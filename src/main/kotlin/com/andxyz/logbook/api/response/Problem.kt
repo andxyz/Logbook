@@ -1,6 +1,7 @@
 package com.andxyz.logbook.api.response
 
 import com.andxyz.logbook.config.AppJson
+import com.andxyz.logbook.config.BEARER_CHALLENGE
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.plugins.callid.*
@@ -17,7 +18,8 @@ enum class ProblemType(val status: HttpStatusCode, val title: String) {
   ID_INVALID(HttpStatusCode.BadRequest, "An ID in the request is not valid"),
   IDEMPOTENCY_KEY_REQUIRED(HttpStatusCode.BadRequest, "The request needs an Idempotency-Key header"),
   IDEMPOTENCY_KEY_INVALID(HttpStatusCode.BadRequest, "The Idempotency-Key header is not valid"),
-  UNAUTHENTICATED(HttpStatusCode.Unauthorized, "Sign in first"),
+  UNAUTHENTICATED(HttpStatusCode.Unauthorized, "Authentication is required"),
+  SESSION_SCOPE(HttpStatusCode.Forbidden, "This credential may not use the operation"),
   TAG_READ_ONLY(HttpStatusCode.Forbidden, "A global tag cannot be changed"),
   NOT_FOUND(HttpStatusCode.NotFound, "The resource does not exist"),
   METHOD_NOT_ALLOWED(HttpStatusCode.MethodNotAllowed, "The path does not allow this method"),
@@ -66,5 +68,8 @@ suspend fun ApplicationCall.respondProblem(e: ProblemException) {
   val problem =
     Problem(PROBLEM_TYPE_BASE + type.code, type.title, type.status.value, type.code, e.detail, callId, e.errors, e.existingTx, e.deleted)
   attributes.put(ProblemSent, Unit)
+  if (type == ProblemType.UNAUTHENTICATED && response.headers[HttpHeaders.WWWAuthenticate] == null) {
+    response.header(HttpHeaders.WWWAuthenticate, BEARER_CHALLENGE)
+  }
   respondText(AppJson.encodeToString(Problem.serializer(), problem), ContentType.Application.ProblemJson, type.status)
 }

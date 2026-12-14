@@ -422,7 +422,7 @@ The hero. Every tx is `manual`, and each maintenance tx has the tach hours in `m
 
 ## Demo walk-through
 
-In Swagger UI at `https://backend.logbook.localhost/swagger`. Each step starts with `POST /dev/login?user=<name>`.
+In Swagger UI at `https://api.logbook.localhost/swagger`. Each step starts with `POST /dev/login?user=<name>`.
 
 1. `first-logbook`: `GET /v1/logbooks` is empty. Create a logbook, and it has `is_default: true`.
 2. `family-man`: `GET /v1/txs/tx_7Q2M9X4K1B8ZP` returns the Mr. Lube oil change of the docs.
@@ -527,7 +527,7 @@ On 2026-12-12, in an AI session, each mise task in a Rex pane beside the session
 The first run of `mise run test_everything` failed in `catchall_image_smoke`, with 0 Hurl requests sent.
 
 - Another program on this Mac held port 443. Lima logged `listen tcp 0.0.0.0:443: bind: address already in use`, so
-  nothing forwarded `127.0.0.1:443` to nginx. `https://backend.logbook.localhost` and `https://vault.logbook.localhost`
+  nothing forwarded `127.0.0.1:443` to nginx. `https://api.logbook.localhost` and `https://vault.logbook.localhost`
   did not answer.
 - During that time, the dev app ran with `APP_VAULT_ADDR=http://127.0.0.1:8200`, and the Hurl files ran against
   `http://localhost:8080`.
