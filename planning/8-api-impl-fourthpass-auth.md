@@ -94,12 +94,12 @@ Not in this pass:
 - A browser drops a `__Host-` cookie that is not `Secure`, has a `Domain` or has another path than `/`. Another
   site under the same domain then cannot plant a session cookie.
 - We do not add a config key that turns `Secure` off, as future-plans item 9 said. Every local caller uses TLS: the
-  browser and Hurl call `https://backend.logbook.localhost` through nginx, and the Kotlin tests use the HTTPS
-  connector of the Ktor test engine. Ktor 3.6.2 writes a `Secure` cookie on a plain HTTP connection without a check,
-  so the app behind nginx needs no change.
+  browser calls `https://app.logbook.localhost` and Hurl calls `https://api.logbook.localhost` through nginx, and
+  the Kotlin tests use the HTTPS connector of the Ktor test engine. Ktor 3.6.2 writes a `Secure` cookie on a plain
+  HTTP connection without a check, so the app behind nginx needs no change.
 - `SameSite` stays `lax`. With `Strict`, a user who follows a link from another site looks signed out.
 - The new name signs every developer out one time. A browser on plain `http://127.0.0.1:8080` can drop the cookie,
-  so a developer uses `https://backend.logbook.localhost`.
+  so a developer uses `https://app.logbook.localhost`.
 
 ### The token
 

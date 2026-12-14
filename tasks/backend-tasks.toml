@@ -59,8 +59,8 @@ description = "Builds and starts only the app container, against the services fr
 run = "docker compose --profile app up -d --build --no-deps app"
 
 [app_health]
-description = "Checks that the local app is up through nginx at backend.logbook.localhost"
-run = "curl -fsS https://backend.logbook.localhost/health"
+description = "Checks that the local app is up through nginx at api.logbook.localhost"
+run = "curl -fsS https://api.logbook.localhost/health"
 
 [app_image_build]
 description = "Builds the multi-platform app image without starting services"
@@ -106,12 +106,12 @@ env = { APP_KTOR_ENV = "" }
 run = "./gradlew e2eTest --rerun --console=auto"
 
 [test_hurl]
-description = "Runs the Hurl API tests against the app through nginx at backend.logbook.localhost"
+description = "Runs the Hurl API tests against the app through nginx at api.logbook.localhost"
 # Start the app first, for example with mise run app_dev_onlocal_fs. Each run signs in as new dev users and leaves their logbooks
 run = """
 set -e
-for _ in $(seq 1 60); do curl --fail --silent --output /dev/null https://backend.logbook.localhost/health && break; sleep 1; done
-hurl --test --variable host=https://backend.logbook.localhost --variable user="hurl-$(date +%s)" src/e2eTest/hurl/*.hurl
+for _ in $(seq 1 60); do curl --fail --silent --output /dev/null https://api.logbook.localhost/health && break; sleep 1; done
+hurl --test --variable host=https://api.logbook.localhost --variable user="hurl-$(date +%s)" src/e2eTest/hurl/*.hurl
 """
 
 [catchall_test_no_skips]

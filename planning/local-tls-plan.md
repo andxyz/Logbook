@@ -5,8 +5,8 @@ port number, and the setup is the same on every laptop.
 
 ## Host names
 
-The services use names under `.localhost`: `backend.logbook.localhost`, `postgres.logbook.localhost`,
-`redis.logbook.localhost`, `vault.logbook.localhost` and `webapp.logbook.localhost`. nginx publishes its ports on
+The services use names under `.localhost`: `app.logbook.localhost`, `api.logbook.localhost`,
+`postgres.logbook.localhost`, `redis.logbook.localhost` and `vault.logbook.localhost`. nginx publishes its ports on
 `127.0.0.1`, and Colima forwards them to `127.0.0.1` on the Mac.
 
 - macOS resolves `*.localhost` to `127.0.0.1` and `::1` with no `/etc/hosts` entry (checked on Darwin 27.2, 0.01 s).

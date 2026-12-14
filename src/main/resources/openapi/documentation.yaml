@@ -51,7 +51,7 @@ servers:
     description: Production
   - url: https://staging-api.logbook.andxyz.com
     description: Staging
-  - url: https://backend.logbook.localhost
+  - url: https://api.logbook.localhost
     description: Local development
 tags:
   - name: Health
