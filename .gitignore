@@ -18,3 +18,10 @@ out/
 secrets-*.json
 !/config/secrets/secrets-dev.json
 !/config/secrets/secrets-test.json
+
+# front-end workspace (pnpm, SvelteKit, Playwright)
+node_modules/
+.svelte-kit/
+/frontend/dist/
+/frontend/test-results/
+/frontend/playwright-report/

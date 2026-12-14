@@ -14,6 +14,11 @@ LOGBOOK_PORT_REDIS = "{{ env.LOGBOOK_PORT_REDIS | default(value='6379') }}"
 LOGBOOK_PORT_VAULT = "{{ env.LOGBOOK_PORT_VAULT | default(value='8200') }}"
 LOGBOOK_PORT_APP = "{{ env.LOGBOOK_PORT_APP | default(value='8080') }}"
 LOGBOOK_URL_API = "https://api.logbook.localhost{% if env.LOGBOOK_PORT_SLOT %}:{{ env.LOGBOOK_PORT_HTTPS }}{% endif %}"
+LOGBOOK_URL_APP = "https://app.logbook.localhost{% if env.LOGBOOK_PORT_SLOT %}:{{ env.LOGBOOK_PORT_HTTPS }}{% endif %}"
+LOGBOOK_URL_WWW = "https://www.logbook.localhost{% if env.LOGBOOK_PORT_SLOT %}:{{ env.LOGBOOK_PORT_HTTPS }}{% endif %}"
+LOGBOOK_PORT_VITE_APP = "{% if env.LOGBOOK_PORT_SLOT %}{{ env.LOGBOOK_PORT_SLOT }}173{% else %}5173{% endif %}"
+LOGBOOK_PORT_VITE_ADMIN = "{% if env.LOGBOOK_PORT_SLOT %}{{ env.LOGBOOK_PORT_SLOT }}174{% else %}5174{% endif %}"
+LOGBOOK_PORT_VITE_WWW = "{% if env.LOGBOOK_PORT_SLOT %}{{ env.LOGBOOK_PORT_SLOT }}175{% else %}5175{% endif %}"
 
 [tools]
 flyway = "13.13.0"
@@ -32,6 +37,7 @@ node = "26.7.0"
 "pipx:serena-agent" = "2.1.0"
 "pipx:yamllint" = "1.38.0"
 pkl = "0.33.1"
+pnpm = "12.29.0"
 shellcheck = "0.12.0"
 shfmt = "3.15.0"
 taplo = "0.10.0"
@@ -45,4 +51,4 @@ postinstall = "bin/setup_local_tls_java_trust.sh"
 uv = "github:astral-sh/uv"
 
 [task_config]
-includes = [ "tasks/backend-tasks.toml" ]
+includes = [ "tasks/backend-tasks.toml", "tasks/frontend-tasks.toml" ]

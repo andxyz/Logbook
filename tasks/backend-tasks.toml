@@ -95,6 +95,10 @@ depends = [ "setup_worktree_ports" ]
 run = """
 echo "api          $LOGBOOK_URL_API"
 echo "app          https://app.logbook.localhost:$LOGBOOK_PORT_HTTPS"
+echo "www          https://www.logbook.localhost:$LOGBOOK_PORT_HTTPS"
+echo "dev app      https://app.logbook.localhost:$LOGBOOK_PORT_VITE_APP"
+echo "dev admin    https://app.logbook.localhost:$LOGBOOK_PORT_VITE_ADMIN/admin"
+echo "dev www      https://www.logbook.localhost:$LOGBOOK_PORT_VITE_WWW"
 echo "vault        https://vault.logbook.localhost:$LOGBOOK_PORT_HTTPS"
 echo "postgres     postgres.logbook.localhost:$LOGBOOK_PORT_DB"
 echo "redis        redis.logbook.localhost:$LOGBOOK_PORT_REDIS"
@@ -170,12 +174,15 @@ exit 1
 
 [test_everything]
 description = "Runs every check in order and stops at the first failure"
-# Order: worktree ports, lint, compile, tests, e2e for each environment, skipped tests, image build, image smoke test
+# Order: worktree ports, lint, compile, front-end types and build, tests, e2e for each environment, skipped tests,
+# image build, image smoke test
 run = [
   { task = "setup_worktree_ports" },
   { task = "lint_only" },
   { task = "lint_nginx" },
   { task = "catchall_compile" },
+  { task = "test_frontend_types" },
+  { task = "app_frontend_build" },
   { task = "test_unit --rerun" },
   { task = "test_e2e_all" },
   { task = "catchall_test_no_skips" },
@@ -237,7 +244,8 @@ run = "claude -p 'Commit the staged changes. Read AGENTS.md and follow its git c
 
 [lint_only]
 description = "Checks every tracked file before a commit, without changes"
-# Linters in .config/hk.pkl: ktfmt, taplo, markdownlint, yamllint, gofmt, go vet, shellcheck, shfmt, pkl, redocly, compose
+depends = [ "setup_frontend_deps" ]
+# Linters in .config/hk.pkl: ktfmt, taplo, markdownlint, yamllint, gofmt, go vet, shellcheck, shfmt, pkl, redocly, compose, prettier, eslint
 env = { HK_FAIL_FAST = "0" }
 run = "hk check --all"
 
@@ -248,6 +256,7 @@ run = "docker compose --progress quiet run --rm --no-deps -T nginx nginx -t" # t
 
 [lint_fix]
 description = "Fixes what hk can fix, then reports what is left"
-# Fixers: ktfmt, taplo fmt, markdownlint --fix, gofmt, shfmt
+depends = [ "setup_frontend_deps" ]
+# Fixers: ktfmt, taplo fmt, markdownlint --fix, gofmt, shfmt, prettier, eslint --fix
 env = { HK_FAIL_FAST = "0" }
 run = "hk fix --all"

@@ -1,0 +1,24 @@
+#:schema https://mise.jdx.dev/schema/mise-task.json
+
+[setup_frontend_deps]
+description = "Setup task to install the front-end packages from frontend/pnpm-lock.yaml"
+run = "pnpm --dir frontend install --frozen-lockfile"
+
+[setup_frontend_lockfile]
+description = "Setup task to update frontend/pnpm-lock.yaml after a change of a package.json"
+run = "pnpm --dir frontend install --lockfile-only"
+
+[app_dev_frontend]
+description = "Starts the Vite dev server of one front-end app in the foreground: app (default), admin, www or all"
+depends = [ "setup_frontend_deps", "setup_local_tls", "setup_worktree_ports" ]
+run = "bin/frontend_dev.sh"
+
+[app_frontend_build]
+description = "Builds every front-end app to frontend/dist"
+depends = [ "setup_frontend_deps" ]
+run = "pnpm --dir frontend run -r build"
+
+[test_frontend_types]
+description = "Checks the types of the front-end with svelte-check"
+depends = [ "setup_frontend_deps" ]
+run = "pnpm --dir frontend run -r check"

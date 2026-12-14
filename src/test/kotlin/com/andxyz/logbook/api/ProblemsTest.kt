@@ -150,6 +150,15 @@ class ProblemsTest {
     assertFalse("secret" in problem.toString())
   }
 
+  @Test
+  fun `a normal response and a problem have the two security headers`() = testApplication {
+    application { testModule() }
+    listOf(postThing("""{"name":"Sam"}"""), client.get("/own-not-found"), client.get("/no/such/path")).forEach { response ->
+      assertEquals("nosniff", response.headers["X-Content-Type-Options"], "${response.status}")
+      assertEquals("strict-origin-when-cross-origin", response.headers["Referrer-Policy"], "${response.status}")
+    }
+  }
+
   private companion object {
     val config = AppConfig.load(KtorEnv.TEST, overrides = mapOf("database" to mapOf("url" to "jdbc:postgresql://not-used")))
   }

@@ -6,6 +6,9 @@ watch_paths = [ "classes" ]
 [openapi]
 docs_enabled = "${APP_OPENAPI_DOCS:-true}"
 
+[web_pages]
+static_files_dir = "${APP_WEB_DIR:-frontend/dist}"
+
 [database]
 url = "${APP_DB_URL:-jdbc:postgresql://postgres.logbook.localhost:5432/logbook?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory}"
 demo_seed_enabled = "${APP_DB_DEMO_SEED:-true}"
