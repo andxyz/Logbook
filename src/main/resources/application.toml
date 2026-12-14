@@ -6,6 +6,9 @@ watch_paths = [  ]
 output_dir = "${APP_OPENAPI_DIR:-build-docs}"
 docs_enabled = "${APP_OPENAPI_DOCS:-false}"
 
+[web_pages]
+static_files_dir = "${APP_WEB_DIR:-}"
+
 [database]
 url = "${APP_DB_URL:-}"
 max_pool_size = "${APP_DB_MAX_POOL_SIZE:-10}"

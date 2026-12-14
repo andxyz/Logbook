@@ -13,6 +13,7 @@ data class AppConfig(
   val ktorEnv: KtorEnv,
   val httpServer: HttpServerSettings,
   val openapi: OpenApiSettings,
+  val webPages: WebPagesSettings,
   val database: DatabaseSettings,
   val sessions: SessionsSettings,
   val auth: AuthSettings,
@@ -69,6 +70,8 @@ data class HttpServerSettings(val port: Int, val watchPaths: List<String>) {
 }
 
 data class OpenApiSettings(val outputDir: String, val docsEnabled: Boolean)
+
+data class WebPagesSettings(val staticFilesDir: String)
 
 data class DatabaseSettings(val url: String, val maxPoolSize: Int, val demoSeedEnabled: Boolean) {
   init {

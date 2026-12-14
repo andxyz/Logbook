@@ -11,6 +11,7 @@ import com.andxyz.logbook.config.loadSecrets
 import com.andxyz.logbook.plugins.*
 import com.andxyz.logbook.routes.Repositories
 import com.andxyz.logbook.routes.configureRouting
+import com.andxyz.logbook.routes.configureWebPages
 import com.andxyz.logbook.slices.demo.seedDemoData
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
@@ -54,4 +55,5 @@ fun Application.module(config: AppConfig) {
   configureAuthentication(repositories.apiTokens::findCaller)
   configureOpenApi(config.openapi, config.auth.devLoginEnabled)
   configureRouting(repositories, config.auth.devLoginEnabled)
+  configureWebPages(config.webPages)
 }
