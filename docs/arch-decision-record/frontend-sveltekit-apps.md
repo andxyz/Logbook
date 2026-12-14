@@ -43,8 +43,9 @@ The login page is a page of `app` and not an app of its own, because a user goes
 Prerender is a step of `vite build`. Node runs in the build and in the dev servers of a developer, and not in
 production.
 
-pnpm is the package manager. One `catalog:` in `pnpm-workspace.yaml` holds the versions that the apps share, so
-one edit upgrades all of them. pnpm does not run the build script of a dependency unless the workspace allows it.
+pnpm is the package manager. `pnpm-workspace.yaml` holds every version in two catalogs: `devCatalog` for the dev
+dependencies and the default catalog for the runtime dependencies. No `package.json` names a version, so one edit
+upgrades all the apps. pnpm does not run the build script of a dependency unless the workspace allows it.
 
 ## What this isolates
 

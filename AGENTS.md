@@ -75,7 +75,9 @@ The front-end is a pnpm workspace in `frontend/` with three SvelteKit 3 apps: th
 - The list of paths that are not pages has two copies: `notPagePrefixes` in `routes/WebPages.kt` and `API_PREFIXES` in
   `frontend/packages/ui/src/paths.ts`. Change both
 - When a SvelteKit app goes over its budget in `frontend/bundle-budget.json`, raise the budget in a commit that says why
-- The versions that the SvelteKit apps share are in the `catalog:` of `frontend/pnpm-workspace.yaml`
+- No `package.json` in `frontend/` names a version. The versions are in two catalogs of `frontend/pnpm-workspace.yaml`:
+  a dev dependency is `"catalog:devCatalog"`, and a runtime dependency is `"catalog:"`, the default catalog. After a
+  change, run `mise run setup_frontend_lockfile`
 
 ### SvelteKit 3 is not SvelteKit 2
 

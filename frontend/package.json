@@ -1,6 +1,6 @@
 {
   "name": "logbook-frontend",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.29.0",
@@ -9,18 +9,18 @@
     "check": "pnpm run -r check"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.66.0",
-    "@sveltejs/kit": "catalog:",
-    "@types/node": "catalog:",
-    "eslint": "^10.17.0",
-    "eslint-plugin-svelte": "^3.24.1",
-    "globals": "^17.15.0",
-    "prettier": "^3.10.2",
-    "prettier-plugin-svelte": "^4.2.0",
-    "svelte": "catalog:",
-    "typescript": "catalog:",
-    "typescript-eslint": "^8.75.0",
-    "vite": "catalog:"
+    "@eslint/js": "catalog:devCatalog",
+    "@playwright/test": "catalog:devCatalog",
+    "@sveltejs/kit": "catalog:devCatalog",
+    "@types/node": "catalog:devCatalog",
+    "eslint": "catalog:devCatalog",
+    "eslint-plugin-svelte": "catalog:devCatalog",
+    "globals": "catalog:devCatalog",
+    "prettier": "catalog:devCatalog",
+    "prettier-plugin-svelte": "catalog:devCatalog",
+    "svelte": "catalog:devCatalog",
+    "typescript": "catalog:devCatalog",
+    "typescript-eslint": "catalog:devCatalog",
+    "vite": "catalog:devCatalog"
   }
 }
