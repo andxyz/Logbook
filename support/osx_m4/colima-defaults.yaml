@@ -21,7 +21,7 @@ mounts: []           # empty = default: $HOME writable, /tmp/colima
 
 network:
   address: false     # no routable VM IP needed; ports are forwarded to localhost
-  dns: []
+  dns: [1.1.1.1, 8.8.8.8]   # the VM asks these servers, not the Mac's resolver. See "Name lookups in the VM" in README.md
   dnsHosts: {}
 
 forwardAgent: false

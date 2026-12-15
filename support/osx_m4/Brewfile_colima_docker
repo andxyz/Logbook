@@ -3,6 +3,7 @@
 # Note: `brew "docker"` is the CLI formula only. Do NOT use `cask "docker"` (Docker Desktop).
 
 brew "colima"                    # Lima-based VM that runs dockerd (vz + virtiofs, see colima-defaults.yaml)
+brew "lima"                      # listed so `brew bundle` upgrades it: 2.3.1 or newer, see "Minimum versions" in README.md
 brew "docker"                    # docker CLI
 brew "docker-buildx"             # BuildKit builder plugin (cli-plugins dir wired up in docker-config.json)
 brew "docker-compose"            # compose v2 plugin

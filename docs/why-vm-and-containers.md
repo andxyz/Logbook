@@ -67,6 +67,7 @@ These settings matter most:
 | `mountType` | `virtiofs` | The fastest way to share Mac files with the VM. nginx, Postgres and Redis read the TLS certificate through it |
 | `mountInotify` | `true` | File change events reach containers |
 | `cpu` / `memory` / `disk` | `4` / `8` GiB / `60` GiB | Upper limits for the VM. See [What it costs](#what-it-costs) |
+| `network.dns` | `1.1.1.1`, `8.8.8.8` | The VM asks these DNS servers, not the Mac's resolver. Lima before 2.3.1 can take 4 s for an `AAAA` lookup |
 | `docker.features.containerd-snapshotter` | `true` | The containerd image store. `--load` of a multi-platform image needs it |
 
 ## How the compose stack works
@@ -140,6 +141,9 @@ Measured on an M4 MacBook with 16 GB of RAM, Colima 0.10.3, Docker Engine 29.5.2
 - **The SSH port forwarder can break.** `docker info` still works, but Testcontainers cannot reach Ryuk and the tests
   skip. `colima restart` fixes it and stops every container. See
   [`.claude/how-we-work/colima-testcontainers.md`](../.claude/how-we-work/colima-testcontainers.md).
+- **A name lookup in the VM can take 4 s.** It happens with Lima before 2.3.1 when Colima did not apply `network.dns`.
+  An image build with every layer cached then takes about 26 s. See "Name lookups in the VM" in
+  [`support/osx_m4/README.md`](../support/osx_m4/README.md#name-lookups-in-the-vm).
 - **Apps started from the Dock do not get fish variables.** IntelliJ can miss `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE`.
   Set it in the run configuration if Ryuk fails there.
 - **Every local image build makes two platforms.** `app_stack` and `app_dev_incontainer` build `linux/amd64` too, but
