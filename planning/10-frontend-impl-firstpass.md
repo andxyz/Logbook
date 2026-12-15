@@ -81,7 +81,7 @@ Local URLs have the ports of the worktree. `mise run app_urls` prints them.
 
 ```text
 frontend/
-├── pnpm-workspace.yaml     the packages, one `catalog:` of versions, `allowBuilds`
+├── pnpm-workspace.yaml     the packages and the two catalogs with every version
 ├── package.json            private root: prettier, eslint, Playwright, the scripts
 ├── pnpm-lock.yaml
 ├── vite.shared.ts          the SvelteKit options and the dev server settings of each app
@@ -101,9 +101,9 @@ frontend/
 - SvelteKit 3 has its config in `vite.config.ts`, in the `sveltekit({...})` plugin. It does not read
   `svelte.config.js`. `vite.shared.ts` returns the options of an app (base path, fallback, output directory,
   content security policy), so each `vite.config.ts` is about ten lines and the three files cannot drift.
-- `pnpm-workspace.yaml` has one `catalog:` with the versions of `svelte`, `@sveltejs/kit`, `vite` and the other
-  shared tools. Each app writes `"svelte": "catalog:"`, so one edit upgrades all three. An app can leave the
-  catalog when it needs its own version.
+- `pnpm-workspace.yaml` has two catalogs. `devCatalog` has the version of every dev dependency, and the default
+  catalog has the version of every runtime dependency. A `package.json` writes `"svelte": "catalog:devCatalog"` or
+  `"@svgrid/grid": "catalog:"` and names no version, so one edit upgrades all three apps.
 - pnpm 12 does not run the build script of a dependency unless `allowBuilds` lists it, and it waits one day before
   it installs a new release (`minimumReleaseAge`). Both stay at their defaults.
 - `mise.toml` pins `pnpm = "12.29.0"`, and the root `package.json` has the same version in `packageManager`.
@@ -472,6 +472,10 @@ so the first build of step 5 and step 6 is the check.
   header. HTTP/2 has no `Host` header, so the first version sent every request to the Kotlin app. No automated test
   covers the dev servers.
 - Chromium accepts the mkcert certificate, so `playwright.config.ts` has no `ignoreHTTPSErrors`.
+- Every version is in a catalog of `pnpm-workspace.yaml`: `devCatalog` for the dev dependencies and the default
+  catalog for the runtime dependencies. The plan had one catalog for the shared versions only, and the root
+  `package.json` named the versions of the linters and of Playwright.
+- `@logbook/ui` has its first runtime dependency, the data grid `@svgrid/grid`. No page uses it yet.
 - `setup_frontend_lockfile` is a new task. It updates `frontend/pnpm-lock.yaml` after a change of a `package.json`,
   so nobody runs `pnpm` by hand.
 - The disk space for the image stage came from a trim, not from a prune: `fstrim` on `/mnt/lima-colima` in the

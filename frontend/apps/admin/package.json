@@ -1,6 +1,6 @@
 {
   "name": "@logbook/admin",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,12 +13,12 @@
     "@logbook/ui": "workspace:*"
   },
   "devDependencies": {
-    "@sveltejs/adapter-static": "catalog:",
-    "@sveltejs/kit": "catalog:",
-    "@sveltejs/vite-plugin-svelte": "catalog:",
-    "svelte": "catalog:",
-    "svelte-check": "catalog:",
-    "typescript": "catalog:",
-    "vite": "catalog:"
+    "@sveltejs/adapter-static": "catalog:devCatalog",
+    "@sveltejs/kit": "catalog:devCatalog",
+    "@sveltejs/vite-plugin-svelte": "catalog:devCatalog",
+    "svelte": "catalog:devCatalog",
+    "svelte-check": "catalog:devCatalog",
+    "typescript": "catalog:devCatalog",
+    "vite": "catalog:devCatalog"
   }
 }
