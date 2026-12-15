@@ -16,7 +16,7 @@ fit together and what they cost.
 | `postgres`, `redis`, `vault`, `vault-seed`, `nginx` | containers in the Colima VM | `mise run app_services_only` |
 | The app as an image | container in the Colima VM | `mise run app_dev_incontainer` or `mise run app_stack` |
 | Test databases, Redis and Vault | containers in the Colima VM | Testcontainers, from `mise run test_unit` |
-| The buildx `multi` builder (BuildKit) | container in the Colima VM | `docker compose --profile app build` |
+| BuildKit for image builds (the buildx `colima` builder) | the Docker Engine in the Colima VM | the Docker Engine |
 
 The usual setup is the first two rows plus the backing services. The app runs on the host, so Gradle auto-reload is
 fast. Only the services that the app talks to run in containers.
@@ -29,10 +29,9 @@ macOS (Apple Silicon)
    └─ Colima VM: Linux aarch64, 4 CPU, 8 GiB RAM, 60 GiB disk
       ├─ Rosetta: runs linux/amd64 binaries
       ├─ virtiofs: shares $HOME from the Mac
-      └─ Docker Engine + containerd image store
+      └─ Docker Engine + containerd image store + BuildKit (the buildx builder "colima")
          ├─ compose services: postgres, redis, vault, nginx (+ app with --profile app)
-         ├─ Testcontainers: postgres, redis, vault, ryuk
-         └─ buildx_buildkit_multi0
+         └─ Testcontainers: postgres, redis, vault, ryuk
 ```
 
 The Docker CLI, `buildx` and `compose` run on the Mac. They talk to the Docker Engine in the VM through the socket at
@@ -68,7 +67,7 @@ These settings matter most:
 | `mountInotify` | `true` | File change events reach containers |
 | `cpu` / `memory` / `disk` | `4` / `8` GiB / `60` GiB | Upper limits for the VM. See [What it costs](#what-it-costs) |
 | `network.dns` | `1.1.1.1`, `8.8.8.8` | The VM asks these DNS servers, not the Mac's resolver. Lima before 2.3.1 can take 4 s for an `AAAA` lookup |
-| `docker.features.containerd-snapshotter` | `true` | The containerd image store. `--load` of a multi-platform image needs it |
+| `docker.features.containerd-snapshotter` | `true` | The containerd image store. The build of a multi-platform image and the local build cache need it |
 
 ## How the compose stack works
 
@@ -104,8 +103,9 @@ the `web` stage copies.
    and the front-end files. BuildKit builds this stage once for each platform. The `linux/amd64` copy runs under
    Rosetta.
 
-The image runs as the `app` user with `-XX:MaxRAMPercentage=75`. The buildx `multi` builder uses the
-`docker-container` driver. It keeps its cache in `.buildx-cache/`.
+The image runs as the `app` user with `-XX:MaxRAMPercentage=75`. The BuildKit of the Docker Engine builds it.
+`docker buildx ls` shows it as the `colima` builder with the `docker` driver. The build keeps its cache in
+`.buildx-cache/`.
 
 ## Testcontainers on Colima
 

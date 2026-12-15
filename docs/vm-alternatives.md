@@ -95,9 +95,8 @@ last release, 0.10.3, is from June 2026. Lima is active.
   then finds the default socket. We could drop `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` and the `docker.host` line.
   Testcontainers does not test OrbStack, so run the tests before relying on this.
 - **Ports.** Its own port forwarding replaces Lima's SSH forwarder. The silent-skip failure should go away.
-- **No change** to `compose.yaml`, `config/nginx.conf.template`, the `host.docker.internal` fallback, the mkcert bind mounts
-  or the buildx `multi` builder. Turn on its containerd image store (opt-in since v2.2.0) so `--load` of the
-  multi-platform image works.
+- **No change** to `compose.yaml`, `config/nginx.conf.template`, the `host.docker.internal` fallback or the mkcert bind
+  mounts. Turn on its containerd image store (opt-in since v2.2.0). The build of the multi-platform image needs it.
 - **Migration.** It cannot import Colima's images. Each developer pulls again and rebuilds about 18 GB of images and
   build cache, and recreates the dev Postgres volume.
 - **Watch for.** One test found `docker compose up` slower than on Colima (12.9 to 19.4 s against 2.6 s). Time

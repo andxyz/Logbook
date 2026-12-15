@@ -30,7 +30,7 @@ sshConfig: true
 kubernetes:
   enabled: false
 
-# dockerd daemon.json. containerd image store lets `--load` keep multi-platform images,
+# dockerd daemon.json. The containerd image store lets the Docker Engine build and keep multi-platform images,
 # which the compose `app` build (linux/arm64 + linux/amd64) relies on.
 docker:
   features:

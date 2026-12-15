@@ -233,11 +233,6 @@ docker system df
 docker container prune --force
 docker image prune --force
 docker volume prune --force
-if docker buildx inspect multi 2>/dev/null | grep -q '^Status: *running'; then
-  docker buildx prune --builder multi --force --max-used-space 2gb
-else
-  echo "skip: the buildx multi builder is not running"
-fi
 docker buildx prune --builder colima --force
 rm -rf .buildx-cache
 colima ssh -- sudo fstrim --all --verbose

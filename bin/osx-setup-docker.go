@@ -49,15 +49,14 @@ var steps = []step{
 	{"fish", "install docker.fish into ~/.config/fish/conf.d", (*setup).fish},
 	{"testcontainers", "install ~/.testcontainers.properties", (*setup).testcontainers},
 	{"colima-start", "start colima and use the colima docker context", (*setup).colimaStart},
-	{"buildx", "create and select the buildx builder", (*setup).buildx},
 	{"verify", "print docker, buildx and compose versions, check Lima and a name lookup in the VM", (*setup).verify},
 }
 
 type setup struct {
-	root, support, home, colimaHome, builder string
-	dryRun, force, yes                       bool
-	skip                                     map[string]bool
-	in                                       *bufio.Reader
+	root, support, home, colimaHome string
+	dryRun, force, yes              bool
+	skip                            map[string]bool
+	in                              *bufio.Reader
 }
 
 func usage() {
@@ -75,7 +74,6 @@ Flags:
   -y, --yes           answer yes to every prompt
   -f, --force         replace configs that differ from the repo (a .bak copy is kept)
       --skip a,b      skip steps by name
-      --builder NAME  buildx builder name (default "multi")
       --root DIR      repo root (default: found from the current directory)
 
 Steps: %s
@@ -92,7 +90,6 @@ func main() {
 	flag.BoolVar(&s.force, "force", false, "")
 	flag.BoolVar(&s.force, "f", false, "")
 	flag.StringVar(&skip, "skip", "", "")
-	flag.StringVar(&s.builder, "builder", "multi", "")
 	flag.StringVar(&s.root, "root", "", "")
 	flag.Usage = usage
 	flag.Parse()
@@ -272,15 +269,6 @@ func (s *setup) colimaStart() error {
 		return err
 	}
 	return s.run("docker", "context", "use", "colima")
-}
-
-func (s *setup) buildx() error {
-	if quiet("docker", "buildx", "inspect", s.builder) {
-		logf("buildx builder %q exists", s.builder)
-	} else if err := s.run("docker", "buildx", "create", "--name", s.builder, "--driver", "docker-container", "--bootstrap"); err != nil {
-		return err
-	}
-	return s.run("docker", "buildx", "use", s.builder)
 }
 
 func (s *setup) verify() error {

@@ -1,10 +1,10 @@
 # Docker setup (macOS, Apple Silicon)
 
-Docker runs on Colima (vz + virtiofs) with a buildx `multi` builder. Docker Desktop is not used.
+Docker runs on Colima (vz + virtiofs). Docker Desktop is not used.
 
 - The Docker CLI and its plugins come from Homebrew formulas.
 - Colima runs the engine in a `vz` VM with `virtiofs` mounts and Rosetta for amd64.
-- A buildx builder with the `docker-container` driver does multi-platform builds.
+- The BuildKit of the Docker Engine builds the images, also for several platforms. `docker buildx ls` shows it as the `colima` builder.
 
 ## Quick start
 
@@ -19,7 +19,7 @@ mise x -- go run bin/osx-setup-docker.go --help                     # lists step
 mise x -- go run bin/osx-setup-docker.go
 ```
 
-The steps run in this order: `brew`, `docker-config`, `colima-config`, `fish`, `testcontainers`, `colima-start`, `buildx`, `verify`.
+The steps run in this order: `brew`, `docker-config`, `colima-config`, `fish`, `testcontainers`, `colima-start`, `verify`.
 
 Advanced usages:
 
@@ -30,7 +30,7 @@ mise x -- go run bin/osx-setup-docker.go --yes                      # non-intera
 ```
 
 - To skip a step, answer `no` or `n` at its prompt, or name it in `--skip`. The prompt accepts `yes`, `y`, `no` and `n` in any case. It asks again on any other answer.
-- `--dry-run` does not prompt. It still runs read-only checks such as `colima status` and `docker buildx inspect`.
+- `--dry-run` does not prompt. It still runs read-only checks such as `colima status` and `limactl --version`.
 
 You can run the script again safely:
 
@@ -104,7 +104,7 @@ network:
   dns: [1.1.1.1, 8.8.8.8]          # the VM asks these DNS servers, not the Mac's resolver
 docker:
   features:
-    containerd-snapshotter: true   # containerd image store: lets --load keep multi-platform images
+    containerd-snapshotter: true   # containerd image store: multi-platform builds and the local build cache need it
 ```
 
 The same VM with flags only:
@@ -131,17 +131,16 @@ It does not set `DOCKER_HOST`, for the reason in `docker-config.json`.
 It sets `docker.host` to the Colima socket. The script replaces `__COLIMA_HOME__` with your Colima home.
 Every JVM reads this file, including IntelliJ, which does not get fish environment variables.
 
-## buildx builder
+## Image builds
 
-The default `docker` driver cannot build several platforms at once or export a cache. The `buildx` step creates a named builder once:
+The BuildKit of the Docker Engine in the VM builds the images. `docker buildx ls` shows it as the `colima` builder with
+the `docker` driver. The setup script makes no other builder.
 
-```sh
-docker buildx create --name multi --driver docker-container --use --bootstrap
-docker buildx build --platform linux/amd64,linux/arm64 -t app:dev --load .
-```
-
-`--load` with several platforms needs the containerd image store, which `colima-defaults.yaml` turns on.
-Without it, use `--push`, or use `--load` with a single `--platform`.
+- The `docker` driver can build for several platforms and write a local build cache only with the containerd image
+  store, which `colima-defaults.yaml` turns on. See [Multi-platform builds](https://docs.docker.com/build/building/multi-platform/)
+  and [Cache storage backends](https://docs.docker.com/build/cache/backends/) in the Docker docs.
+- An older version of the setup script made a `multi` builder with the `docker-container` driver. Compose did not
+  build with it. If `docker buildx ls` shows it, remove it with `docker buildx rm multi`.
 
 ### `compose.yaml` integration
 
@@ -150,7 +149,8 @@ The `app` service in `compose.yaml` builds the `Dockerfile` with buildx:
 - It builds for `linux/arm64` and `linux/amd64`.
 - It keeps the build cache in `.buildx-cache/` through `cache_from` and `cache_to`. Git ignores this directory.
 - The Gradle stage uses `FROM --platform=$BUILDPLATFORM`, so it runs only once, natively on arm64. The amd64 variant rebuilds only the small JRE runtime layer.
-- Compose builds through the selected buildx builder (`multi`) with bake. `COMPOSE_BAKE=true` in `docker.fish` forces this on older compose versions.
+- Compose builds with buildx bake on the BuildKit of the Docker Engine. `COMPOSE_BAKE=true` in `docker.fish` forces bake on older compose versions.
+- Compose starts buildx with `DOCKER_HOST` set. buildx then uses the builder of the Docker Engine, not a builder that `docker buildx use` selected for the `colima` context.
 
 ```sh
 mise run app_services_only                         # postgres, redis, vault only (`docker compose up -d`)
@@ -226,7 +226,7 @@ The one-time host setup stays in the Brewfile, because mise does not handle the 
 ```sh
 colima status && colima list           # VM state, vmType, mount type
 docker context ls                       # `colima *` should be current
-docker buildx ls                        # `multi *` should be current, driver docker-container
+docker buildx ls                        # `colima *` should be current, driver docker
 docker info | grep -i 'storage driver'  # overlayfs + containerd snapshotter => image store enabled
 colima ssh -- ls -l /var/run/docker.sock
 ```

@@ -1,6 +1,6 @@
 # Local dependencies: `docker compose up -d`
 # Full stack incl. the app image:  `docker compose --profile app up -d --build`
-# Builds go through buildx (bake) on the `multi` builder from bin/osx-setup-docker
+# Builds go through buildx (bake) on the BuildKit of the Docker Engine (the `colima` builder)
 
 x-tls-entrypoint: &tls-entrypoint
   - sh
@@ -80,7 +80,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      # Multi-platform needs the docker-container builder plus the containerd image store
+      # Multi-platform and the local cache need the containerd image store
       # (colima-defaults.yaml). The image runs natively as arm64; amd64 matches CI/prod.
       platforms: [linux/arm64, linux/amd64]
       cache_from:
