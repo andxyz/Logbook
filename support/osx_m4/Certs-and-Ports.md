@@ -11,7 +11,7 @@ or `app_dev_onlocal_fs`. Use `app.` in the browser and `api.` for Hurl and scrip
 `https://www.logbook.localhost` is the public site of the front-end, and the same app serves it.
 nginx first tries the `app` container. When that container does not run, nginx sends the request to
 `app_dev_onlocal_fs` at `host.docker.internal:8080`. A linked worktree uses other ports, see
-[Ports in a worktree](#ports-in-a-worktree).
+[Ports Conventions in a worktree](#ports-conventions-in-a-worktree).
 
 - `mkcert -install` asks for your password, because it adds the CA to the System keychain. Firefox also needs
   `brew install nss`.
@@ -38,7 +38,7 @@ or worktree.
 | Vite dev server of `admin` | `LOGBOOK_PORT_VITE_ADMIN` | 5174 | 11174 |
 | Vite dev server of `www` | `LOGBOOK_PORT_VITE_WWW` | 5175 | 11175 |
 
-- [`bin/setup_worktree_ports.sh`](bin/setup_worktree_ports.sh) gives a worktree the lowest free slot from 11 to 15. It
+- [`bin/setup_worktree_ports.sh`](../../bin/setup_worktree_ports.sh) gives a worktree the lowest free slot from 11 to 15. It
   writes the slot and the ports to the untracked `.env` of the worktree. mise and Compose read that file.
 - The worktrunk `pre-start` hook runs the script. In a worktree from plain `git worktree add`, the first mise task that
   needs the ports writes the slot and stops with "Run the command again".

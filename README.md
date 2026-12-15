@@ -12,7 +12,7 @@ See [`support/osx_m4/README.md`](support/osx_m4/README.md) to set up Docker on C
 
 ## 1b. Local develop docker cert setup
 
-For first time devs, we also need certs. 
+For first time devs, we also need certs.
 However, the cert magic did not make it into `bin/osx-setup-docker.go` yet, it is a WIP as we iron out multi work tree and multi docker compose with 3 new SvelteKitApps (and their dev reload vite servers)
 
 ```shell
@@ -22,7 +22,7 @@ mise exec -- mkcert -install   # once per machine: trusts the mkcert CA in the m
 mise run setup_local_tls       # makes or renews the shared certificate in LOGBOOK_TLS_DIR
 ```
 
-See `support/Certs-and-Ports.md`
+See [`support/osx_m4/Certs-and-Ports.md`](support/osx_m4/Certs-and-Ports.md)
 
 ## 2. Application Runtime Notes, Ktor+Kotlin: Ktor 3.6+ / Kotlin 2.4+ web app on Gradle 9.4+ / Java 25+ JVM
 
