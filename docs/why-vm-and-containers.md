@@ -133,7 +133,9 @@ Measured on an M4 MacBook with 16 GB of RAM, Colima 0.10.3, Docker Engine 29.5.2
 - The VM does not give memory back until `colima stop`. Apple's Virtualization.framework has no free page reporting,
   so a full Testcontainers run or an image build can push the VM toward 8 GiB, and it stays there. See Lima issues
   [#2789](https://github.com/lima-vm/lima/issues/2789) and [#4220](https://github.com/lima-vm/lima/issues/4220).
-- Disk use grows with each image build. `mise run cleanup_disk` prunes old images and build cache and trims the VM disk.
+- Disk use grows with each image build. `mise run cleanup_disk` prunes old images and build cache, then runs `fstrim` in
+  the VM. A prune frees space only in the VM, and `fstrim` gives that space back to the Mac. The VM also runs `fstrim`
+  one time each week.
 - IntelliJ, the Gradle daemons, the app JVM and AI coding agents share the other half of the RAM.
 
 ## Known problems

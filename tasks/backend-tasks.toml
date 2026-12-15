@@ -224,19 +224,25 @@ tbls doc --config .config/tbls.yml --rm-dist
 
 [cleanup_disk]
 description = "Cleanup task to free Colima disk space"
-# Prunes stopped containers, dangling images, unused volumes and old build cache, then TRIMs the VM disk
+# Prunes stopped containers, dangling images, unused volumes and old build cache, then TRIMs the VM disks
 run = """
 set -e
+lima_dir="${COLIMA_HOME:-$HOME/.colima}/_lima"
+du -sh "$lima_dir"
 docker system df
 docker container prune --force
 docker image prune --force
 docker volume prune --force
-docker buildx prune --builder multi --force --max-used-space 2gb
+if docker buildx inspect multi 2>/dev/null | grep -q '^Status: *running'; then
+  docker buildx prune --builder multi --force --max-used-space 2gb
+else
+  echo "skip: the buildx multi builder is not running"
+fi
 docker buildx prune --builder colima --force
 rm -rf .buildx-cache
-colima ssh -- sudo fstrim -v /mnt/lima-colima
+colima ssh -- sudo fstrim --all --verbose
 docker system df
-du -sh "${COLIMA_HOME:-$HOME/.colima}/_lima/_disks"
+du -sh "$lima_dir"
 """
 
 [ez_git_commit]
