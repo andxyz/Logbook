@@ -24,6 +24,9 @@ import (
 const (
 	supportRel    = "support/osx_m4"
 	colimaProfile = "default"
+	minLima       = "2.3.1" // older versions send AAAA lookups to the DNS server from the last colima start
+	lookupName    = "registry-1.docker.io"
+	lookupLimit   = 2 * time.Second // a broken AAAA lookup takes 4 s
 )
 
 var supportFiles = []string{
@@ -46,15 +49,14 @@ var steps = []step{
 	{"fish", "install docker.fish into ~/.config/fish/conf.d", (*setup).fish},
 	{"testcontainers", "install ~/.testcontainers.properties", (*setup).testcontainers},
 	{"colima-start", "start colima and use the colima docker context", (*setup).colimaStart},
-	{"buildx", "create and select the buildx builder", (*setup).buildx},
-	{"verify", "print docker, buildx and compose versions", (*setup).verify},
+	{"verify", "print docker, buildx and compose versions, check Lima and a name lookup in the VM", (*setup).verify},
 }
 
 type setup struct {
-	root, support, home, colimaHome, builder string
-	dryRun, force, yes                       bool
-	skip                                     map[string]bool
-	in                                       *bufio.Reader
+	root, support, home, colimaHome string
+	dryRun, force, yes              bool
+	skip                            map[string]bool
+	in                              *bufio.Reader
 }
 
 func usage() {
@@ -72,7 +74,6 @@ Flags:
   -y, --yes           answer yes to every prompt
   -f, --force         replace configs that differ from the repo (a .bak copy is kept)
       --skip a,b      skip steps by name
-      --builder NAME  buildx builder name (default "multi")
       --root DIR      repo root (default: found from the current directory)
 
 Steps: %s
@@ -89,7 +90,6 @@ func main() {
 	flag.BoolVar(&s.force, "force", false, "")
 	flag.BoolVar(&s.force, "f", false, "")
 	flag.StringVar(&skip, "skip", "", "")
-	flag.StringVar(&s.builder, "builder", "multi", "")
 	flag.StringVar(&s.root, "root", "", "")
 	flag.Usage = usage
 	flag.Parse()
@@ -271,22 +271,64 @@ func (s *setup) colimaStart() error {
 	return s.run("docker", "context", "use", "colima")
 }
 
-func (s *setup) buildx() error {
-	if quiet("docker", "buildx", "inspect", s.builder) {
-		logf("buildx builder %q exists", s.builder)
-	} else if err := s.run("docker", "buildx", "create", "--name", s.builder, "--driver", "docker-container", "--bootstrap"); err != nil {
-		return err
-	}
-	return s.run("docker", "buildx", "use", s.builder)
-}
-
 func (s *setup) verify() error {
 	for _, args := range [][]string{{"version"}, {"buildx", "ls"}, {"compose", "version"}} {
 		if err := s.run("docker", args...); err != nil {
 			return err
 		}
 	}
+	checkLima()
+	checkLookup()
 	return nil
+}
+
+// checkLima warns when Lima is older than minLima. It also runs during --dry-run
+func checkLima() {
+	out, err := exec.Command("limactl", "--version").Output()
+	fields := strings.Fields(string(out)) // "limactl version 2.3.1"
+	if err != nil || len(fields) == 0 {
+		return
+	}
+	have := strings.TrimPrefix(fields[len(fields)-1], "v")
+	if older(have, minLima) {
+		warnf("Lima %s is older than %s; run: brew upgrade lima && colima restart", have, minLima)
+		return
+	}
+	logf("lima %s (minimum %s)", have, minLima)
+}
+
+// older compares dotted versions number by number. A part with no leading number counts as 0
+func older(have, want string) bool {
+	h, w := strings.Split(have, "."), strings.Split(want, ".")
+	for i := range w {
+		var a, b int
+		if i < len(h) {
+			_, _ = fmt.Sscanf(h[i], "%d", &a)
+		}
+		_, _ = fmt.Sscanf(w[i], "%d", &b)
+		if a != b {
+			return a < b
+		}
+	}
+	return false
+}
+
+// checkLookup times one lookup of the A and the AAAA record in the VM. It also runs during --dry-run
+func checkLookup() {
+	if !quiet("colima", "status", "--profile", colimaProfile) {
+		return
+	}
+	start := time.Now()
+	err := exec.Command("colima", "ssh", "--profile", colimaProfile, "--", "getent", "ahosts", lookupName).Run()
+	took := time.Since(start).Round(100 * time.Millisecond)
+	switch {
+	case err != nil:
+		warnf("the VM cannot look up %s: %v", lookupName, err)
+	case took > lookupLimit:
+		warnf("a lookup of %s in the VM took %s; see \"Name lookups in the VM\" in %s/README.md", lookupName, took, supportRel)
+	default:
+		logf("name lookup in the VM: %s", took)
+	}
 }
 
 // --- file helpers -----------------------------------------------------------------------------

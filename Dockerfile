@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Built by compose (`docker compose --profile app build`) through the buildx `multi` builder
+# Built by compose (`docker compose --profile app build`) through the buildx `colima` builder
 # The Gradle stage runs on the build host's native platform ($BUILDPLATFORM)
 # The fat jar is platform-independent
 # The front-end stage runs there too, and its files are platform-independent

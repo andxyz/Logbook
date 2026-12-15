@@ -9,10 +9,9 @@ Docker pulls the variant that matches the CPU of the machine.
 ## Where it is set
 
 The `app` service in [`compose.yaml`](../compose.yaml) sets `platforms: [linux/arm64, linux/amd64]`. Docker buildx
-builds the image, not Gradle. A multi-platform build needs two things:
-
-- The buildx `multi` builder, which uses the docker-container driver.
-- The containerd image store from [`support/osx_m4/colima-defaults.yaml`](../support/osx_m4/colima-defaults.yaml).
+builds the image, not Gradle. It uses the BuildKit of the Docker Engine, which `docker buildx ls` shows as the
+`colima` builder. A multi-platform build on this builder needs the containerd image store from
+[`support/osx_m4/colima-defaults.yaml`](../support/osx_m4/colima-defaults.yaml).
 
 The `app_image_build`, `app_stack` and `catchall_image_build` mise tasks all build the image this way.
 

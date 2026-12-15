@@ -16,7 +16,7 @@ fit together and what they cost.
 | `postgres`, `redis`, `vault`, `vault-seed`, `nginx` | containers in the Colima VM | `mise run app_services_only` |
 | The app as an image | container in the Colima VM | `mise run app_dev_incontainer` or `mise run app_stack` |
 | Test databases, Redis and Vault | containers in the Colima VM | Testcontainers, from `mise run test_unit` |
-| The buildx `multi` builder (BuildKit) | container in the Colima VM | `docker compose --profile app build` |
+| BuildKit for image builds (the buildx `colima` builder) | the Docker Engine in the Colima VM | the Docker Engine |
 
 The usual setup is the first two rows plus the backing services. The app runs on the host, so Gradle auto-reload is
 fast. Only the services that the app talks to run in containers.
@@ -29,10 +29,9 @@ macOS (Apple Silicon)
    └─ Colima VM: Linux aarch64, 4 CPU, 8 GiB RAM, 60 GiB disk
       ├─ Rosetta: runs linux/amd64 binaries
       ├─ virtiofs: shares $HOME from the Mac
-      └─ Docker Engine + containerd image store
+      └─ Docker Engine + containerd image store + BuildKit (the buildx builder "colima")
          ├─ compose services: postgres, redis, vault, nginx (+ app with --profile app)
-         ├─ Testcontainers: postgres, redis, vault, ryuk
-         └─ buildx_buildkit_multi0
+         └─ Testcontainers: postgres, redis, vault, ryuk
 ```
 
 The Docker CLI, `buildx` and `compose` run on the Mac. They talk to the Docker Engine in the VM through the socket at
@@ -67,7 +66,8 @@ These settings matter most:
 | `mountType` | `virtiofs` | The fastest way to share Mac files with the VM. nginx, Postgres and Redis read the TLS certificate through it |
 | `mountInotify` | `true` | File change events reach containers |
 | `cpu` / `memory` / `disk` | `4` / `8` GiB / `60` GiB | Upper limits for the VM. See [What it costs](#what-it-costs) |
-| `docker.features.containerd-snapshotter` | `true` | The containerd image store. `--load` of a multi-platform image needs it |
+| `network.dns` | `1.1.1.1`, `8.8.8.8` | The VM asks these DNS servers, not the Mac's resolver. Lima before 2.3.1 can take 4 s for an `AAAA` lookup |
+| `docker.features.containerd-snapshotter` | `true` | The containerd image store. The build of a multi-platform image and the local build cache need it |
 
 ## How the compose stack works
 
@@ -103,8 +103,9 @@ the `web` stage copies.
    and the front-end files. BuildKit builds this stage once for each platform. The `linux/amd64` copy runs under
    Rosetta.
 
-The image runs as the `app` user with `-XX:MaxRAMPercentage=75`. The buildx `multi` builder uses the
-`docker-container` driver. It keeps its cache in `.buildx-cache/`.
+The image runs as the `app` user with `-XX:MaxRAMPercentage=75`. The BuildKit of the Docker Engine builds it.
+`docker buildx ls` shows it as the `colima` builder with the `docker` driver. The build keeps its cache in
+`.buildx-cache/`.
 
 ## Testcontainers on Colima
 
@@ -132,7 +133,9 @@ Measured on an M4 MacBook with 16 GB of RAM, Colima 0.10.3, Docker Engine 29.5.2
 - The VM does not give memory back until `colima stop`. Apple's Virtualization.framework has no free page reporting,
   so a full Testcontainers run or an image build can push the VM toward 8 GiB, and it stays there. See Lima issues
   [#2789](https://github.com/lima-vm/lima/issues/2789) and [#4220](https://github.com/lima-vm/lima/issues/4220).
-- Disk use grows with each image build. `mise run cleanup_disk` prunes old images and build cache and trims the VM disk.
+- Disk use grows with each image build. `mise run cleanup_disk` prunes old images and build cache, then runs `fstrim` in
+  the VM. A prune frees space only in the VM, and `fstrim` gives that space back to the Mac. The VM also runs `fstrim`
+  one time each week.
 - IntelliJ, the Gradle daemons, the app JVM and AI coding agents share the other half of the RAM.
 
 ## Known problems
@@ -140,6 +143,9 @@ Measured on an M4 MacBook with 16 GB of RAM, Colima 0.10.3, Docker Engine 29.5.2
 - **The SSH port forwarder can break.** `docker info` still works, but Testcontainers cannot reach Ryuk and the tests
   skip. `colima restart` fixes it and stops every container. See
   [`.claude/how-we-work/colima-testcontainers.md`](../.claude/how-we-work/colima-testcontainers.md).
+- **A name lookup in the VM can take 4 s.** It happens with Lima before 2.3.1 when Colima did not apply `network.dns`.
+  An image build with every layer cached then takes about 26 s. See "Name lookups in the VM" in
+  [`support/osx_m4/README.md`](../support/osx_m4/README.md#name-lookups-in-the-vm).
 - **Apps started from the Dock do not get fish variables.** IntelliJ can miss `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE`.
   Set it in the run configuration if Ryuk fails there.
 - **Every local image build makes two platforms.** `app_stack` and `app_dev_incontainer` build `linux/amd64` too, but
