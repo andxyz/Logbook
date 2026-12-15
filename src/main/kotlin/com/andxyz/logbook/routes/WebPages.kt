@@ -32,6 +32,7 @@ private val notPagePrefixes = setOf("api", "dev", "health", "openapi", "swagger"
 private val neverSentAsFile = setOf("html", "br", "gz")
 private val unsafeSegment = Regex("""^\.{1,2}$|[/\\\u0000]""")
 private val wwwHost = Regex("""^www\.([A-Za-z0-9.-]+(:\d{1,5})?)$""")
+private val precompressedCopies = listOf("br" to "br", "gzip" to "gz") // the encoding and the file extension, best first
 private const val SVELTEKIT_APP_PARAMETER = "web_page_sveltekit_app"
 private const val SEGMENTS_PARAMETER = "web_page_segments"
 private const val IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable"
@@ -102,14 +103,14 @@ private suspend fun RoutingCall.respondSvelteKitApp(dir: File, withBody: Boolean
   when (val answer = svelteKitAppAnswer(File(dir, svelteKitApp.directory), segments)) {
     is SvelteKitAppAnswer.StaticFile -> {
       response.header(HttpHeaders.CacheControl, if (answer.immutable) IMMUTABLE_CACHE_CONTROL else "no-cache")
-      respondFileContent(LocalFileContent(answer.file), withBody)
+      respondFile(answer.file, ContentType.defaultForFile(answer.file), withBody)
     }
     is SvelteKitAppAnswer.Page -> {
       response.header(HttpHeaders.CacheControl, "no-cache")
       response.header("Content-Security-Policy", PAGE_CONTENT_SECURITY_POLICY)
       if (answer.status == HttpStatusCode.NotFound) keepNotFoundBody()
       response.status(answer.status)
-      respondFileContent(LocalFileContent(answer.file, ContentType.Text.Html.withCharset(Charsets.UTF_8)), withBody)
+      respondFile(answer.file, ContentType.Text.Html.withCharset(Charsets.UTF_8), withBody)
     }
     SvelteKitAppAnswer.NotFound -> throw NotFoundException()
   }
@@ -121,8 +122,16 @@ private suspend fun RoutingCall.redirectToAppHost() {
   respondRedirect("https://app.$appHost/login$query") // always https: the app sees http behind nginx
 }
 
-private suspend fun RoutingCall.respondFileContent(content: LocalFileContent, withBody: Boolean) =
+private suspend fun RoutingCall.respondFile(file: File, contentType: ContentType, withBody: Boolean) {
+  val accepted = request.acceptEncodingItems().filter { it.quality > 0.0 }.map { it.value }
+  val copy = precompressedCopies.firstNotNullOfOrNull { (encoding, extension) ->
+    File("${file.path}.$extension").takeIf { (encoding in accepted || "*" in accepted) && it.isFile }?.let { it to encoding }
+  }
+  response.header(HttpHeaders.Vary, HttpHeaders.AcceptEncoding)
+  if (copy != null) response.header(HttpHeaders.ContentEncoding, copy.second)
+  val content = LocalFileContent(copy?.first ?: file, contentType)
   respond(if (withBody) content else HeadOnly(content))
+}
 
 private class HeadOnly(private val original: OutgoingContent) : OutgoingContent.NoContent() {
   override val contentType

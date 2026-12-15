@@ -22,3 +22,23 @@ run = "pnpm --dir frontend run -r build"
 description = "Checks the types of the front-end with svelte-check"
 depends = [ "setup_frontend_deps" ]
 run = "pnpm --dir frontend run -r check"
+
+[setup_frontend_browser]
+description = "Setup task to download the Chromium of Playwright for test_browser"
+depends = [ "setup_frontend_deps" ]
+run = "pnpm --dir frontend exec playwright install chromium --only-shell"
+
+[test_browser]
+description = "Runs the Playwright smoke test of the front-end apps through nginx. Start the Kotlin app first, as for test_hurl"
+depends = [
+  "setup_worktree_ports",
+  "setup_frontend_browser",
+  "app_frontend_build",
+]
+env = { NODE_EXTRA_CA_CERTS = "{{env.LOGBOOK_TLS_DIR}}/rootCA.pem" }
+run = "pnpm --dir frontend exec playwright test"
+
+[test_frontend_bundle_size]
+description = "Fails when the JS and CSS of a front-end app are over the gzip budget in frontend/bundle-budget.json"
+depends = [ "app_frontend_build" ]
+run = "node frontend/scripts/check-bundle-size.js"

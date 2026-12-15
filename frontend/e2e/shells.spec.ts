@@ -1,0 +1,127 @@
+import process from 'node:process';
+import { expect, test as base, type Page } from '@playwright/test';
+
+const appUrl = process.env.LOGBOOK_URL_APP ?? '';
+const wwwUrl = process.env.LOGBOOK_URL_WWW ?? '';
+
+const test = base.extend<{ problems: string[] }>({
+  problems: [
+    async ({ page }, use) => {
+      const problems: string[] = [];
+      page.on('pageerror', (error) => problems.push(`uncaught error: ${error.message}`));
+      await page.exposeFunction('reportPolicyViolation', (text: string) => problems.push(`content security policy: ${text}`));
+      await page.addInitScript(() => {
+        document.addEventListener('securitypolicyviolation', (event) => {
+          const report = (window as unknown as { reportPolicyViolation: (text: string) => void }).reportPolicyViolation;
+          report(`${event.violatedDirective} blocked ${event.blockedURI}`);
+        });
+      });
+      await use(problems);
+      expect(problems).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+const appName = (page: Page) => page.locator('meta[name="logbook-app"]').getAttribute('content');
+
+async function markDocument(page: Page) {
+  await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+}
+
+const isSameDocument = (page: Page) => page.evaluate(() => 'sameDocument' in window);
+
+test('the public site is prerendered and its runtime starts', async ({ page, request }) => {
+  const html = await (await request.get(`${wwwUrl}/`)).text();
+  expect(html).toContain('<h1>Logbook</h1>');
+
+  const runtime = page.waitForResponse((response) => response.url().includes('/_app/immutable/entry/app.') && response.ok());
+  await page.goto(`${wwwUrl}/`);
+  await runtime;
+  expect(await appName(page)).toBe('www');
+  await expect(page).toHaveTitle('Logbook');
+});
+
+test('the public site sends a visitor to the login page of the app host', async ({ page }) => {
+  await page.goto(`${wwwUrl}/`);
+  await markDocument(page);
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in to Logbook' })).toBeVisible();
+  expect(page.url()).toBe(`${appUrl}/login`);
+  expect(await isSameDocument(page)).toBe(false);
+});
+
+test('an unknown page of the public site is its own 404 page', async ({ page }) => {
+  const response = await page.goto(`${wwwUrl}/no-such-page`);
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+});
+
+test('the app shell starts on a deep link and shows a visitor as not signed in', async ({ page }) => {
+  await page.goto('/pilot/lb_123');
+  await expect(page.getByRole('heading', { name: 'Logbook app' })).toBeVisible();
+  await expect(page.getByText('Path: /pilot/lb_123')).toBeVisible();
+  await expect(page.locator('[data-session="signed-out"]')).toBeVisible();
+  expect(await appName(page)).toBe('app');
+});
+
+test('the app shell shows a signed-in user after the dev login', async ({ page }) => {
+  const login = await page.request.post(`/dev/login?user=browser-${Date.now()}`);
+  expect(login.status()).toBe(204);
+  await page.goto('/');
+  await expect(page.locator('[data-session="signed-in"]')).toBeVisible();
+});
+
+test('the login page is prerendered, and the runtime reads the error and return_to', async ({ page, request }) => {
+  const html = await (await request.get('/login')).text();
+  expect(html).toContain('Sign in with Google');
+  expect(html).not.toContain('Dev login');
+
+  await page.goto('/login?error=access_denied&return_to=/pilot/lb_123');
+  await expect(page.getByRole('alert')).toHaveText('The sign-in did not work. Try again.');
+  await expect(page.getByRole('link', { name: 'Sign in with Google' })).toHaveAttribute(
+    'href',
+    '/v1/auth/google/start?return_to=/pilot/lb_123',
+  );
+
+  await page.goto('/login?return_to=//evil.example/x');
+  await expect(page.getByRole('heading', { name: 'Sign in to Logbook' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in with Google' })).toHaveAttribute('href', '/v1/auth/google/start');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('a link from the app to the admin app loads a new document, and the link back does too', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Logbook app' })).toBeVisible();
+  await markDocument(page);
+  await page.getByRole('link', { name: 'Admin' }).click();
+  await expect(page.getByRole('heading', { name: 'Logbook admin' })).toBeVisible();
+  expect(await appName(page)).toBe('admin');
+  expect(await isSameDocument(page)).toBe(false);
+
+  await markDocument(page);
+  await page.getByRole('link', { name: 'App', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Logbook app' })).toBeVisible();
+  expect(await isSameDocument(page)).toBe(false);
+});
+
+test('a plain link from the app to an admin path leaves the app router', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Logbook app' })).toBeVisible();
+  await page.evaluate(() => {
+    const link = Object.assign(document.createElement('a'), { href: '/admin/users/7', textContent: 'plain admin link' });
+    document.body.append(link);
+  });
+  await page.getByRole('link', { name: 'plain admin link' }).click();
+  await expect(page.getByRole('heading', { name: 'Logbook admin' })).toBeVisible();
+  await expect(page.getByText('Path: /admin/users/7')).toBeVisible();
+});
+
+test('a link inside the app stays in the same document', async ({ page }) => {
+  await page.goto('/pilot');
+  await expect(page.locator('[data-session="signed-out"]')).toBeVisible();
+  await markDocument(page);
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in to Logbook' })).toBeVisible();
+  expect(await isSameDocument(page)).toBe(true);
+});

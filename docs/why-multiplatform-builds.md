@@ -23,7 +23,10 @@ The fat jar is not platform-specific. `logbook-all.jar` is JVM bytecode, so the 
 
 1. The Gradle stage runs once, on the native platform of the build machine (`--platform=$BUILDPLATFORM`). It builds
    `logbook-all.jar`.
-2. The runtime stage is built once for each target platform. It is the `amazoncorretto:25-al2023-headless` base
-   image with the jar copied in. The JVM is native code, so this stage needs an arm64 copy and an amd64 copy.
+2. The front-end stage also runs once, on the same platform. It builds the HTML, JavaScript and CSS files of the
+   front-end apps, which are the same for every CPU.
+3. The runtime stage is built once for each target platform. It is the `amazoncorretto:25-al2023-headless` base
+   image with the jar and the front-end files copied in. The JVM is native code, so this stage needs an arm64 copy
+   and an amd64 copy.
 
-The two variants have the same jar. Only the JVM base layer is different.
+The two variants have the same jar and the same front-end files. Only the JVM base layer is different.

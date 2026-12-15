@@ -34,6 +34,9 @@ three digits.
 | Vault direct | `LOGBOOK_PORT_VAULT` | 8200 | 11200 |
 | App, container or host | `LOGBOOK_PORT_APP` | 8080 | 11080 |
 
+The front-end pass added three Vite dev ports: the slot followed by `173`, `174` and `175`, or 5173 to 5175 in the main
+checkout. `mise.toml` derives them from the slot, so they are not in `.env`. See `planning/10-frontend-impl-firstpass.md`.
+
 - The hostnames and the mkcert certificate stay the same, because a certificate does not name a port.
 - All worktree ports are below 32768. The Colima VM gives ports 32768 to 60999 to Testcontainers, so a block cannot
   collide with a test container.

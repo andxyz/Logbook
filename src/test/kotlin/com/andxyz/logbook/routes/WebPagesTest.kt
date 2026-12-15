@@ -51,6 +51,9 @@ class WebPagesTest {
     write("admin/200.html", page("admin-shell"))
     write("admin/_app/immutable/admin.js", "admin()")
     write("secret.txt", "outside every SvelteKit app")
+    write("app/_app/immutable/app.js.br", "app-as-brotli")
+    write("app/_app/immutable/app.js.gz", "app-as-gzip")
+    write("app/login.html.br", "login-as-brotli")
   }
 
   private fun write(path: String, text: String) = webDir.resolve(path).apply { parentFile.mkdirs() }.writeText(text)
@@ -203,6 +206,49 @@ class WebPagesTest {
     assertFile(client.get("/_app/version.json"), """{"version":"1"}""", "no-cache")
     assertFile(client.get("/robots.txt"), "User-agent: *\nDisallow: /\n", "no-cache")
     assertEquals(ContentType.Text.JavaScript, client.get("/_app/immutable/app.js").contentType()?.withoutParameters())
+  }
+
+  @Test
+  fun `a file with a compressed copy is sent in the best encoding that the request accepts`() = pagesTest {
+    suspend fun get(path: String, acceptEncoding: String?) =
+      client.get(path) { if (acceptEncoding != null) header(HttpHeaders.AcceptEncoding, acceptEncoding) }
+    val chunk = "/_app/immutable/app.js"
+    val encodings =
+      mapOf(
+        "gzip, deflate, br, zstd" to ("br" to "app-as-brotli"),
+        "gzip" to ("gzip" to "app-as-gzip"),
+        "br;q=0, gzip" to ("gzip" to "app-as-gzip"),
+        "*" to ("br" to "app-as-brotli"),
+        "identity" to (null to "app()"),
+        "zstd" to (null to "app()"),
+        null to (null to "app()"),
+      )
+    encodings.forEach { (acceptEncoding, expected) ->
+      val response = get(chunk, acceptEncoding)
+      assertEquals(HttpStatusCode.OK, response.status, "$acceptEncoding")
+      assertEquals(expected.first, response.headers[HttpHeaders.ContentEncoding], "$acceptEncoding")
+      assertEquals(expected.second, response.bodyAsText(), "$acceptEncoding")
+      assertEquals(HttpHeaders.AcceptEncoding, response.headers[HttpHeaders.Vary], "$acceptEncoding")
+      assertEquals(ContentType.Text.JavaScript, response.contentType()?.withoutParameters(), "$acceptEncoding")
+      assertEquals(immutable, response.headers[HttpHeaders.CacheControl], "$acceptEncoding")
+    }
+
+    val login = get("/login", "br")
+    assertEquals("br", login.headers[HttpHeaders.ContentEncoding])
+    assertEquals("login-as-brotli", login.bodyAsText())
+    assertEquals(ContentType.Text.Html, login.contentType()?.withoutParameters())
+    assertEquals(pagePolicy, login.headers["Content-Security-Policy"])
+
+    val noCopy = get("/robots.txt", "br, gzip")
+    assertNull(noCopy.headers[HttpHeaders.ContentEncoding])
+    assertEquals("User-agent: *\nDisallow: /\n", noCopy.bodyAsText())
+
+    val head = client.head(chunk) { header(HttpHeaders.AcceptEncoding, "br") }
+    assertEquals("br", head.headers[HttpHeaders.ContentEncoding])
+    assertEquals("app-as-brotli".length.toLong(), head.contentLength())
+
+    assertNotFound(get("$chunk.br", "br"))
+    assertNotFound(get("$chunk.gz", null))
   }
 
   @Test
