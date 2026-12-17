@@ -1,10 +1,56 @@
 # Logbook
 
+## Timeline
+
+Each date is the day of the first commit for that feature or decision.
+
+```mermaid
+timeline
+    title Logbook features and architectural decisions, 2026
+    section Foundation
+        Nov 19 : Kotlin and Ktor backend with Postgres, Redis and Vault
+        Nov 22 : Docker runs on Colima, without Docker Desktop
+        Nov 27 : Structured JSON logs in each environment
+        Dec 1 to 2 : Vault secrets and typed TOML config, checked at boot
+    section Schema and checks
+        Dec 3 : Core schema of users, logbooks, txs and tags
+              : Flyway owns every schema change
+              : Money is NUMERIC(19,4) with a currency code
+              : Zero-downtime migration rules
+        Dec 4 : One task, test_everything, runs every check
+              : The OpenAPI spec is the contract for /v1
+    section API
+        Dec 6 : Prefixed public IDs, such as lb_3ZK8M1QW7T4HC
+              : Every error is problem+json (RFC 9457)
+              : Logbooks API
+              : SQLDelight replaces Exposed for all queries
+        Dec 8 : Vertical slices hold the business code
+        Dec 9 : Tags API with global tags
+              : nginx and mkcert give local TLS
+        Dec 10 : Providers are rows, not enum values
+               : Txs API with soft delete
+    section Demo, auth and front-end
+        Dec 12 : Demo seed data with 7 users
+        Dec 13 : /v1 accepts a bearer API token or the session cookie
+               : Each worktree has its own host ports
+        Dec 14 : Three SvelteKit apps, served by the Kotlin app
+               : The production image holds the front-end, without Node
+```
+
+The decision records give the reasons:
+
+- [Database migrations with Flyway](docs/arch-decision-record/db-migrations.md)
+- [Money in Postgres](docs/arch-decision-record/db-money.md)
+- [Zero-downtime database migrations](docs/arch-decision-record/db-zero-downtime.md)
+- [SQL with SQLDelight](docs/arch-decision-record/db-sqldelight.md)
+- [Front-end as three SvelteKit apps in a pnpm workspace](docs/arch-decision-record/frontend-sveltekit-apps.md)
+
+## Outline
+
 The purpose of this application is to provide a way for an end-user to manage "logbooks".
 
 - See [`docs/application-purpose.md`](docs/application-purpose.md) for more information, if interested.
 - See [`docs/application-architecture.md`](docs/application-architecture.md) (pending)
-- See [`docs/application-feature-log.md`](docs/application-feature-log.md) (pending)
 
 ## 1a. Docker Setup (macOS, Apple Silicon)
 
