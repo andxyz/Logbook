@@ -12,3 +12,10 @@ selectByGoogleSubject:
 SELECT *
 FROM users
 WHERE google_subject = ?;
+
+upsertByGoogleSubject:
+INSERT INTO users (public_url_slug, google_subject, email, display_name)
+VALUES (?, ?, ?, ?)
+ON CONFLICT (google_subject) DO UPDATE
+SET email = excluded.email, display_name = excluded.display_name
+RETURNING *;
