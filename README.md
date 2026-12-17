@@ -37,7 +37,7 @@ timeline
                : The production image holds the front-end, without Node
 ```
 
-The decision records give the reasons:
+## Architecture and decision records
 
 - [Database migrations with Flyway](docs/arch-decision-record/db-migrations.md)
 - [Money in Postgres](docs/arch-decision-record/db-money.md)
@@ -50,13 +50,13 @@ The decision records give the reasons:
 The purpose of this application is to provide a way for an end-user to manage "logbooks".
 
 - See [`docs/application-purpose.md`](docs/application-purpose.md) for more information, if interested.
-- See [`docs/application-architecture.md`](docs/application-architecture.md) (pending)
+- See [`docs/application-feature-listing.md`](docs/application-feature-listing.md) (pending)
 
 ## 1a. Docker Setup (macOS, Apple Silicon)
 
 See [`support/osx_m4/README.md`](support/osx_m4/README.md) to set up Docker on Colima with [`bin/osx-setup-docker.go`](bin/osx-setup-docker.go).
 
-## 1b. Local develop docker cert setup
+## 1b. Local develop docker cert setup (TODO: AI messy, human needs to merge 1a and 1b)
 
 For first time devs, we also need certs.
 However, the cert magic did not make it into `bin/osx-setup-docker.go` yet, it is a WIP as we iron out multi work tree and multi docker compose with 3 new SvelteKitApps (and their dev reload vite servers)
