@@ -2,6 +2,7 @@
 <project version="4">
   <component name="ExternalDependencies">
     <plugin id="com.facebook.ktfmt_idea_plugin" />
+    <plugin id="com.github.l34130.mise" />
     <plugin id="com.squareup.sqldelight" />
   </component>
 </project>

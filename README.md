@@ -1,16 +1,62 @@
 # Logbook
 
+## Timeline
+
+Each date is the day of the first commit for that feature or decision.
+
+```mermaid
+timeline
+    title Logbook features and architectural decisions, 2026
+    section Foundation
+        Nov 19 : Kotlin and Ktor backend with Postgres, Redis and Vault
+        Nov 22 : Docker runs on Colima, without Docker Desktop
+        Nov 27 : Structured JSON logs in each environment
+        Dec 1 to 2 : Vault secrets and typed TOML config, checked at boot
+    section Schema and checks
+        Dec 3 : Core schema of users, logbooks, txs and tags
+              : Flyway owns every schema change
+              : Money is NUMERIC(19,4) with a currency code
+              : Zero-downtime migration rules
+        Dec 4 : One task, test_everything, runs every check
+              : The OpenAPI spec is the contract for /v1
+    section API
+        Dec 6 : Prefixed public IDs, such as lb_3ZK8M1QW7T4HC
+              : Every error is problem+json (RFC 9457)
+              : Logbooks API
+              : SQLDelight replaces Exposed for all queries
+        Dec 8 : Vertical slices hold the business code
+        Dec 9 : Tags API with global tags
+              : nginx and mkcert give local TLS
+        Dec 10 : Providers are rows, not enum values
+               : Txs API with soft delete
+    section Demo, auth and front-end
+        Dec 12 : Demo seed data with 7 users
+        Dec 13 : /v1 accepts a bearer API token or the session cookie
+               : Each worktree has its own host ports
+        Dec 14 : Three SvelteKit apps, served by the Kotlin app
+               : The production image holds the front-end, without Node
+```
+
+## Architecture and decision records
+
+- [Database migrations with Flyway](docs/arch-decision-record/db-migrations.md)
+- [Money in Postgres](docs/arch-decision-record/db-money.md)
+- [Zero-downtime database migrations](docs/arch-decision-record/db-zero-downtime.md)
+- [SQL with SQLDelight](docs/arch-decision-record/db-sqldelight.md)
+- [Front-end as three SvelteKit apps in a pnpm workspace](docs/arch-decision-record/frontend-sveltekit-apps.md)
+
+## Outline
+
 The purpose of this application is to provide a way for an end-user to manage "logbooks".
 
 - See [`docs/application-purpose.md`](docs/application-purpose.md) for more information, if interested.
-- See [`docs/application-architecture.md`](docs/application-architecture.md) (pending)
-- See [`docs/application-feature-log.md`](docs/application-feature-log.md) (pending)
+- See [`docs/application-feature-listing.md`](docs/application-feature-listing.md) (pending)
 
 ## 1a. Docker Setup (macOS, Apple Silicon)
 
 See [`support/osx_m4/README.md`](support/osx_m4/README.md) to set up Docker on Colima with [`bin/osx-setup-docker.go`](bin/osx-setup-docker.go).
 
-## 1b. Local develop docker cert setup
+## 1b. Local develop docker cert setup (TODO: AI messy, human needs to merge 1a and 1b)
 
 For first time devs, we also need certs.
 However, the cert magic did not make it into `bin/osx-setup-docker.go` yet, it is a WIP as we iron out multi work tree and multi docker compose with 3 new SvelteKitApps (and their dev reload vite servers)
@@ -102,7 +148,13 @@ serves the built files, so no Node process runs in production.
 
 ## 4. Install these plugins in IntelliJ IDEA
 
-- [ktfmt](https://plugins.jetbrains.com/plugin/14912-ktfmt): [`.idea/ktfmt.xml`](.idea/ktfmt.xml) sets it to match `mise run lint_fix`
-- [IDE Index MCP Server](https://plugins.jetbrains.com/plugin/29174-ide-index-mcp-server)
-- [mise](https://plugins.jetbrains.com/plugin/24904-mise)
-- [SQLDelight](https://plugins.jetbrains.com/plugin/8191-sqldelight)
+IntelliJ IDEA asks you to install ktfmt, SQLDelight and Mise when you open the project, because
+[`.idea/externalDependencies.xml`](.idea/externalDependencies.xml) requires them. Install the others by hand.
+
+- [ktfmt](https://plugins.jetbrains.com/plugin/14912-ktfmt) (required): [`.idea/ktfmt.xml`](.idea/ktfmt.xml) sets it to match `mise run lint_fix`
+- [SQLDelight](https://plugins.jetbrains.com/plugin/8191-sqldelight) (required): for the `.sq` and `.sqm` files
+- [Mise](https://plugins.jetbrains.com/plugin/24904-mise) (required): for `mise.toml` and the tasks in `tasks/`
+- [IDE Index MCP Server](https://plugins.jetbrains.com/plugin/29174-ide-index-mcp-server): gives AI agents the code index of the IDE
+- [Hurlevent](https://plugins.jetbrains.com/plugin/33180-hurlevent): for the Hurl tests in `src/e2eTest/hurl`
+- [Nginx Configuration](https://plugins.jetbrains.com/plugin/15461-nginx-configuration): for `config/nginx.conf.template`
+- [Svelte](https://plugins.jetbrains.com/plugin/12375-svelte): for the `.svelte` files in `frontend/`
