@@ -19,6 +19,12 @@ enum class LoginError {
 
 /** Why a login failed, as `login.reason` in the log. The list is fixed, so no text from a request reaches the log. */
 enum class LoginFailure(val error: LoginError) {
+  CANCELLED(LoginError.LOGIN_FAILED),
+  GOOGLE_ERROR(LoginError.LOGIN_FAILED),
+  NO_CODE(LoginError.LOGIN_FAILED),
+  NO_LOGIN_COOKIE(LoginError.LOGIN_FAILED),
+  STATE_MISMATCH(LoginError.LOGIN_FAILED),
+  TOKEN_REQUEST_FAILED(LoginError.LOGIN_FAILED),
   ID_TOKEN_MISSING(LoginError.LOGIN_FAILED),
   ID_TOKEN_MALFORMED(LoginError.LOGIN_FAILED),
   ISSUER_WRONG(LoginError.LOGIN_FAILED),
@@ -27,7 +33,9 @@ enum class LoginFailure(val error: LoginError) {
   NONCE_MISMATCH(LoginError.LOGIN_FAILED),
   SUBJECT_MISSING(LoginError.LOGIN_FAILED),
   DOMAIN_NOT_ALLOWED(LoginError.ACCOUNT_NOT_ALLOWED),
-  EMAIL_NOT_VERIFIED(LoginError.ACCOUNT_NOT_ALLOWED);
+  EMAIL_NOT_VERIFIED(LoginError.ACCOUNT_NOT_ALLOWED),
+  EMAIL_TAKEN(LoginError.ACCOUNT_NOT_ALLOWED),
+  UNEXPECTED_ERROR(LoginError.LOGIN_FAILED);
 
   val reason: String = name.lowercase()
 }

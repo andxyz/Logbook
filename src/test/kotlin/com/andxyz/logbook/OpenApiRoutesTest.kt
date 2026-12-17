@@ -17,6 +17,7 @@ import com.andxyz.logbook.plugins.configureMonitoring
 import com.andxyz.logbook.plugins.configureSessions
 import com.andxyz.logbook.routes.Repositories
 import com.andxyz.logbook.routes.configureRouting
+import com.andxyz.logbook.testing.testGoogleLogin
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -52,7 +53,11 @@ class OpenApiRoutesTest {
     configureSessions(SessionsSettings(SessionStore.MEMORY, 30.minutes), config.redis)
     configureAuthentication { null }
     configureOpenApi(OpenApiSettings(outputDir.path, docsEnabled), devLoginEnabled)
-    configureRouting(Repositories(appDatabase(PGSimpleDataSource())), devLoginEnabled) // no test here runs a query, so nothing connects
+    configureRouting(
+      Repositories(appDatabase(PGSimpleDataSource())),
+      testGoogleLogin(),
+      devLoginEnabled,
+    ) // no test here runs a query, so nothing connects
   }
 
   @Test fun `the spec and the ktor routes list the same operations`(@TempDir outputDir: File) = assertSpecMatchesRoutes(false, outputDir)

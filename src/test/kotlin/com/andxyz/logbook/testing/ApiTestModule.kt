@@ -30,7 +30,7 @@ fun Application.apiTestModule(database: AppDatabase, devLoginEnabled: Boolean = 
   configureSessions(apiTestConfig.sessions, apiTestConfig.redis)
   val repositories = Repositories(database)
   configureAuthentication(repositories.apiTokens::findCaller)
-  configureRouting(repositories, devLoginEnabled)
+  configureRouting(repositories, testGoogleLogin(), devLoginEnabled)
 }
 
 fun ApplicationTestBuilder.cookieClient(): HttpClient = createClient {

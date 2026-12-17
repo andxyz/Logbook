@@ -105,6 +105,14 @@ paths:
             maxLength: 201
             pattern: '^/(?!/)[A-Za-z0-9/_-]{0,200}$'
             example: /andy
+        - name: login_hint
+          in: query
+          description: |
+            The email to sign in with. Google then opens on that account. With no value, Google asks for the account.
+          schema:
+            type: string
+            maxLength: 320
+            example: andy@andxyz.com
       responses:
         '302':
           description: Redirect to Google.
@@ -115,8 +123,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
   /v1/auth/google/callback:
     get:
       operationId: finishGoogleLogin
@@ -124,7 +130,7 @@ paths:
       summary: Finish a Google login
       description: |
         Google sends the browser here. The server finds or creates the user, sets the session cookie and sends the
-        browser to the front-end.
+        browser to the front-end. A login works only in the browser that started it, once, and for 10 minutes.
       security: []
       parameters:
         - name: code
@@ -139,18 +145,22 @@ paths:
           schema:
             type: string
             maxLength: 512
+        - name: error
+          in: query
+          description: The error code from Google, for example when the user cancels.
+          schema:
+            type: string
+            maxLength: 512
       responses:
         '302':
-          description: Redirect to the front-end. A failed login redirects with a fixed error code.
+          description: |
+            Redirect to the front-end. A login opens its `return_to`, or `/`. A login that fails opens `/login` with
+            `error`, which is `account_not_allowed` or `login_failed`.
           headers:
             Location:
               $ref: '#/components/headers/Location'
-        '400':
-          $ref: '#/components/responses/BadRequest'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
   /v1/auth/logout:
     post:
       operationId: logout
@@ -1177,10 +1187,10 @@ components:
       schema:
         type: boolean
     Location:
-      description: The address that the browser goes to next.
+      description: The address that the browser goes to next. It can be a path on the same host.
       schema:
         type: string
-        format: uri
+        format: uri-reference
         maxLength: 2048
   responses:
     BadRequest:

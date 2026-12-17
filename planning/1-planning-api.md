@@ -242,8 +242,11 @@ These are browser redirects, not JSON calls.
 | POST   | `/v1/auth/logout`                         | Ends the session. Returns 204                                               |
 
 - `app.logbook.com/login` is a front-end page. Its button links to `/v1/auth/google/start`.
-- The callback redirects to `return_to`. Without it, the callback redirects to `app.logbook.com/{slug}`. A user who
-  has not picked a slug always goes to `/welcome`.
+- The callback redirects to `return_to`. Without it, the callback redirects to `/` for now. After item 11 of
+  `99-future-plans.md`, it redirects to `app.logbook.com/{slug}`, and a user who has not picked a slug goes to
+  `/welcome`.
+- A login that fails redirects to `/login` with an `error` code and the `return_to` of that login. The code is
+  `account_not_allowed` or `login_failed`. The app log has the reason.
 - `return_to` must match `^/(?!/)[A-Za-z0-9/_-]{0,200}$`. The server always builds the redirect from the configured
   front-end address. `//evil.com` is a "relative path" to a browser and does not pass this pattern.
 - Logout is a POST. Any page can fire a GET with an `<img>` tag.

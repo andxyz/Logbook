@@ -103,7 +103,7 @@ class GoogleIdTokenTest {
   @Test
   fun `the user sees one of two codes`() {
     val notAllowed = LoginFailure.entries.filter { it.error == LoginError.ACCOUNT_NOT_ALLOWED }
-    assertEquals(listOf(LoginFailure.DOMAIN_NOT_ALLOWED, LoginFailure.EMAIL_NOT_VERIFIED), notAllowed)
+    assertEquals(listOf(LoginFailure.DOMAIN_NOT_ALLOWED, LoginFailure.EMAIL_NOT_VERIFIED, LoginFailure.EMAIL_TAKEN), notAllowed)
     assertEquals(listOf("account_not_allowed", "login_failed"), LoginError.entries.map { it.code })
   }
 }

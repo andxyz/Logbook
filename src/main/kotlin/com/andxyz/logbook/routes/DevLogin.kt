@@ -12,7 +12,7 @@ import io.ktor.server.routing.*
 
 private val DEV_USER_NAME = Regex("^[a-z0-9-]{1,30}$")
 
-/** Stands in for the Google login until it exists. Only routed when `auth.dev_login_enabled` is on, which staging and prod refuse. */
+/** A login with no Google account. Only routed when `auth.dev_login_enabled` is on, which staging and prod refuse. */
 fun Route.devLoginRoutes(users: UserRepository) {
   post("/dev/login") {
     val name = call.request.queryParameters["user"] ?: "dev"

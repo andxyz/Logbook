@@ -57,3 +57,46 @@ GET {{localhost}}/v1/auth/google/callback?code=a&state=b
 HTTP 302
 [Asserts]
 header "Location" matches /^https:\/\/app\.logbook\.localhost:\d+\/v1\/auth\/google\/callback\?code=a&state=b$/
+
+# A login starts at Google, with the login cookie in this browser. No request here goes to Google
+GET {{app_host}}/v1/auth/google/start?return_to=/pilot&login_hint=andy%40andxyz.com
+HTTP 302
+[Asserts]
+header "Location" startsWith "https://accounts.google.com/o/oauth2/v2/auth?client_id="
+header "Location" contains "hd=andxyz.com"
+header "Location" contains "login_hint=andy%40andxyz.com"
+header "Location" contains "code_challenge_method=S256"
+header "Location" not contains "return_to"
+cookie "__Host-LOGBOOK_LOGIN" matches /^[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}\.\/pilot$/
+cookie "__Host-LOGBOOK_LOGIN[Max-Age]" == 600
+cookie "__Host-LOGBOOK_LOGIN[Secure]" exists
+cookie "__Host-LOGBOOK_LOGIN[HttpOnly]" exists
+cookie "__Host-LOGBOOK_LOGIN[SameSite]" == "lax"
+cookie "__Host-LOGBOOK_LOGIN[Domain]" not exists
+
+GET {{app_host}}/v1/auth/google/start?return_to=//evil.example
+HTTP 400
+[Asserts]
+header "Set-Cookie" not exists
+jsonpath "$.errors[0].pointer" == "?return_to"
+
+# @cookie_storage_clear
+GET {{app_host}}/v1/auth/google/callback?code=c&state=s
+HTTP 302
+[Asserts]
+header "Location" == "/login?error=login_failed"
+
+# The user cancels at Google. The answer has the return_to of the login, so the app read the cookie
+GET {{app_host}}/v1/auth/google/callback?error=access_denied&state=s
+Cookie: __Host-LOGBOOK_LOGIN=s.n.v./pilot
+HTTP 302
+[Asserts]
+header "Location" == "/login?error=login_failed&return_to=/pilot"
+cookie "__Host-LOGBOOK_LOGIN[Max-Age]" == 0
+
+# The same cookie from another host under the domain is not our cookie
+GET {{app_host}}/v1/auth/google/callback?error=access_denied&state=s
+Cookie: ,__Host-LOGBOOK_LOGIN=s.n.v./pilot
+HTTP 302
+[Asserts]
+header "Location" == "/login?error=login_failed"

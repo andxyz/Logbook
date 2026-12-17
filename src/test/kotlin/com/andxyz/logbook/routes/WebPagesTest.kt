@@ -13,6 +13,7 @@ import com.andxyz.logbook.db.appDatabase
 import com.andxyz.logbook.plugins.configureMonitoring
 import com.andxyz.logbook.plugins.configureSessions
 import com.andxyz.logbook.testing.apiTestConfig
+import com.andxyz.logbook.testing.testGoogleLogin
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -67,7 +68,11 @@ class WebPagesTest {
     configureSessions(apiTestConfig.sessions, apiTestConfig.redis)
     configureAuthentication { null }
     if (docsDir != null) configureOpenApi(OpenApiSettings(docsDir.path, docsEnabled = true), devLoginEnabled = true)
-    configureRouting(Repositories(appDatabase(PGSimpleDataSource())), devLoginEnabled = true) // no test here runs a query
+    configureRouting(
+      Repositories(appDatabase(PGSimpleDataSource())),
+      testGoogleLogin(),
+      devLoginEnabled = true,
+    ) // no test here runs a query
     configureWebPages(WebPagesSettings(staticFilesDir))
   }
 

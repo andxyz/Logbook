@@ -5,6 +5,7 @@ import com.andxyz.logbook.config.AppConfig
 import com.andxyz.logbook.config.KtorEnv
 import com.andxyz.logbook.config.configureAuthentication
 import com.andxyz.logbook.config.configureDatabase
+import com.andxyz.logbook.config.configureGoogleLogin
 import com.andxyz.logbook.config.configureOpenApi
 import com.andxyz.logbook.config.configureSerialization
 import com.andxyz.logbook.config.loadSecrets
@@ -53,7 +54,8 @@ fun Application.module(config: AppConfig) {
   configureSessions(config.sessions, config.redis)
   val repositories = Repositories(database)
   configureAuthentication(repositories.apiTokens::findCaller)
+  val google = configureGoogleLogin(config.auth, secrets, config.httpClient)
   configureOpenApi(config.openapi, config.auth.devLoginEnabled)
-  configureRouting(repositories, config.auth.devLoginEnabled)
+  configureRouting(repositories, google, config.auth.devLoginEnabled)
   configureWebPages(config.webPages)
 }

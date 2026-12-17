@@ -150,7 +150,7 @@ Steps 1 to 6 do not need part 1. Step 7 needs the client ID and the secret of `l
 - [x] 2. `POST /v1/api_tokens` needs a recent login
 - [x] 3. A Google ID token becomes a user
 - [x] 4. The config and the secrets of the Google client
-- [ ] 5. `/v1/auth/google/start` and `/v1/auth/google/callback`
+- [x] 5. `/v1/auth/google/start` and `/v1/auth/google/callback`
 - [ ] 6. The login page
 - [ ] 7. A real login, and the result section after `mise run test_everything` passes
 
@@ -307,7 +307,9 @@ The page:
   - `onStateCreated`, `verifyState`, `authorizeUrlInterceptor` and `extraTokenParametersProvider` do `return_to`,
     `state`, `nonce`, PKCE, `login_hint` and `prompt`. `fallback` handles a failure.
   - `requestMethod` is POST, because the default is GET and puts the secret in the URL.
-  - `skipWhen` covers a callback with no `code` and no `error`. Ktor would start a new login for it.
+  - Two providers with the same settings, one for each route. `skipWhen` on the callback covers a request with no
+    `error` and no `code` or `state`, because Ktor would start a new login for it. `skipWhen` on the start covers a
+    request with `code` or `error`, because Ktor would read it as a callback.
   - The HTTP client and its engine close on `ApplicationStopped`.
 - `routes/AuthRoutes.kt`: the two routes. `Application.kt` and `Routing.kt` add the provider before the routes. So must
   the tests that mount the routes: `testing/ApiTestModule.kt`, `OpenApiRoutesTest` and `WebPagesTest`.
