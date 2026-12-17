@@ -159,7 +159,12 @@ class OpenApiRoutesTest {
     fun load(env: KtorEnv) =
       AppConfig.load(
         env,
-        overrides = mapOf("database" to mapOf("url" to "jdbc:postgresql://not-used"), "sessions" to mapOf("store" to "redis")),
+        overrides =
+          mapOf(
+            "database" to mapOf("url" to "jdbc:postgresql://not-used"),
+            "auth" to mapOf("google_redirect_uri" to "https://app.example.com/v1/auth/google/callback"),
+            "sessions" to mapOf("store" to "redis"),
+          ),
       )
   }
 }

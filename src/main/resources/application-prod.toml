@@ -1,4 +1,7 @@
 ktor_env = "prod"
 
+[auth]
+google_redirect_uri = "${APP_GOOGLE_REDIRECT_URI:-https://app.logbook.andxyz.com/v1/auth/google/callback}"
+
 [vault]
 path = "${APP_VAULT_PATH:-secret/logbook/prod}"

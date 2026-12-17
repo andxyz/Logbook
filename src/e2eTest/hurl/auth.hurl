@@ -51,3 +51,9 @@ HTTP 200
 GET {{host}}/v1/logbooks
 Cookie: ,__Host-LOGBOOK_SESSION={{third_session}}
 HTTP 401
+
+# Google sends a local login to http://localhost, and nginx sends it on to the app host
+GET {{localhost}}/v1/auth/google/callback?code=a&state=b
+HTTP 302
+[Asserts]
+header "Location" matches /^https:\/\/app\.logbook\.localhost:\d+\/v1\/auth\/google\/callback\?code=a&state=b$/

@@ -53,12 +53,14 @@ run = "pgcli 'postgresql://logbook@postgres.logbook.localhost:{{env.LOGBOOK_PORT
 [app_dev_onlocal_fs]
 description = "Runs the app on the host with auto-reload for fast local edits"
 depends = [ "setup_worktree_ports" ]
+env = { _.file = "{{env.HOME}}/.local/share/logbook/google.env" } # the Google client of this laptop. The file is optional
 # --console=auto lets Gradle detect color support
 run = "./gradlew run --console=auto"
 
 [app_dev_incontainer]
 description = "Builds and starts only the app container, against the services from app_services_only"
 depends = [ "setup_worktree_ports" ]
+env = { _.file = "{{env.HOME}}/.local/share/logbook/google.env" } # the Google client of this laptop. The file is optional
 run = "docker compose --profile app up -d --build --no-deps app"
 
 [app_health]
@@ -83,6 +85,7 @@ run = "docker compose up -d"
 [app_stack]
 description = "Builds and starts the backing services and the app container"
 depends = [ "setup_local_tls", "setup_worktree_ports", "lint_nginx" ]
+env = { _.file = "{{env.HOME}}/.local/share/logbook/google.env" } # the Google client of this laptop. The file is optional
 run = "docker compose --profile app up -d --build"
 
 [app_stop]
@@ -133,7 +136,7 @@ run = """
 set -e
 for _ in $(seq 1 60); do curl --fail --silent --output /dev/null "$LOGBOOK_URL_API/health" && break; sleep 1; done
 hurl --test --variable host="$LOGBOOK_URL_API" --variable app_host="$LOGBOOK_URL_APP" --variable www_host="$LOGBOOK_URL_WWW" \\
-  --variable user="hurl-$(date +%s)" src/e2eTest/hurl/*.hurl
+  --variable localhost="http://localhost:$LOGBOOK_PORT_HTTP" --variable user="hurl-$(date +%s)" src/e2eTest/hurl/*.hurl
 """
 
 [catchall_test_no_skips]

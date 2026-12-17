@@ -92,6 +92,9 @@ services:
       APP_DB_URL: jdbc:postgresql://postgres:5432/logbook
       APP_REDIS_URL: redis://redis:6379
       APP_VAULT_ADDR: http://vault:8200
+      APP_GOOGLE_CLIENT_ID: ${APP_GOOGLE_CLIENT_ID:-}
+      APP_GOOGLE_CLIENT_SECRET: ${APP_GOOGLE_CLIENT_SECRET:-}
+      APP_GOOGLE_REDIRECT_URI: ${APP_GOOGLE_REDIRECT_URI:-http://localhost/v1/auth/google/callback}
     ports: ["127.0.0.1:${LOGBOOK_PORT_APP:-8080}:8080"]
     depends_on:
       postgres: { condition: service_healthy }

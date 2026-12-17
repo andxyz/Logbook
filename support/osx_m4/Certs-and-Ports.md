@@ -13,6 +13,9 @@ nginx first tries the `app` container. When that container does not run, nginx s
 `app_dev_onlocal_fs` at `host.docker.internal:8080`. A linked worktree uses other ports, see
 [Ports Conventions in a worktree](#ports-conventions-in-a-worktree).
 
+Google refuses `app.logbook.localhost` as a redirect URI, so a local Google login comes back to `http://localhost`. nginx
+sends that request on to `https://app.logbook.localhost` with the same path and query.
+
 - `mkcert -install` asks for your password, because it adds the CA to the System keychain. Firefox also needs
   `brew install nss`.
 - All worktrees share one certificate in `LOGBOOK_TLS_DIR`, which defaults to `~/.local/share/logbook/tls`. The tasks

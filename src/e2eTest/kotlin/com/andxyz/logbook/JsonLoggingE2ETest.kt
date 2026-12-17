@@ -122,7 +122,7 @@ class JsonLoggingE2ETest {
   }
 
   @Test
-  fun `good boot loads the db credentials from vault`() {
+  fun `good boot loads the secrets from vault`() {
     val app = AppProcess.start("test", postgres, vault, redis)
     app.use {
       it.awaitHealthy()
@@ -136,7 +136,8 @@ class JsonLoggingE2ETest {
     val sources =
       events.firstOrNull { it.string("message") == "Resolved secrets" }?.get("secret_sources")?.jsonObject
         ?: fail("no 'Resolved secrets' event\n${app.stdout}")
-    assertEquals(mapOf("APP_DB_USER" to "vault", "APP_DB_PASSWORD" to "vault"), sources.mapValues { it.value.jsonPrimitive.content })
+    val secrets = listOf("APP_DB_USER", "APP_DB_PASSWORD", "APP_GOOGLE_CLIENT_ID", "APP_GOOGLE_CLIENT_SECRET")
+    assertEquals(secrets.associateWith { "vault" }, sources.mapValues { it.value.jsonPrimitive.content })
   }
 
   @Test
@@ -256,6 +257,7 @@ private class AppProcess(private val process: Process, private val port: Int) : 
               put("APP_REDIS_URL", redis.redisUrl())
               put("APP_VAULT_ADDR", vault.httpHostAddress)
               put("APP_VAULT_TOKEN", vaultToken)
+              put("APP_GOOGLE_REDIRECT_URI", "http://localhost:$port/v1/auth/google/callback")
               put("APP_DATADOG_ENABLED", "false")
             }
           }

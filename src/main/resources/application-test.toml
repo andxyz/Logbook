@@ -2,6 +2,7 @@ ktor_env = "test"
 
 [auth]
 dev_login_enabled = "${APP_AUTH_DEV_LOGIN:-true}"
+google_redirect_uri = "${APP_GOOGLE_REDIRECT_URI:-http://localhost/v1/auth/google/callback}"
 
 [sessions]
 store = "${APP_SESSION_STORE:-memory}"

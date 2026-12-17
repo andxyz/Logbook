@@ -11,6 +11,8 @@ private val log = LoggerFactory.getLogger("com.andxyz.logbook.config.Vault")
 enum class SecretKey {
   APP_DB_USER,
   APP_DB_PASSWORD,
+  APP_GOOGLE_CLIENT_ID,
+  APP_GOOGLE_CLIENT_SECRET,
 }
 
 class Secrets internal constructor(private val values: Map<SecretKey, String>) {

@@ -149,7 +149,7 @@ Steps 1 to 6 do not need part 1. Step 7 needs the client ID and the secret of `l
 - [x] 1. Sessions: a new ID at each login, a fixed end, exact cookie names and sign-out
 - [x] 2. `POST /v1/api_tokens` needs a recent login
 - [x] 3. A Google ID token becomes a user
-- [ ] 4. The config and the secrets of the Google client
+- [x] 4. The config and the secrets of the Google client
 - [ ] 5. `/v1/auth/google/start` and `/v1/auth/google/callback`
 - [ ] 6. The login page
 - [ ] 7. A real login, and the result section after `mise run test_everything` passes

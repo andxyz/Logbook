@@ -15,6 +15,7 @@ class SessionStoreGuardTest {
       overrides =
         mapOf( // staging and prod TOML have no defaults for these on purpose, so the test supplies stand-ins
           "database" to mapOf("url" to "jdbc:postgresql://localhost:5432/logbook"),
+          "auth" to mapOf("google_redirect_uri" to "https://app.example.com/v1/auth/google/callback"),
           "sessions" to mapOf("store" to store),
           "redis" to mapOf("url" to "redis://localhost:6379"),
           "vault" to mapOf("address" to "http://localhost:8200", "token" to "token"),
