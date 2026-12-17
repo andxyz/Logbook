@@ -16,7 +16,7 @@ demo_seed_enabled = "${APP_DB_DEMO_SEED:-false}"
 
 [sessions]
 store = "${APP_SESSION_STORE:-}" # redis | memory
-ttl = "${APP_SESSION_TTL:-30m}"
+ttl = "${APP_SESSION_TTL:-8h}"
 
 [auth]
 dev_login_enabled = "${APP_AUTH_DEV_LOGIN:-false}"

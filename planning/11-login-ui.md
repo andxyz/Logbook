@@ -146,7 +146,7 @@ Steps 1 to 6 do not need part 1. Step 7 needs the client ID and the secret of `l
 `~/.local/share/logbook/google.env`. The first prod deploy with commit 4 needs the values of `logbook-prod` in Vault.
 
 - [x] 0. This plan
-- [ ] 1. Sessions: a new ID at each login, a fixed end, exact cookie names and sign-out
+- [x] 1. Sessions: a new ID at each login, a fixed end, exact cookie names and sign-out
 - [ ] 2. `POST /v1/api_tokens` needs a recent login
 - [ ] 3. A Google ID token becomes a user
 - [ ] 4. The config and the secrets of the Google client

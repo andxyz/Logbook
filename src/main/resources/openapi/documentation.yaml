@@ -170,8 +170,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/RateLimited'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
   /v1/me:
     get:
       operationId: getMe

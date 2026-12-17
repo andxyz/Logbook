@@ -72,6 +72,36 @@ test('the app shell shows a signed-in user after the dev login', async ({ page }
   await expect(page.locator('[data-session="signed-in"]')).toBeVisible();
 });
 
+test('a sign-out ends the session', async ({ page }) => {
+  await page.request.post(`/dev/login?user=browser-${Date.now()}`);
+  await page.goto('/pilot/lb_123');
+  await markDocument(page);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.locator('[data-session="signed-out"]')).toBeVisible();
+  await expect(page.getByText('Path: /', { exact: true })).toBeVisible();
+  expect(await isSameDocument(page)).toBe(false);
+  expect((await page.request.get('/v1/logbooks')).status()).toBe(401);
+});
+
+test('a sign-out that fails shows a message and keeps the page', async ({ page }) => {
+  await page.request.post(`/dev/login?user=browser-${Date.now()}`);
+  await page.route('**/v1/auth/logout', (route) => route.fulfill({ status: 500 }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('alert')).toHaveText('The sign-out did not work. Try again.');
+  await expect(page.locator('[data-session="signed-in"]')).toBeVisible();
+});
+
+test('a page from the back/forward cache loads again', async ({ page }) => {
+  await page.goto('/pilot');
+  await expect(page.locator('[data-session="signed-out"]')).toBeVisible();
+  await markDocument(page);
+  const reloaded = page.waitForEvent('load');
+  await page.evaluate(() => void window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await reloaded;
+  expect(await isSameDocument(page)).toBe(false);
+});
+
 test('the login page is prerendered, and the runtime reads the error and return_to', async ({ page, request }) => {
   const html = await (await request.get('/login')).text();
   expect(html).toContain('Sign in with Google');

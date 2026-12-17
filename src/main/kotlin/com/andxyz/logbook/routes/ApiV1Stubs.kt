@@ -9,7 +9,6 @@ fun Route.apiV1Stubs() { // one stub per operation in openapi/documentation.yaml
   route("/auth") {
     get("/google/start") { call.notImplemented() }
     get("/google/callback") { call.notImplemented() }
-    post("/logout") { call.notImplemented() }
   }
   route("/me") {
     get { call.notImplemented() }

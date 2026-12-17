@@ -71,7 +71,7 @@ Not in this pass:
 
 | Credential     | Who sends it                 | Where the server keeps it        | It ends                          |
 |----------------|------------------------------|----------------------------------|----------------------------------|
-| Session cookie | A SvelteKit app in a browser | Redis, by session ID             | After 30 minutes with no request |
+| Session cookie | A SvelteKit app in a browser | Redis, by session ID             | 8 hours after the login          |
 | API token      | A script, later a kiosk      | Postgres `api_tokens`, as a hash | At `expires_at`, or at a revoke  |
 
 - A request with an `Authorization` header is a token request. The server does not read the cookie for it. A
@@ -87,7 +87,7 @@ Not in this pass:
 
 ### The session cookie
 
-`Set-Cookie: __Host-LOGBOOK_SESSION=<id>; Max-Age=1800; Path=/; Secure; HttpOnly; SameSite=lax`
+`Set-Cookie: __Host-LOGBOOK_SESSION=<id>; Max-Age=28800; Path=/; Secure; HttpOnly; SameSite=lax`
 
 - A cookie with no `Domain` attribute is host-only: the browser sends it only to the host that set it. The cookie
   has no `Domain` today.

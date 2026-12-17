@@ -6,9 +6,9 @@ import com.andxyz.logbook.config.CALLER_AUTH
 import com.andxyz.logbook.config.Caller
 import com.andxyz.logbook.config.configureAuthentication
 import com.andxyz.logbook.config.configureSerialization
-import com.andxyz.logbook.plugins.UserSession
 import com.andxyz.logbook.plugins.configureMonitoring
 import com.andxyz.logbook.plugins.configureSessions
+import com.andxyz.logbook.plugins.startSession
 import io.ktor.client.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
@@ -17,7 +17,6 @@ import io.ktor.server.application.*
 import io.ktor.server.auth.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import io.ktor.server.sessions.*
 import io.ktor.server.testing.*
 import kotlin.test.assertEquals
 import kotlinx.serialization.json.JsonObject
@@ -34,7 +33,7 @@ fun Application.routeTestModule(findTokenCaller: suspend (String) -> Caller? = {
   configureAuthentication(findTokenCaller)
   routing {
     post("/test/login/{user_id}") {
-      call.sessions.set(UserSession(checkNotNull(call.parameters["user_id"]).toLong()))
+      call.startSession(checkNotNull(call.parameters["user_id"]).toLong())
       call.respond(HttpStatusCode.NoContent)
     }
     route("/v1") { authenticate(CALLER_AUTH) { routes() } }

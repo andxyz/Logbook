@@ -43,6 +43,7 @@ fun Application.configureRouting(repositories: Repositories, devLoginEnabled: Bo
         logbookTxRoutes(repositories.logbooks, repositories.txs)
         txRoutes(repositories.txs)
         apiTokenRoutes(repositories.apiTokens)
+        logoutRoute()
       }
       apiV1Stubs()
     }
