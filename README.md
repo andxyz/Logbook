@@ -148,7 +148,13 @@ serves the built files, so no Node process runs in production.
 
 ## 4. Install these plugins in IntelliJ IDEA
 
-- [ktfmt](https://plugins.jetbrains.com/plugin/14912-ktfmt): [`.idea/ktfmt.xml`](.idea/ktfmt.xml) sets it to match `mise run lint_fix`
-- [IDE Index MCP Server](https://plugins.jetbrains.com/plugin/29174-ide-index-mcp-server)
-- [mise](https://plugins.jetbrains.com/plugin/24904-mise)
-- [SQLDelight](https://plugins.jetbrains.com/plugin/8191-sqldelight)
+IntelliJ IDEA asks you to install ktfmt, SQLDelight and Mise when you open the project, because
+[`.idea/externalDependencies.xml`](.idea/externalDependencies.xml) requires them. Install the others by hand.
+
+- [ktfmt](https://plugins.jetbrains.com/plugin/14912-ktfmt) (required): [`.idea/ktfmt.xml`](.idea/ktfmt.xml) sets it to match `mise run lint_fix`
+- [SQLDelight](https://plugins.jetbrains.com/plugin/8191-sqldelight) (required): for the `.sq` and `.sqm` files
+- [Mise](https://plugins.jetbrains.com/plugin/24904-mise) (required): for `mise.toml` and the tasks in `tasks/`
+- [IDE Index MCP Server](https://plugins.jetbrains.com/plugin/29174-ide-index-mcp-server): gives AI agents the code index of the IDE
+- [Hurlevent](https://plugins.jetbrains.com/plugin/33180-hurlevent): for the Hurl tests in `src/e2eTest/hurl`
+- [Nginx Configuration](https://plugins.jetbrains.com/plugin/15461-nginx-configuration): for `config/nginx.conf.template`
+- [Svelte](https://plugins.jetbrains.com/plugin/12375-svelte): for the `.svelte` files in `frontend/`
