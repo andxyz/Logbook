@@ -1002,6 +1002,9 @@ paths:
         The response has the token text in `token`. No later response has it, so keep it when it arrives.
         The token ends at `expires_at`: 90 days after the create when the request has none, and at most 365 days
         after it. A retry makes a second token, so this create takes no `Idempotency-Key`.
+
+        The request needs a login that is at most 10 minutes old. An older one gets 403 `reauthentication_required`.
+        Sign in again, then send the request again.
       requestBody:
         required: true
         content:
@@ -1225,7 +1228,7 @@ components:
       description: |
         The credential may not do this. Codes: `session_scope` for an API token on an operation that takes the
         session cookie only, `origin_not_allowed` for a write from another origin, `reauthentication_required` for
-        an account delete without a recent login, `tag_read_only` for a change to a global tag.
+        a token create or an account delete without a recent login, `tag_read_only` for a change to a global tag.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/XRequestId'

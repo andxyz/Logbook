@@ -8,6 +8,7 @@ import com.andxyz.logbook.api.receiveRequestBody
 import com.andxyz.logbook.api.response.ProblemException
 import com.andxyz.logbook.api.response.ProblemType
 import com.andxyz.logbook.api.toListResponse
+import com.andxyz.logbook.config.requireRecentLogin
 import com.andxyz.logbook.config.requireSession
 import com.andxyz.logbook.config.userId
 import com.andxyz.logbook.db.IdPrefix
@@ -67,7 +68,7 @@ fun Route.apiTokenRoutes(apiTokens: ApiTokenRepository) {
       call.respond(page.toListResponse { it.toResponse() })
     }
     post {
-      call.requireSession()
+      call.requireRecentLogin()
       val body = call.receiveRequestBody()
       body.allowFields(writable = setOf("name", "expires_at"), readOnly = setOf("id", "object", "token", "token_hint", "created_at"))
       val now = Instant.now()

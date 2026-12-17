@@ -164,7 +164,7 @@ Codes for a whole request:
 | 401    | `unauthenticated`            | No credential, or one that is not valid. Has `WWW-Authenticate`   |
 | 403    | `session_scope`              | An API token or a kiosk session on an operation it may not use    |
 | 403    | `origin_not_allowed`         | A cookie write from an `Origin` that is not the front-end         |
-| 403    | `reauthentication_required`  | An account delete without a recent login                          |
+| 403    | `reauthentication_required`  | A token create or an account delete without a recent login        |
 | 403    | `tag_read_only`              | A rename or delete of a global tag                                |
 | 404    | `not_found`                  | No such resource for this user                                    |
 | 405    | `method_not_allowed`         | The path exists, the method does not                              |
@@ -342,6 +342,8 @@ List and create need the parent logbook. The others do not, because a `tx_id` is
 | DELETE | `/v1/api_tokens/{api_token_id}` | Revokes a token. It fails on the next request              |
 
 - The three routes take the session cookie only. A token on them gets 403 `session_scope`.
+- The create needs a login that is at most 10 minutes old, or it is 403 `reauthentication_required`. A stolen session
+  must not make a token that outlives the session.
 
 - The design is in `planning/8-api-impl-fourthpass-auth.md`.
 

@@ -20,6 +20,7 @@ enum class ProblemType(val status: HttpStatusCode, val title: String) {
   IDEMPOTENCY_KEY_INVALID(HttpStatusCode.BadRequest, "The Idempotency-Key header is not valid"),
   UNAUTHENTICATED(HttpStatusCode.Unauthorized, "Authentication is required"),
   SESSION_SCOPE(HttpStatusCode.Forbidden, "This credential may not use the operation"),
+  REAUTHENTICATION_REQUIRED(HttpStatusCode.Forbidden, "The operation needs a recent login"),
   TAG_READ_ONLY(HttpStatusCode.Forbidden, "A global tag cannot be changed"),
   NOT_FOUND(HttpStatusCode.NotFound, "The resource does not exist"),
   METHOD_NOT_ALLOWED(HttpStatusCode.MethodNotAllowed, "The path does not allow this method"),
