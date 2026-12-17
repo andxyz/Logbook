@@ -4,18 +4,39 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
 
-  const googleStart = '/v1/auth/google/start';
+  const workspaceDomain = 'andxyz.com'; // the same as auth.google_workspace_domain in application.toml
   const returnToPattern = /^\/(?!\/)[A-Za-z0-9/_-]{0,200}$/; // the pattern of the API for return_to
 
-  let failed = $state(false);
-  let googleHref = $state(googleStart);
+  let ready = $state(false);
+  let email = $state('');
+  let message = $state('');
+  let returnTo = '';
 
   onMount(() => {
     const query = new URLSearchParams(location.search);
-    failed = query.has('error');
-    const returnTo = query.get('return_to');
-    if (returnTo && returnToPattern.test(returnTo)) googleHref = `${googleStart}?return_to=${returnTo}`;
+    if (query.get('error') === 'account_not_allowed') {
+      message = `This Google account cannot use Logbook. Use your @${workspaceDomain} account. If you did, ask an administrator.`;
+    } else if (query.has('error')) {
+      message = 'The sign-in did not work. Try again.';
+    }
+    const wanted = query.get('return_to') ?? '';
+    if (returnToPattern.test(wanted)) returnTo = wanted;
+    ready = true;
   });
+
+  function signIn(event: SubmitEvent) {
+    event.preventDefault();
+    const loginHint = email.trim();
+    if (loginHint && !loginHint.toLowerCase().endsWith(`@${workspaceDomain}`)) {
+      message = `Use your @${workspaceDomain} address, or leave this empty.`;
+      return;
+    }
+    const query = new URLSearchParams({
+      ...(loginHint && { login_hint: loginHint }),
+      ...(returnTo && { return_to: returnTo }),
+    });
+    location.href = `/v1/auth/google/start?${query}`; // not a form submit: form-action 'self' also stops the redirect to Google
+  }
 
   async function devLogin() {
     const response = await fetch('/dev/login?user=pilot', { method: 'POST' });
@@ -29,10 +50,16 @@
 
 <main>
   <h1>Sign in to Logbook</h1>
-  {#if failed}
-    <p role="alert">The sign-in did not work. Try again.</p>
+  {#if message}
+    <p role="alert">{message}</p>
   {/if}
-  <p><a href={googleHref} rel="external">Sign in with Google</a></p>
+  <form onsubmit={signIn}>
+    <p>
+      <label for="email">Work email (optional)</label>
+      <input id="email" type="email" autocomplete="username" bind:value={email} />
+    </p>
+    <p><button disabled={!ready}>Sign in with Google</button></p>
+  </form>
   {#if dev}
     <p><button type="button" onclick={devLogin}>Dev login as pilot</button></p>
   {/if}

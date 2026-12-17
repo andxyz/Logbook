@@ -21,7 +21,7 @@ ttl = "${APP_SESSION_TTL:-8h}"
 [auth]
 dev_login_enabled = "${APP_AUTH_DEV_LOGIN:-false}"
 google_redirect_uri = "${APP_GOOGLE_REDIRECT_URI:-}"
-google_workspace_domain = "${APP_GOOGLE_DOMAIN:-andxyz.com}"
+google_workspace_domain = "${APP_GOOGLE_DOMAIN:-andxyz.com}" # the login page of the app has the same domain
 
 [redis]
 url = "${APP_REDIS_URL:-}"

@@ -151,7 +151,7 @@ Steps 1 to 6 do not need part 1. Step 7 needs the client ID and the secret of `l
 - [x] 3. A Google ID token becomes a user
 - [x] 4. The config and the secrets of the Google client
 - [x] 5. `/v1/auth/google/start` and `/v1/auth/google/callback`
-- [ ] 6. The login page
+- [x] 6. The login page
 - [ ] 7. A real login, and the result section after `mise run test_everything` passes
 
 ### Not in this pass

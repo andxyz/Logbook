@@ -38,7 +38,7 @@
   {:else if session === 'signed-in'}
     Signed in. <button type="button" onclick={signOut}>Sign out</button>
   {:else if session === 'signed-out'}
-    Not signed in. <a href={resolve('/(public)/login')}>Sign in</a>
+    Not signed in. <a href="{resolve('/(public)/login')}?return_to={page.url.pathname}">Sign in</a>
   {:else}
     The API did not answer.
   {/if}

@@ -241,7 +241,7 @@ These are browser redirects, not JSON calls.
 | GET    | `/v1/auth/google/callback`                | Finds or creates the user, sets the session, then 302 to the front-end      |
 | POST   | `/v1/auth/logout`                         | Ends the session. Returns 204                                               |
 
-- `app.logbook.com/login` is a front-end page. Its button links to `/v1/auth/google/start`.
+- `app.logbook.com/login` is a front-end page. Its button opens `/v1/auth/google/start`, with the email as `login_hint`.
 - The callback redirects to `return_to`. Without it, the callback redirects to `/` for now. After item 11 of
   `99-future-plans.md`, it redirects to `app.logbook.com/{slug}`, and a user who has not picked a slug goes to
   `/welcome`.
@@ -354,7 +354,7 @@ List and create need the parent logbook. The others do not, because a `tx_id` is
 
 | Front-end route                         | API calls                                                                  |
 |-----------------------------------------|----------------------------------------------------------------------------|
-| `app.logbook.com/login`                 | None. The button links to `/v1/auth/google/start`                          |
+| `app.logbook.com/login`                 | None. The button opens `/v1/auth/google/start`                             |
 | `app.logbook.com/andy`                  | `GET /v1/me`, `GET /v1/logbooks?limit=10`, `GET /v1/logbooks/{id}/txs?limit=5` |
 | `app.logbook.com/andy/lb_...`           | `GET /v1/logbooks/{id}`, `GET /v1/logbooks/{id}/txs`                       |
 | `app.logbook.com/andy/lb_.../tx_...`    | `GET /v1/txs/{id}`, `GET /v1/txs/{id}/versions`                            |
