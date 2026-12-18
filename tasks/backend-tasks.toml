@@ -174,13 +174,19 @@ docker compose --profile app logs app | tail -n 50
 exit 1
 """
 
+[test_diagrams]
+description = "Checks every ```mermaid fence in tracked Markdown files with am verify"
+# Needs the am CLI of agentic-mermaid on this machine. See docs/diagrams.md
+run = "go run bin/mermaid_fences.go verify"
+
 [test_everything]
 description = "Runs every check in order and stops at the first failure"
-# Order: worktree ports, lint, compile, front-end types, front-end build with its size check, tests, e2e for each
+# Order: worktree ports, lint, Mermaid fences, compile, front-end types, front-end build with its size check, tests, e2e for each
 # environment, skipped tests, image build, image smoke test
 run = [
   { task = "setup_worktree_ports" },
   { task = "lint_only" },
+  { task = "test_diagrams" },
   { task = "lint_nginx" },
   { task = "catchall_compile" },
   { task = "test_frontend_types" },
@@ -221,6 +227,11 @@ docker compose up -d --wait postgres nginx
 flyway migrate
 tbls doc --config .config/tbls.yml --rm-dist
 """
+
+[docs_diagrams]
+description = "Renders the ```mermaid fences of Markdown files in the blueprint look, in build-docs/diagrams"
+# Example: mise run docs_diagrams README.md --open
+run = "go run bin/mermaid_fences.go render"
 
 [cleanup_disk]
 description = "Cleanup task to free Colima disk space"

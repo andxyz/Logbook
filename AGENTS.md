@@ -93,6 +93,14 @@ Most examples are for version 2, and some of them fail with no error. Read the
 | `src/params/name.ts` that returns `true` or `false` | `src/params.ts` with `defineParams`. A matcher refuses with `undefined`, and `false` matches |
 | `base` from `$app/paths` | `resolve()` with a route ID |
 
+## Diagrams
+
+- A diagram is a ` ```mermaid ` fence in the Markdown. GitHub draws it. Keep the fence as the only copy of the diagram
+- To render, check or edit a diagram, use the tools of the `agentic-mermaid` MCP server: `execute`, `mutate` and
+  `build`. The user-level `agentic-mermaid-diagram-workflow` skill gives the workflow
+- After a change to a fence, run `mise run test_diagrams`
+- See `docs/diagrams.md` for the local previews and the machine setup
+
 ## App Config Rules
 
 - Give each config key a full, descriptive name in the proper file (.yaml .toml .json etc.)
@@ -113,6 +121,7 @@ These notes are guiding suggestions, not hard rules. Use judgement when a note d
 @.claude/how-we-work/colima-testcontainers.md
 @.claude/how-we-work/worktree-ports.md
 @.claude/how-we-work/push-and-pull-request.md
+@.claude/how-we-work/how-we-write-scripts.md
 
 ## MCP servers: `intellij` and `serena`
 
@@ -121,7 +130,6 @@ These notes are guiding suggestions, not hard rules. Use judgement when a note d
 - Prefer `intellij` for Kotlin navigation and refactoring. It uses the same index as the IDE, so its results are exact
 - Use `serena` when `intellij` cannot do the job, or when `intellij` is not connected
 - Do not use grep, sed or a text replace to rename or move a Kotlin symbol
-@.claude/how-we-work/how-we-write-scripts.md
 
 | Job                           | First choice                                              | Fallback                                |
 |-------------------------------|-----------------------------------------------------------|-----------------------------------------|
