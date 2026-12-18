@@ -171,6 +171,7 @@ private fun nextService(km: Int? = null, date: LocalDate? = null) = NextService 
 fun demoCast(seededAt: Instant): List<DemoUser> =
   with(DemoClock(seededAt)) { listOf(user("first-logbook"), familyMan(), retired(), vanlife(), biker(), homeOffice(), pilot()) }
 
+/** Guile Says: "Go home and be a family man!" */
 private fun DemoClock.familyMan(): DemoUser {
   val oilChangeDay = daysAgo(11)
   val tiresInstalled = last(Month.NOVEMBER, 15)
