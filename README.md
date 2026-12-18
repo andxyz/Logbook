@@ -2,7 +2,7 @@
 
 ## Timeline
 
-Each date is the day of the first commit for that feature or decision.
+Loosey Goosey Timeline for mere mortals
 
 ```mermaid
 timeline
