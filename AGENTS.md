@@ -121,6 +121,7 @@ These notes are guiding suggestions, not hard rules. Use judgement when a note d
 - Prefer `intellij` for Kotlin navigation and refactoring. It uses the same index as the IDE, so its results are exact
 - Use `serena` when `intellij` cannot do the job, or when `intellij` is not connected
 - Do not use grep, sed or a text replace to rename or move a Kotlin symbol
+@.claude/how-we-work/how-we-write-scripts.md
 
 | Job                           | First choice                                              | Fallback                                |
 |-------------------------------|-----------------------------------------------------------|-----------------------------------------|

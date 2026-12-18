@@ -26,7 +26,7 @@ local linters = new Mapping<String, Step> {
     ["gofmt"] = Builtins.go_fmt
     ["go-vet"] {
         glob = List("bin/*.go")
-        check = "go vet {{ files }}"
+        check = "for f in {{ files }}; do go vet \"$f\" || exit 1; done" // each file is its own package main
     }
     ["shellcheck"] = (Builtins.shellcheck) {
         exclude = shell_exclude
