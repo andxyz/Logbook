@@ -57,12 +57,36 @@ job, and the local tools of agentic-mermaid do every job that we need.
 - Do not register the hosted MCP endpoint in Claude Code or in any other client, also when an agentic-mermaid doc or
   skill suggests it.
 - The local MCP server runs over stdio. We do not start its opt-in HTTP transport.
-- Reading the public docs of agentic-mermaid sends no diagram source, so that is fine. An agent gets the operating
-  guide of the installed version from `am --agent-instructions`.
+- An agent reads the operating guide from `am --agent-instructions`, and the docs from the `docs/` folder that the
+  installed package ships. It does not need the website.
 
-We checked version 0.5.6 for outbound calls. The only network module in the installed package is `http`, for the
-opt-in HTTP transport. Each `agentic-mermaid.dev` URL in the package is a doc link, a schema ID or help text, and no
-code requests it. The local `editor.html` has no `agentic-mermaid.dev` URL, and it loads its fonts from the clone.
+### How we enforce it
+
+Written rules can be missed, so three blocks back them up on each machine:
+
+1. The agent skill is a local copy without the hosted channel. The upstream skill lists the hosted MCP as one of
+   three channels and links `references/hosted-mcp.md`, which has request examples for the hosted endpoint. Our copy
+   deletes that file and its link, and it names only the local MCP server and `am`.
+2. Claude Code refuses the domain. `~/.claude/settings.json` has the deny rules
+   `WebFetch(domain:agentic-mermaid.dev)`, `WebFetch(domain:*.agentic-mermaid.dev)` and `Bash(*agentic-mermaid.dev*)`.
+   The Bash rule refuses every shell command that names the domain, also a `grep` for it.
+3. The machine cannot reach the domain. `/etc/hosts` maps `agentic-mermaid.dev` and `www.agentic-mermaid.dev` to
+   `0.0.0.0` and `::`. This also blocks browsers and every other program.
+
+### What we checked in 0.5.6
+
+- The mise tasks: `test_diagrams` and `docs_diagrams` ran with a Node preload that logs and refuses every socket,
+  DNS lookup, HTTP request and `fetch`. Seven `am` runs made no network attempt. Both tasks also passed inside a
+  `sandbox-exec` profile that blocks all outbound traffic except localhost.
+- The MCP server: a stdio session with the same preload called `execute`, `render_png` and `describe`, and made no
+  network attempt. Code that `execute` runs sees no `fetch`, `require`, `process` or `XMLHttpRequest`, so it cannot
+  send a diagram anywhere.
+- The installed package: its only network module is `http`, for the opt-in HTTP transport. Each `agentic-mermaid.dev`
+  URL in it is a doc link, a schema ID or help text, and no code requests it.
+- The local editor: headless Chromium opened `editor.html` with the README timeline and went through all 16 styles.
+  It made no request outside the local files. "Copy link" copies the local page address. The editor keeps its strict
+  security policy, so it never adds a Google Fonts `@import`. "Report an issue" is a plain link to GitHub with no
+  diagram in it.
 
 ## Where agentic-mermaid lives
 
@@ -73,7 +97,7 @@ Each part is on the developer's machine. `docs/diagrams.md` has the setup steps.
 | `am` CLI              | A global mise npm tool in `~/.config/mise/config.toml`                  | The mise entry, `0.5.6`            |
 | Live editor           | A clone at `~/code/personal/agentic-mermaid`, built with Bun            | The checked-out tag, `v0.5.6`      |
 | MCP server            | User scope in Claude Code, started with `mise exec`                     | The mise entry                     |
-| Agent skill           | A link from `~/.claude/skills/` into the clone                          | The checked-out tag                |
+| Agent skill           | A copy in `~/.claude/skills/`, without the hosted channel               | The tag of the clone at copy time  |
 
 The MCP definition follows the stdio sample in the agentic-mermaid docs. The sample starts the server with `npx`. We
 start the same bin with `mise exec`, so the server uses the CLI install and the version is in one place.
@@ -88,15 +112,16 @@ The mise npm backend refuses a package with fewer than 1,000 weekly downloads. O
 - Two renderers read the same fence. `am verify` can accept a fence that GitHub cannot draw, or the other way. Look
   at a changed diagram with `go-grip <file>.md` too, which draws it like GitHub.
 - `test_everything` needs `am` on the machine. Without it, `test_diagrams` stops and points to `docs/diagrams.md`.
-- The developer keeps two versions in step by hand: the mise entry and the tag of the clone. The skill follows the
-  clone.
+- The developer keeps three things in step by hand: the mise entry, the tag of the clone and the copy of the skill.
+  After an upgrade, the developer copies the skill again and removes the hosted channel again.
 - `am` 0.5.6 has no `--version` flag. `mise ls npm:agentic-mermaid` shows the version.
 - The README timeline has 12 `LABEL_OVERFLOW` warnings, because its event labels are longer than 40 characters. They
   do not stop the check.
 - `mise exec` reads the mise config of the folder where Claude starts. In a folder with an untrusted config, the MCP
   server can fail to start until `mise trust` runs there.
-- After each upgrade of agentic-mermaid, a developer checks the new version for outbound calls again, as in "Only the
-  local tools".
+- After each upgrade of agentic-mermaid, a developer runs the checks of "What we checked in 0.5.6" again on the new
+  version.
+- The `/etc/hosts` block also stops a developer from reading the agentic-mermaid website in a browser.
 
 ## Sources
 

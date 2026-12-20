@@ -56,11 +56,29 @@ You do these steps one time on each machine.
 
    The server uses the `am` install of step 1. If Claude starts in a folder with an untrusted mise config, the server
    can fail to start. Run `mise trust` in that folder.
-5. Add the agent skill at user level:
+5. Copy the agent skill to user level, and remove its hosted channel:
 
    ```sh
-   ln -s ~/code/personal/agentic-mermaid/skills/agentic-mermaid-diagram-workflow \
-     ~/.claude/skills/agentic-mermaid-diagram-workflow
+   cp -R ~/code/personal/agentic-mermaid/skills/agentic-mermaid-diagram-workflow ~/.claude/skills/
+   rm ~/.claude/skills/agentic-mermaid-diagram-workflow/references/hosted-mcp.md
+   ```
+
+   In the copy of `SKILL.md`, delete the "Hosted MCP" line and the hosted operating guide line. Add a line that says
+   to use only the local MCP server and `am`. Do this step again after each upgrade.
+6. Make Claude Code refuse the domain. Add these rules to `permissions.deny` in `~/.claude/settings.json`:
+
+   ```json
+   "WebFetch(domain:agentic-mermaid.dev)",
+   "WebFetch(domain:*.agentic-mermaid.dev)",
+   "Bash(*agentic-mermaid.dev*)"
+   ```
+
+7. Block the domain for the whole machine:
+
+   ```sh
+   printf '0.0.0.0 agentic-mermaid.dev www.agentic-mermaid.dev\n:: agentic-mermaid.dev www.agentic-mermaid.dev\n' \
+     | sudo tee -a /etc/hosts
+   sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder
    ```
 
 Use only these local tools. Never use the hosted MCP endpoint or the editor at `agentic-mermaid.dev`, or a share link
