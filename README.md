@@ -44,6 +44,7 @@ timeline
 - [Zero-downtime database migrations](docs/arch-decision-record/db-zero-downtime.md)
 - [SQL with SQLDelight](docs/arch-decision-record/db-sqldelight.md)
 - [Front-end as three SvelteKit apps in a pnpm workspace](docs/arch-decision-record/frontend-sveltekit-apps.md)
+- [Diagrams as Mermaid fences, checked with agentic-mermaid](docs/arch-decision-record/docs-mermaid-diagrams.md)
 
 ## Outline
 
