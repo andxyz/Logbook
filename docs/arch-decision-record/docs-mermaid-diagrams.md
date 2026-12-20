@@ -44,6 +44,26 @@ the look for previews, the live editor and the SVG or PNG files that a developer
 Agents work with diagrams through the tools of the `agentic-mermaid` MCP server (`execute`, `mutate`, `build`), not
 through `am` in a shell. `AGENTS.md` says so.
 
+## Only the local tools
+
+The diagram source stays on our machines. We do not send our data to a third party when a local tool does the same
+job, and the local tools of agentic-mermaid do every job that we need.
+
+- Use only the local tools: the `am` CLI, the local MCP server over stdio, and the `editor.html` that the clone
+  builds.
+- Never use the hosted services of agentic-mermaid: the MCP endpoint `https://agentic-mermaid.dev/mcp`, the editor at
+  `https://agentic-mermaid.dev/editor`, or a share link to that editor. Each hosted call sends the diagram source to
+  that server, and the server can keep a result in its cache for up to 24 hours.
+- Do not register the hosted MCP endpoint in Claude Code or in any other client, also when an agentic-mermaid doc or
+  skill suggests it.
+- The local MCP server runs over stdio. We do not start its opt-in HTTP transport.
+- Reading the public docs of agentic-mermaid sends no diagram source, so that is fine. An agent gets the operating
+  guide of the installed version from `am --agent-instructions`.
+
+We checked version 0.5.6 for outbound calls. The only network module in the installed package is `http`, for the
+opt-in HTTP transport. Each `agentic-mermaid.dev` URL in the package is a doc link, a schema ID or help text, and no
+code requests it. The local `editor.html` has no `agentic-mermaid.dev` URL, and it loads its fonts from the clone.
+
 ## Where agentic-mermaid lives
 
 Each part is on the developer's machine. `docs/diagrams.md` has the setup steps.
@@ -62,9 +82,6 @@ The mise npm backend refuses a package with fewer than 1,000 weekly downloads. O
 769, so its mise entry has `allow_low_downloads = true`. Before that, we checked the package: its npm `repository` is
 `adewale/agentic-mermaid`, its maintainer owns that repo, and 0.5.6 has SLSA provenance.
 
-Privacy: the hosted editor and MCP at `agentic-mermaid.dev` send the diagram source to that server. The local setup
-keeps the source on the machine.
-
 ## What this costs
 
 - GitHub shows its own Mermaid look, not `blueprint`. A reader on GitHub sees no change.
@@ -78,6 +95,8 @@ keeps the source on the machine.
   do not stop the check.
 - `mise exec` reads the mise config of the folder where Claude starts. In a folder with an untrusted config, the MCP
   server can fail to start until `mise trust` runs there.
+- After each upgrade of agentic-mermaid, a developer checks the new version for outbound calls again, as in "Only the
+  local tools".
 
 ## Sources
 
@@ -90,5 +109,6 @@ keeps the source on the machine.
 - [agentic-mermaid: CLI help](https://github.com/adewale/agentic-mermaid/blob/v0.5.6/src/cli/help.ts) and
   [`renderMarkdownBlocks`](https://github.com/adewale/agentic-mermaid/blob/v0.5.6/src/cli/index.ts)
 - [agentic-mermaid: `blueprint` style](https://github.com/adewale/agentic-mermaid/blob/v0.5.6/src/scene/style-registry.ts)
+- [agentic-mermaid: MCP privacy notice](https://github.com/adewale/agentic-mermaid/blob/v0.5.6/docs/MCP-PRIVACY.md)
 - [GitHub: creating diagrams](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams)
 - `docs/diagrams.md`

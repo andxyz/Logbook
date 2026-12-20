@@ -63,5 +63,6 @@ You do these steps one time on each machine.
      ~/.claude/skills/agentic-mermaid-diagram-workflow
    ```
 
-The hosted editor and MCP at `agentic-mermaid.dev` send the diagram source to that server. This setup keeps the
-source on your machine.
+Use only these local tools. Never use the hosted MCP endpoint or the editor at `agentic-mermaid.dev`, or a share link
+to that editor. Each one sends the diagram source to that server. See "Only the local tools" in
+`docs/arch-decision-record/docs-mermaid-diagrams.md`.

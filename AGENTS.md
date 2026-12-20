@@ -98,6 +98,8 @@ Most examples are for version 2, and some of them fail with no error. Read the
 - A diagram is a ` ```mermaid ` fence in the Markdown. GitHub draws it. Keep the fence as the only copy of the diagram
 - To render, check or edit a diagram, use the tools of the `agentic-mermaid` MCP server: `execute`, `mutate` and
   `build`. The user-level `agentic-mermaid-diagram-workflow` skill gives the workflow
+- Use only the local agentic-mermaid tools. Never send a diagram to `agentic-mermaid.dev`: not its MCP endpoint, its
+  editor or a share link. See "Only the local tools" in `docs/arch-decision-record/docs-mermaid-diagrams.md`
 - After a change to a fence, run `mise run test_diagrams`
 - See `docs/diagrams.md` for the local previews and the machine setup
 
