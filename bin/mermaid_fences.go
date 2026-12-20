@@ -56,7 +56,7 @@ func main() {
 func verify(am string, files []string) error {
 	if len(files) == 0 {
 		var err error
-		if files, err = trackedFilesWithFences(); err != nil {
+		if files, err = trackedFilesNamingMermaid(); err != nil {
 			return err
 		}
 	}
@@ -107,8 +107,11 @@ func warningDetails(w map[string]any) string {
 	sort.Strings(keys)
 	var details strings.Builder
 	for _, k := range keys {
-		value, _ := json.Marshal(w[k])
-		fmt.Fprintf(&details, " %s=%s", k, value)
+		var value bytes.Buffer
+		encoder := json.NewEncoder(&value)
+		encoder.SetEscapeHTML(false) // keep -> readable in messages about arrows
+		_ = encoder.Encode(w[k])
+		fmt.Fprintf(&details, " %s=%s", k, bytes.TrimSpace(value.Bytes()))
 	}
 	return details.String()
 }
@@ -211,7 +214,8 @@ pre { color: #b00020; white-space: pre-wrap; }
 </html>
 `))
 
-func trackedFilesWithFences() ([]string, error) {
+// trackedFilesNamingMermaid picks files by text, not by fence, so am's own Markdown reader decides what is a diagram.
+func trackedFilesNamingMermaid() ([]string, error) {
 	out, err := exec.Command("git", "ls-files", "-z", "*.md").Output()
 	if err != nil {
 		return nil, fmt.Errorf("git ls-files: %w", err)
@@ -221,11 +225,11 @@ func trackedFilesWithFences() ([]string, error) {
 		if file == "" {
 			continue
 		}
-		fences, err := mermaidFences(file)
+		data, err := os.ReadFile(file)
 		if err != nil {
 			return nil, err
 		}
-		if len(fences) > 0 {
+		if bytes.Contains(bytes.ToLower(data), []byte("mermaid")) {
 			files = append(files, file)
 		}
 	}

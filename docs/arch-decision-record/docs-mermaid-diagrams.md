@@ -30,13 +30,15 @@ commit rendered images.
 
 agentic-mermaid checks the fences and draws local previews:
 
-- `mise run test_diagrams` runs `am verify --markdown --style blueprint` on each tracked Markdown file with a fence. A
-  block with an error stops the task. A warning, such as `LABEL_OVERFLOW`, prints and does not stop it.
-  `test_everything` runs it after `lint_only`.
+- `mise run test_diagrams` runs `am verify --markdown --style blueprint` on each tracked Markdown file that contains
+  the word `mermaid`. `am` then decides which blocks are diagrams, with the same Markdown rules as GitHub, so a fence
+  after an HTML comment or a `<pre>` block is still checked. A block with an error stops the task. A warning, such as
+  `LABEL_OVERFLOW`, prints and does not stop it. `test_everything` runs it after `lint_only`.
 - `mise run docs_diagrams <file>.md --open` renders each fence to an SVG in `build-docs/diagrams/`, with an
   `index.html`.
 - `bin/mermaid_fences.go` does both jobs. It is a Go program, as `.claude/how-we-work/how-we-write-scripts.md` asks.
-  It finds the fences with its own line scanner, because `am render-markdown` in 0.5.6 ignores `--style`.
+  For the previews, it finds the fences with its own line scanner, because `am render-markdown` in 0.5.6 ignores
+  `--style`. That scanner does not know HTML blocks, so a preview can show a diagram that sits in an HTML comment.
 
 The local look is `blueprint`: white lines on Prussian blue, with a drafting grid and the Share Tech Mono font. It is
 the look for previews, the live editor and the SVG or PNG files that a developer exports by hand.

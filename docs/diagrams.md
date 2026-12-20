@@ -9,8 +9,9 @@ each developer's machine, not in this repo.
 ## Write and check a diagram
 
 1. Write or change the ` ```mermaid ` fence in the Markdown file.
-2. Run `mise run test_diagrams`. It runs `am verify` on each fence in the tracked Markdown files. A fence that fails
-   stops the task, and `test_everything` runs it too. Warnings, such as `LABEL_OVERFLOW`, print but do not stop it.
+2. Run `mise run test_diagrams`. It runs `am verify` on each tracked Markdown file that contains the word `mermaid`.
+   A fence that fails stops the task, and `test_everything` runs it too. Warnings, such as `LABEL_OVERFLOW`, print but
+   do not stop it.
 3. Look at the diagram. You can look at it in three ways:
    - The GitHub look: `go-grip <file>.md`.
    - The blueprint look: `mise run docs_diagrams <file>.md --open`. It writes one SVG for each fence and an
