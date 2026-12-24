@@ -60,7 +60,9 @@ An `Internal` app needs no review by Google.
 
 1. Sign in to <https://console.cloud.google.com> and accept the terms. The first sign-in makes your organization.
 2. Open `Manage resources` and click `Create project`. Name it `logbook-dev`.
-3. In `Parent resource`, choose `andxyz.com`, not `No organization`.
+3. In `Parent resource`, choose `andxyz.com`, not `No organization`. If the page says that you do not have the
+   `resourcemanager.projects.create` permission, a super administrator opens `IAM & Admin` > `IAM` for `andxyz.com`
+   and gives your account the roles `Organization Administrator` and `Project Creator`.
 4. Do steps 2 and 3 again for `logbook-prod`. Google's policy asks for one project for each deployment tier.
 
 Staging gets its own project, `logbook-staging`, when you first deploy it. Until then staging does not boot.
@@ -152,7 +154,7 @@ Steps 1 to 6 do not need part 1. Step 7 needs the client ID and the secret of `l
 - [x] 4. The config and the secrets of the Google client
 - [x] 5. `/v1/auth/google/start` and `/v1/auth/google/callback`
 - [x] 6. The login page
-- [ ] 7. A real login, and the result section after `mise run test_everything` passes
+- [x] 7. A real login with `logbook-dev`, and the result section after `mise run test_everything` passes
 
 ### Not in this pass
 
@@ -333,8 +335,20 @@ The page:
 
 #### 7. Result
 
-- Sign in by hand, as in "Checks". Add the result section here.
-- `planning/99-future-plans.md`: what items 8, 9 and 10 still need.
+On 2026-12-24, with the `logbook-dev` client in the worktree of slot 11, the five checks by hand in "Checks" passed:
+the cancel at Google, the sign-in, the sign-out, the sign-in with an empty input, and `org_internal` for a Gmail account.
+`mise run test_everything` passes.
+
+Part 1 needed one fix: `Create project` refused `andxyz.com` until the account had `Project Creator`. Section B now
+says so.
+
+Not done yet:
+
+- `logbook-prod`: sections B to E. The first prod deploy with commit 4 does not boot without its values in Vault.
+- `logbook-staging`, when staging is first deployed.
+- Each other worktree, after it gets these commits: `mise run app_stop` and `mise run app_services_only` one time.
+
+`planning/99-future-plans.md` has what items 8, 9 and 10 still need.
 
 ### Code to reuse
 
