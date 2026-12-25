@@ -6,5 +6,5 @@
   <title>Error {page.status} | Logbook</title>
 </svelte:head>
 
-<h1>Error {page.status}</h1>
+<h1 class="text-2xl font-semibold">Error {page.status}</h1>
 <p>{page.error?.message}</p>

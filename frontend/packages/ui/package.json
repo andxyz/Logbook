@@ -9,7 +9,7 @@
       "svelte": "./src/index.ts",
       "default": "./src/index.ts"
     },
-    "./tokens.css": "./src/tokens.css",
+    "./theme.css": "./src/theme.css",
     "./paths": "./src/paths.ts"
   },
   "scripts": {

@@ -10,20 +10,12 @@
   });
 </script>
 
-<nav aria-label="Sites">
+<nav class="flex gap-4 py-4" aria-label="Sites">
   {#if current === 'www'}
-    <a href="/login" rel="external">Sign in</a>
+    <a class="text-accent underline" href="/login" rel="external">Sign in</a>
   {:else}
-    {#if current !== 'app'}<a href="/" rel="external">App</a>{/if}
-    {#if current !== 'admin'}<a href="/admin" rel="external">Admin</a>{/if}
-    {#if wwwOrigin}<a href="{wwwOrigin}/" rel="external">Public site</a>{/if}
+    {#if current !== 'app'}<a class="text-accent underline" href="/" rel="external">App</a>{/if}
+    {#if current !== 'admin'}<a class="text-accent underline" href="/admin" rel="external">Admin</a>{/if}
+    {#if wwwOrigin}<a class="text-accent underline" href="{wwwOrigin}/" rel="external">Public site</a>{/if}
   {/if}
 </nav>
-
-<style>
-  nav {
-    display: flex;
-    gap: var(--space);
-    padding: var(--space) 0;
-  }
-</style>

@@ -353,7 +353,7 @@ them.
 
 Foundation: the look and the rules
 
-- [ ] S1. Tailwind CSS 4 and the theme, in the three apps
+- [x] S1. Tailwind CSS 4 and the theme, in the three apps
 - [ ] S2. The contrast check of the theme
 - [ ] S3. The stage folders and the lint rules of the stages
 

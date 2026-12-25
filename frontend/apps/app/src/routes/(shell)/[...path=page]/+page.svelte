@@ -29,16 +29,22 @@
   <title>Logbook app</title>
 </svelte:head>
 
-<h1>Logbook app</h1>
+<h1 class="text-2xl font-semibold">Logbook app</h1>
 <p>Path: <code>{page.url.pathname}</code></p>
 
 <p data-session={session}>
   {#if session === 'checking'}
     Checking the session.
   {:else if session === 'signed-in'}
-    Signed in. <button type="button" onclick={signOut}>Sign out</button>
+    Signed in. <button
+      type="button"
+      class="min-h-11 rounded-md border border-border bg-surface-raised px-4 font-medium disabled:opacity-50"
+      onclick={signOut}
+    >
+      Sign out
+    </button>
   {:else if session === 'signed-out'}
-    Not signed in. <a href="{resolve('/(public)/login')}?return_to={page.url.pathname}">Sign in</a>
+    Not signed in. <a class="text-accent underline" href="{resolve('/(public)/login')}?return_to={page.url.pathname}">Sign in</a>
   {:else}
     The API did not answer.
   {/if}

@@ -1,0 +1,35 @@
+@theme static {
+  --color-*: initial;
+  --color-surface: #121212;
+  --color-surface-raised: #262626;
+  --color-on-surface: #f2f2f2;
+  --color-on-surface-muted: #a8a8a8;
+  --color-border: #8a8a8a;
+  --color-accent: #8ab4f8;
+  --color-on-accent: #121212;
+  --color-danger-surface: #3a1d1b;
+  --color-on-danger-surface: #ffdad6;
+  --color-danger-icon: #ffb4ab;
+  --color-focus: #8ab4f8;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-*: initial;
+  --radius-sm: 0.3125rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    color: var(--color-on-surface);
+    background: var(--color-surface);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}

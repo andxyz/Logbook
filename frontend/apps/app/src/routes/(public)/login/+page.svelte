@@ -48,19 +48,37 @@
   <title>Sign in | Logbook</title>
 </svelte:head>
 
-<main>
-  <h1>Sign in to Logbook</h1>
+<main class="mx-auto max-w-2xl space-y-4 p-4">
+  <h1 class="text-2xl font-semibold">Sign in to Logbook</h1>
   {#if message}
     <p role="alert">{message}</p>
   {/if}
-  <form onsubmit={signIn}>
+  <form class="space-y-4" onsubmit={signIn}>
     <p>
       <label for="email">Work email (optional)</label>
-      <input id="email" type="email" autocomplete="username" bind:value={email} />
+      <input
+        id="email"
+        class="min-h-11 rounded-md border border-border bg-surface-raised px-3"
+        type="email"
+        autocomplete="username"
+        bind:value={email}
+      />
     </p>
-    <p><button disabled={!ready}>Sign in with Google</button></p>
+    <p>
+      <button class="min-h-11 rounded-md border border-border bg-surface-raised px-4 font-medium disabled:opacity-50" disabled={!ready}>
+        Sign in with Google
+      </button>
+    </p>
   </form>
   {#if dev}
-    <p><button type="button" onclick={devLogin}>Dev login as pilot</button></p>
+    <p>
+      <button
+        type="button"
+        class="min-h-11 rounded-md border border-border bg-surface-raised px-4 font-medium disabled:opacity-50"
+        onclick={devLogin}
+      >
+        Dev login as pilot
+      </button>
+    </p>
   {/if}
 </main>

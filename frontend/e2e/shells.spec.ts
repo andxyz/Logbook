@@ -33,13 +33,21 @@ const isSameDocument = (page: Page) => page.evaluate(() => 'sameDocument' in win
 
 test('the public site is prerendered and its runtime starts', async ({ page, request }) => {
   const html = await (await request.get(`${wwwUrl}/`)).text();
-  expect(html).toContain('<h1>Logbook</h1>');
+  expect(html).toMatch(/<h1[^>]*>(<!--.*?-->)*Logbook(<!--.*?-->)*<\/h1>/);
 
   const runtime = page.waitForResponse((response) => response.url().includes('/_app/immutable/entry/app.') && response.ok());
   await page.goto(`${wwwUrl}/`);
   await runtime;
   expect(await appName(page)).toBe('www');
   await expect(page).toHaveTitle('Logbook');
+});
+
+test('the three apps are dark with a light system setting', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  for (const url of [`${wwwUrl}/`, '/', '/login', '/admin']) {
+    await page.goto(url);
+    await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(18, 18, 18)');
+  }
 });
 
 test('the public site sends a visitor to the login page of the app host', async ({ page }) => {
