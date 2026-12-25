@@ -44,6 +44,12 @@ description = "Setup task to download the Chromium of Playwright for test_browse
 depends = [ "setup_frontend_deps" ]
 run = "pnpm --dir frontend exec playwright install chromium --only-shell"
 
+[test_frontend_stories]
+description = "Runs each story as a test in Chromium. An accessibility violation is a failure"
+depends = [ "setup_frontend_browser" ]
+env = { STORYBOOK_DISABLE_TELEMETRY = "true" }
+run = "pnpm --dir frontend --filter @logbook/app run test:stories"
+
 [test_browser]
 description = "Runs the Playwright smoke test of the front-end apps through nginx. Start the Kotlin app first, as for test_hurl"
 depends = [

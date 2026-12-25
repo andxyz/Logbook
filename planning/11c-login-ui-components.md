@@ -361,7 +361,7 @@ Tools: the playground and the tests
 
 - [x] S4. Storybook 11 with the stories of `AppNav`
 - [x] S5. The `Tokens` page
-- [ ] S6. Story tests
+- [x] S6. Story tests
 - [ ] S7. Snapshot tests: ARIA, axe and reflow, then screenshots
 
 Components: each one goes into a page
@@ -486,7 +486,8 @@ After this commit, each story is a test, and an accessibility violation is a fai
 
 - `vitest`, `@vitest/browser-playwright`, `@storybook/addon-vitest` and `@storybook/addon-a11y`.
 - `apps/app/vitest.config.ts` with the project `storybook`, and `a11y.test: 'error'` in `preview.ts`.
-- To prove: Vitest also reads Vite plugins, so `logbook-dev-server` must stay out of its config too.
+- `vitest.config.ts` names the Tailwind and SvelteKit plugins itself. If it extends `vite.config.ts`, it also gets
+  `logbook-dev-server`, which must stay out here too.
 - The stories of `AppNav` get a `play` function that reaches each link with the keyboard.
 - New task `test_frontend_stories`, and its place in `test_everything`.
 

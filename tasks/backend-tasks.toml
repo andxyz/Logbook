@@ -185,8 +185,8 @@ run = "go run bin/mermaid_fences.go verify"
 
 [test_everything]
 description = "Runs every check in order and stops at the first failure"
-# Order: worktree ports, lint, Mermaid fences, compile, front-end types and contrast, front-end build with its size check, tests, e2e for
-# each environment, skipped tests, image build, image smoke test
+# Order: worktree ports, lint, Mermaid fences, compile, front-end types and contrast, front-end build with its size check, story tests, tests,
+# e2e for each environment, skipped tests, image build, image smoke test
 run = [
   { task = "setup_worktree_ports" },
   { task = "lint_only" },
@@ -196,6 +196,7 @@ run = [
   { task = "test_frontend_types" },
   { task = "test_frontend_token_contrast" },
   { task = "test_frontend_bundle_size" },
+  { task = "test_frontend_stories" },
   { task = "test_unit --rerun" },
   { task = "test_e2e_all" },
   { task = "catchall_test_no_skips" },

@@ -7,6 +7,7 @@ const surface = getComputedStyle(document.documentElement).getPropertyValue('--c
 export default {
   tags: ['autodocs'],
   parameters: {
+    a11y: { test: 'error' },
     docs: { theme: create({ base: 'dark', appBg: surface, appContentBg: surface, appPreviewBg: surface }) },
   },
 } satisfies Preview;

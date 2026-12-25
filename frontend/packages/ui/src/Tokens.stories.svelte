@@ -26,16 +26,18 @@
   const spacing = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--spacing'));
 </script>
 
-{#snippet row(name: string, value: string)}
-  <dt><code>{name}</code></dt>
-  <dd style:color="var(--color-on-surface-muted)"><code>{value}</code></dd>
+{#snippet token(name: string, value: string, look: string, style: string, text = '')}
+  <div>
+    <dt><code>{name}</code></dt>
+    <dd class="value"><code>{value}</code></dd>
+    <dd class="sample {look}" {style}>{text}</dd>
+  </div>
 {/snippet}
 
 <Story name="Colors" asChild>
   <dl class="tokens">
     {#each readTokens('--color-') as { name, value } (name)}
-      <div class="swatch" style:background="var({name})"></div>
-      {@render row(name, value)}
+      {@render token(name, value, 'swatch', `background: var(${name})`)}
     {/each}
   </dl>
 </Story>
@@ -43,12 +45,10 @@
 <Story name="Type" asChild>
   <dl class="tokens">
     {#each readTokens('--font-').filter(({ name }) => !name.includes('weight')) as { name, value } (name)}
-      <div style:font-family="var({name})">Logbook 0123</div>
-      {@render row(name, value)}
+      {@render token(name, value, '', `font-family: var(${name})`, 'Logbook 0123')}
     {/each}
     {#each readTokens('--text-') as { name, value } (name)}
-      <div style:font-size="var({name})" style:line-height="var({name}--line-height)">Logbook</div>
-      {@render row(name, value)}
+      {@render token(name, value, '', `font-size: var(${name}); line-height: var(${name}--line-height)`, 'Logbook')}
     {/each}
   </dl>
 </Story>
@@ -56,8 +56,7 @@
 <Story name="Space" asChild>
   <dl class="tokens">
     {#each spaces as space (space)}
-      <div class="bar" style:width="calc(var(--spacing) * {space})"></div>
-      {@render row(`${space}`, `${space * spacing}rem`)}
+      {@render token(`${space}`, `${space * spacing}rem`, 'bar', `width: calc(var(--spacing) * ${space})`)}
     {/each}
   </dl>
 </Story>
@@ -65,8 +64,7 @@
 <Story name="Radius" asChild>
   <dl class="tokens">
     {#each readTokens('--radius-') as { name, value } (name)}
-      <div class="swatch" style:border-radius="var({name})"></div>
-      {@render row(name, value)}
+      {@render token(name, value, 'swatch', `border-radius: var(${name})`)}
     {/each}
   </dl>
 </Story>
@@ -89,7 +87,21 @@
     display: grid;
     grid-template-columns: auto auto 1fr;
     gap: 0.75rem 1.5rem;
+  }
+
+  .tokens > div {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
     align-items: center;
+  }
+
+  .value {
+    color: var(--color-on-surface-muted);
+  }
+
+  .sample {
+    order: -1;
   }
 
   .swatch {

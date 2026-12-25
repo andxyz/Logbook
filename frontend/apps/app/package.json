@@ -9,21 +9,26 @@
     "prepare": "svelte-kit sync || echo ''",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "storybook": "storybook dev --no-open",
-    "storybook:build": "storybook build --output-dir ../../storybook-static"
+    "storybook:build": "storybook build --output-dir ../../storybook-static",
+    "test:stories": "vitest run --project storybook"
   },
   "dependencies": {
     "@logbook/ui": "workspace:*"
   },
   "devDependencies": {
+    "@storybook/addon-a11y": "catalog:devCatalog",
     "@storybook/addon-docs": "catalog:devCatalog",
+    "@storybook/addon-vitest": "catalog:devCatalog",
     "@storybook/sveltekit": "catalog:devCatalog",
     "@sveltejs/adapter-static": "catalog:devCatalog",
     "@sveltejs/kit": "catalog:devCatalog",
     "@sveltejs/vite-plugin-svelte": "catalog:devCatalog",
+    "@vitest/browser-playwright": "catalog:devCatalog",
     "storybook": "catalog:devCatalog",
     "svelte": "catalog:devCatalog",
     "svelte-check": "catalog:devCatalog",
     "typescript": "catalog:devCatalog",
-    "vite": "catalog:devCatalog"
+    "vite": "catalog:devCatalog",
+    "vitest": "catalog:devCatalog"
   }
 }
