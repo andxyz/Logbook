@@ -9,6 +9,7 @@
   const returnToPattern = /^\/(?!\/)[A-Za-z0-9/_-]{0,200}$/; // the pattern of the API for return_to
 
   let ready = $state(false);
+  let loading = $state(false);
   let error = $state<'account_not_allowed' | 'login_failed' | null>(null);
   let button: GoogleSignInButton;
   let returnTo = '';
@@ -23,7 +24,12 @@
     if (matchMedia('(any-pointer: fine)').matches) button.focus();
   });
 
+  function endLoading(event: PageTransitionEvent) {
+    if (event.persisted) loading = false; // the back button shows the page as it was, with the spinner
+  }
+
   function signIn() {
+    loading = true;
     const query = new URLSearchParams(returnTo ? { return_to: returnTo } : {});
     location.href = `/v1/auth/google/start?${query}`;
   }
@@ -38,6 +44,8 @@
   <title>Sign in | Logbook</title>
 </svelte:head>
 
+<svelte:window onpageshow={endLoading} />
+
 <main class="mx-auto max-w-2xl space-y-4 p-4">
   <Heading>Sign in to Logbook</Heading>
   {#if error}
@@ -49,7 +57,7 @@
       {/if}
     </Alert>
   {/if}
-  <GoogleSignInButton bind:this={button} disabled={!ready} onclick={signIn} />
+  <GoogleSignInButton bind:this={button} disabled={!ready} {loading} onclick={signIn} />
   {#if error !== 'account_not_allowed'}
     <Text size="sm" tone="muted">Use your @{workspaceDomain} account.</Text>
   {/if}

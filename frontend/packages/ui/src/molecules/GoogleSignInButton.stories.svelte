@@ -13,7 +13,7 @@
   });
 </script>
 
-{#snippet template(args: { disabled?: boolean; onclick?: () => void })}
+{#snippet template(args: { disabled?: boolean; loading?: boolean; onclick?: () => void })}
   <div style="max-width: 21rem"><GoogleSignInButton {...args} /></div>
 {/snippet}
 
@@ -40,3 +40,17 @@
   }}
 />
 <Story name="Disabled" args={{ disabled: true }} {template} />
+<Story
+  name="Loading"
+  args={{ loading: true }}
+  {template}
+  play={async ({ args, canvas }) => {
+    const button = canvas.getByRole('button', { name: 'Opening Google…' });
+    await expect(button).toHaveAttribute('aria-busy', 'true');
+    button.focus();
+    await expect(button).toHaveFocus();
+    button.click();
+    await expect(args.onclick).not.toHaveBeenCalled();
+    button.blur();
+  }}
+/>

@@ -176,6 +176,26 @@ test('the button has the focus after the load, and Enter starts the login', asyn
   expect(starts.map((start) => Object.fromEntries(start))).toEqual([{}]);
 });
 
+test('a click shows that Google opens, a second click does nothing, and the button works again after the back button', async ({ page }) => {
+  let starts = 0;
+  await page.route('**/v1/auth/google/start*', async (route) => {
+    starts++;
+    await route.fulfill({ status: 204 }); // the browser stays on the page
+  });
+  await page.goto('/login');
+  await signInButton(page).click();
+  const opening = page.getByRole('button', { name: 'Opening Google…' });
+  await expect(opening).toHaveAttribute('aria-busy', 'true');
+  await expect(opening).toBeFocused();
+  await page.evaluate(() => document.querySelector('button')?.click());
+  await expect.poll(() => starts).toBe(1);
+
+  await page.evaluate(() => void window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await signInButton(page).click();
+  await expect(opening).toBeVisible();
+  await expect.poll(() => starts).toBe(2);
+});
+
 test('a phone does not focus the button', async ({ browser }) => {
   const phone = await browser.newContext({ ...devices['Pixel 7'], ignoreHTTPSErrors: true });
   const page = await phone.newPage();

@@ -376,7 +376,7 @@ Components: each one goes into a page
 - [x] S10. `Icon` and `Alert`, for the messages of the login and the shell
 - [x] S11. The login is one button, with no email
 - [x] S12. `GoogleLogo` and `GoogleSignInButton`, for the look of the button
-- [ ] S13. The loading state of the button, and the way back from Google
+- [x] S13. The loading state of the button, and the way back from Google
 
 The login page
 
