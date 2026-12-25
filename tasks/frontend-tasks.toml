@@ -50,6 +50,15 @@ depends = [ "setup_frontend_browser" ]
 env = { STORYBOOK_DISABLE_TELEMETRY = "true" }
 run = "pnpm --dir frontend --filter @logbook/app run test:stories"
 
+[test_frontend_snapshots]
+description = "Compares each story with its snapshots in git. Add `-- --update-snapshots` to accept a new look"
+depends = [
+  "setup_worktree_ports",
+  "setup_frontend_browser",
+  "app_storybook_build",
+]
+run = "pnpm --dir frontend exec playwright test --config playwright.stories.config.ts"
+
 [test_browser]
 description = "Runs the Playwright smoke test of the front-end apps through nginx. Start the Kotlin app first, as for test_hurl"
 depends = [

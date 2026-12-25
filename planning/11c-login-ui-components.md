@@ -303,10 +303,10 @@ Story tests:
 Snapshot tests:
 
 - A second Playwright config, `frontend/playwright.stories.config.ts`. Its `webServer` serves
-  `frontend/storybook-static`, so the test needs no nginx and no Kotlin app.
+  `frontend/storybook-static` on `LOGBOOK_PORT_STORYBOOK_TEST`, so the test needs no nginx and no Kotlin app.
 - The test reads the story list from `index.json` of the build. A new story is in the test with no edit.
 - For each story, at 320 px and at 1280 px:
-  - `toMatchAriaSnapshot`: a YAML copy of the accessibility tree.
+  - `toMatchAriaSnapshot`: a YAML copy of the accessibility tree. The two widths share one copy.
   - `@axe-core/playwright`: no violation. This covers the width of 320 px, which the story tests do not run.
   - `scrollWidth` is not more than `clientWidth`.
   - `toHaveScreenshot`, on macOS only.
@@ -334,10 +334,10 @@ Page tests, new in `e2e/shells.spec.ts`:
 | `app_dev_storybook`       | Starts Storybook in the foreground on the port of the worktree | `setup_frontend_deps`, `setup_worktree_ports` |
 | `app_storybook_build`     | Builds Storybook to `frontend/storybook-static`                | `setup_frontend_deps`                         |
 | `test_frontend_stories`   | Runs each story as a test                                      | `setup_frontend_browser`                      |
-| `test_frontend_snapshots` | Checks each story of the built Storybook                       | `setup_frontend_browser`, `app_storybook_build` |
+| `test_frontend_snapshots` | Checks each story of the built Storybook                       | `setup_worktree_ports`, `setup_frontend_browser`, `app_storybook_build` |
 
-`test_everything` gets `test_frontend_token_contrast` and `test_frontend_stories` after `test_frontend_types`, and
-`test_frontend_snapshots` after `test_frontend_bundle_size`.
+`test_everything` gets `test_frontend_token_contrast` after `test_frontend_types`. After `test_frontend_bundle_size`, it
+gets `test_frontend_stories` and then `test_frontend_snapshots`.
 
 ## Steps
 
@@ -362,7 +362,7 @@ Tools: the playground and the tests
 - [x] S4. Storybook 11 with the stories of `AppNav`
 - [x] S5. The `Tokens` page
 - [x] S6. Story tests
-- [ ] S7. Snapshot tests: ARIA, axe and reflow, then screenshots
+- [x] S7. Snapshot tests: ARIA, axe and reflow, then screenshots
 
 Components: each one goes into a page
 

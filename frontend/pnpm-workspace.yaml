@@ -10,6 +10,7 @@ catalog:
 
 catalogs:
   devCatalog:
+    "@axe-core/playwright": ^4.14.1
     "@eslint/js": ^10.0.1
     "@playwright/test": ^1.66.0
     "@storybook/addon-a11y": ^11.1.0

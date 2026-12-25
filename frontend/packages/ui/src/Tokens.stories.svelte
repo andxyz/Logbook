@@ -85,8 +85,9 @@
 <style>
   .tokens {
     display: grid;
-    grid-template-columns: auto auto 1fr;
+    grid-template-columns: auto 1fr;
     gap: 0.75rem 1.5rem;
+    overflow-wrap: anywhere;
   }
 
   .tokens > div {
@@ -101,7 +102,18 @@
   }
 
   .sample {
+    grid-row: span 2;
     order: -1;
+  }
+
+  @media (width >= 40rem) {
+    .tokens {
+      grid-template-columns: auto auto 1fr;
+    }
+
+    .sample {
+      grid-row: auto;
+    }
   }
 
   .swatch {

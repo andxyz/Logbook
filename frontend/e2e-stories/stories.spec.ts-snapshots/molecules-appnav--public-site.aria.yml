@@ -1,0 +1,3 @@
+- navigation "Sites":
+  - link "Sign in":
+    - /url: /login

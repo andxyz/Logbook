@@ -9,6 +9,7 @@
     "check": "pnpm run -r check"
   },
   "devDependencies": {
+    "@axe-core/playwright": "catalog:devCatalog",
     "@eslint/js": "catalog:devCatalog",
     "@playwright/test": "catalog:devCatalog",
     "@sveltejs/kit": "catalog:devCatalog",

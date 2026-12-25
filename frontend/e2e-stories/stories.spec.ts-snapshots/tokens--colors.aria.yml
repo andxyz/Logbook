@@ -1,0 +1,55 @@
+- term:
+  - code: "--color-surface"
+- definition:
+  - code: /#\d+/
+- definition
+- term:
+  - code: "--color-surface-raised"
+- definition:
+  - code: /#\d+/
+- definition
+- term:
+  - code: "--color-on-surface"
+- definition:
+  - code: "#f2f2f2"
+- definition
+- term:
+  - code: "--color-on-surface-muted"
+- definition:
+  - code: "#a8a8a8"
+- definition
+- term:
+  - code: "--color-border"
+- definition:
+  - code: "#8a8a8a"
+- definition
+- term:
+  - code: "--color-accent"
+- definition:
+  - code: "#8ab4f8"
+- definition
+- term:
+  - code: "--color-on-accent"
+- definition:
+  - code: /#\d+/
+- definition
+- term:
+  - code: "--color-danger-surface"
+- definition:
+  - code: "#3a1d1b"
+- definition
+- term:
+  - code: "--color-on-danger-surface"
+- definition:
+  - code: "#ffdad6"
+- definition
+- term:
+  - code: "--color-danger-icon"
+- definition:
+  - code: "#ffb4ab"
+- definition
+- term:
+  - code: "--color-focus"
+- definition:
+  - code: "#8ab4f8"
+- definition
