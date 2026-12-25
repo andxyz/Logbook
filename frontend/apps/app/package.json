@@ -25,6 +25,7 @@
     "@sveltejs/vite-plugin-svelte": "catalog:devCatalog",
     "@vitest/browser-playwright": "catalog:devCatalog",
     "storybook": "catalog:devCatalog",
+    "storybook-addon-pseudo-states": "catalog:devCatalog",
     "svelte": "catalog:devCatalog",
     "svelte-check": "catalog:devCatalog",
     "typescript": "catalog:devCatalog",

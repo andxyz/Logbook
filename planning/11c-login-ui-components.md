@@ -117,10 +117,10 @@ steps below go from atoms to the page only because that order is easy to review.
 | Stage    | Component            | What it is                                                                    | States that get a story                                  |
 |----------|----------------------|-------------------------------------------------------------------------------|----------------------------------------------------------|
 | Atom     | `Button`             | A `<button>` with the variants `primary`, `secondary` and `quiet`             | Default, hover, focus, pressed, disabled, loading, long text |
-| Atom     | `Heading`            | `<h1>` to `<h3>`. The level and the size are separate props                   | Each size                                                |
+| Atom     | `Heading`            | `<h1>` to `<h3>`. The level and the size are separate props                   | Each size, each level, long text                         |
 | Atom     | `Text`               | A paragraph with the tones `default` and `muted`, in two sizes                | Each tone, each size, long text                          |
 | Atom     | `Key`                | A `<kbd>` with the name of a key                                              | Default                                                  |
-| Atom     | `Link`               | An `<a>`. `external` adds `rel="external"`                                    | Default, hover, focus, visited                           |
+| Atom     | `Link`               | An `<a>`. `external` adds `rel="external"`                                    | Default, hover, focus, external                          |
 | Atom     | `Icon`               | An inline SVG from a fixed list: `alert`, `info`                              | Each icon                                                |
 | Atom     | `GoogleLogo`         | The "G" of Google, from Google's own files, with no change                    | Default                                                  |
 | Atom     | `Spinner`            | A sign that work is in progress. It does not turn with reduced motion         | Moving, reduced motion                                   |
@@ -170,7 +170,7 @@ A component is done when each line is true. Each line names its check.
 | States        | One story for each state in "The components of the login"                                        | Review, and the story list in the snapshot test |
 | Contrast      | Text has 4.5:1 against its background, and large text has 3:1 (WCAG 2.2, 1.4.3)                  | axe on each story                               |
 | Contrast      | The border of a control and the focus ring have 3:1 against what is next to them (1.4.11)        | `test_frontend_token_contrast`                  |
-| Focus         | Each control shows a focus ring, or a new underline in `AppNav`, when the keyboard reaches it (2.4.7) | A `Focus` story and its screenshot              |
+| Focus         | Each control shows a focus ring, or a new underline on a `Link`, when the keyboard reaches it (2.4.7) | A `Focus` story and its screenshot              |
 | Keyboard      | Each action works with the keyboard only (2.1.1)                                                 | The `play` function of the story                |
 | Target size   | Each control is at least 44 px high, and the Google button 48 px. WCAG asks for 24 by 24 px (2.5.8) | The `play` function measures the box            |
 | Name and role | Each control has a name that code can read (4.1.2)                                               | The ARIA snapshot                               |
@@ -238,7 +238,7 @@ Stories and screenshots are in git. They use invented names and addresses only.
 - Other tokens: `--font-sans` and `--font-mono` are the fonts of the system, so there is no font file and no late change
   of the text. The radii are `--radius-sm` with 5 px for a key, `--radius-md` with 10 px for the controls and the alert,
   and `--radius-lg` with 16 px for the logo. The focus ring is a 2 px outline with a 2 px offset.
-  The links of `AppNav` have no ring. Their underline changes to `--color-on-surface` with 2 px.
+  A `Link` has no ring. Its underline changes to `--color-on-surface` with 2 px.
 - A component uses classes only. Tailwind's docs say "we recommend avoiding `<style>` blocks in your components". A
   variant is a lookup in a typed map of complete class names, because "Tailwind treats all of your source files as
   plain text" and cannot see a name that code puts together.
@@ -367,7 +367,7 @@ Tools: the playground and the tests
 
 Components: each one goes into a page
 
-- [ ] S8. `Heading`, `Text` and `Link`, in every page
+- [x] S8. `Heading`, `Text` and `Link`, in every page
 - [ ] S9. `Button` and `Spinner`, in the app shell
 - [ ] S10. `Icon` and `Alert`, for the messages of the login and the shell
 - [ ] S11. The login is one button, with no email
@@ -521,7 +521,11 @@ After this commit, the texts and the links of the three apps come from component
 - Each `<h1>`, paragraph and link of the three apps uses them, and so does `AppNav`.
 - `Link` gets a ready `href`. A page calls `resolve()`, because `packages/ui` does not import `$app/paths`.
 
-Proof: `test_browser` and `pages.hurl` pass with no change.
+- A component has a short list of named props, and no `{...rest}`. One use of rest props or of
+  `<svelte:element>` brings 2.8 kB of Svelte into each app.
+- ESLint checks the `href` of a `Link` in the apps, because the rule of SvelteKit reads only an `<a>`.
+
+Proof: `test_browser` and `pages.hurl` pass. One test of `test_browser` gets a wait that it did not have.
 
 Look at: the props of the three atoms. Each later component follows them.
 

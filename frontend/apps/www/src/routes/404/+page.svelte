@@ -1,10 +1,11 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { Heading, Link, Text } from '@logbook/ui';
 </script>
 
 <svelte:head>
   <title>Page not found | Logbook</title>
 </svelte:head>
 
-<h1 class="text-2xl font-semibold">Page not found</h1>
-<p><a class="text-accent underline" href={resolve('/')}>Go to the start page</a></p>
+<Heading>Page not found</Heading>
+<Text><Link href={resolve('/')}>Go to the start page</Link></Text>

@@ -30,6 +30,7 @@ catalogs:
     prettier-plugin-svelte: ^4.2.0
     prettier-plugin-tailwindcss: ^0.8.1
     storybook: ^11.1.0
+    storybook-addon-pseudo-states: ^11.1.0
     svelte: ^5.61.0
     svelte-check: ^4.8.0
     tailwindcss: ^4.3.5

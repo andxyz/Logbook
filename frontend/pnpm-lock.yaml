@@ -247,6 +247,9 @@ catalogs:
     storybook:
       specifier: ^11.1.0
       version: 11.1.0
+    storybook-addon-pseudo-states:
+      specifier: ^11.1.0
+      version: 11.1.0
     svelte:
       specifier: ^5.61.0
       version: 5.61.0
@@ -386,6 +389,9 @@ importers:
       storybook:
         specifier: catalog:devCatalog
         version: 11.1.0(@types/react@19.3.4)(prettier@3.10.2)(react@19.3.1)
+      storybook-addon-pseudo-states:
+        specifier: catalog:devCatalog
+        version: 11.1.0(storybook@11.1.0(@types/react@19.3.4)(prettier@3.10.2)(react@19.3.1))
       svelte:
         specifier: catalog:devCatalog
         version: 5.61.0(@typescript-eslint/types@8.75.0)
@@ -2045,6 +2051,11 @@ packages:
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
+  storybook-addon-pseudo-states@11.1.0:
+    resolution: {integrity: sha512-4/5aVkMXUTdryJm7uqc9jxCHQmsSmQWfoeV8iY/9iMOIzuI5lF3N3rx3E6pWrjgSkfU5tevqO5s6RB0sX3BcgA==}
+    peerDependencies:
+      storybook: ^11.1.0
+
   storybook@11.1.0:
     resolution: {integrity: sha512-uQBtP89iLSgt19M29nQKYcBltWRjmmqIlxB0MwV4hoiqscyMNBoamHQl9Fp0CkGURIc0Vg8KEb7S8qkCOtBrlg==}
     hasBin: true
@@ -3611,6 +3622,10 @@ snapshots:
   source-map-js@1.3.0: {}
 
   std-env@4.3.0: {}
+
+  storybook-addon-pseudo-states@11.1.0(storybook@11.1.0(@types/react@19.3.4)(prettier@3.10.2)(react@19.3.1)):
+    dependencies:
+      storybook: 11.1.0(@types/react@19.3.4)(prettier@3.10.2)(react@19.3.1)
 
   storybook@11.1.0(@types/react@19.3.4)(prettier@3.10.2)(react@19.3.1):
     dependencies:

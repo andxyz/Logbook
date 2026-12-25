@@ -7,7 +7,7 @@ export default defineMain({
     { directory: '../src/routes', files: '**/*.stories.svelte' },
   ],
   storySorts: [{ order: ['Tokens', 'Atoms', 'Molecules', 'Organisms', 'Templates', 'Pages'] }],
-  addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest'],
+  addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest', 'storybook-addon-pseudo-states'],
   core: { disableTelemetry: true },
   viteFinal: (config) => ({
     ...config,

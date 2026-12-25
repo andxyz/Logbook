@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import { Heading, Link, Text } from '@logbook/ui';
 
   let session = $state<'checking' | 'signed-in' | 'signed-out' | 'no-answer'>('checking');
   let signOutFailed = $state(false);
@@ -29,26 +30,28 @@
   <title>Logbook app</title>
 </svelte:head>
 
-<h1 class="text-2xl font-semibold">Logbook app</h1>
-<p>Path: <code>{page.url.pathname}</code></p>
+<Heading>Logbook app</Heading>
+<Text>Path: <code>{page.url.pathname}</code></Text>
 
-<p data-session={session}>
-  {#if session === 'checking'}
-    Checking the session.
-  {:else if session === 'signed-in'}
-    Signed in. <button
-      type="button"
-      class="min-h-11 rounded-md border border-border bg-surface-raised px-4 font-medium disabled:opacity-50"
-      onclick={signOut}
-    >
-      Sign out
-    </button>
-  {:else if session === 'signed-out'}
-    Not signed in. <a class="text-accent underline" href="{resolve('/(public)/login')}?return_to={page.url.pathname}">Sign in</a>
-  {:else}
-    The API did not answer.
-  {/if}
-</p>
+<div data-session={session}>
+  <Text>
+    {#if session === 'checking'}
+      Checking the session.
+    {:else if session === 'signed-in'}
+      Signed in. <button
+        type="button"
+        class="min-h-11 rounded-md border border-border bg-surface-raised px-4 font-medium disabled:opacity-50"
+        onclick={signOut}
+      >
+        Sign out
+      </button>
+    {:else if session === 'signed-out'}
+      Not signed in. <Link href="{resolve('/(public)/login')}?return_to={page.url.pathname}">Sign in</Link>
+    {:else}
+      The API did not answer.
+    {/if}
+  </Text>
+</div>
 {#if signOutFailed}
-  <p role="alert">The sign-out did not work. Try again.</p>
+  <div role="alert"><Text>The sign-out did not work. Try again.</Text></div>
 {/if}

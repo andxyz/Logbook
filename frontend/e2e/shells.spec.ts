@@ -168,6 +168,7 @@ test('an email of the workspace arrives whole, and another email stays on the pa
   const emails = ['ANDY@ANDXYZ.COM', 'andy+test@andxyz.com'];
   for (const email of emails) {
     await page.goto('/login');
+    await expect(signInButton(page)).toBeEnabled();
     await emailInput(page).fill(email);
     await emailInput(page).press('Enter');
     await expect(page.getByRole('heading', { name: 'Google' })).toBeVisible();

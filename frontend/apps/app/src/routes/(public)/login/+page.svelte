@@ -3,6 +3,7 @@
   import { dev } from '$app/env';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { Heading, Text } from '@logbook/ui';
 
   const workspaceDomain = 'andxyz.com'; // the same as auth.google_workspace_domain in application.toml
   const returnToPattern = /^\/(?!\/)[A-Za-z0-9/_-]{0,200}$/; // the pattern of the API for return_to
@@ -49,9 +50,9 @@
 </svelte:head>
 
 <main class="mx-auto max-w-2xl space-y-4 p-4">
-  <h1 class="text-2xl font-semibold">Sign in to Logbook</h1>
+  <Heading>Sign in to Logbook</Heading>
   {#if message}
-    <p role="alert">{message}</p>
+    <div role="alert"><Text>{message}</Text></div>
   {/if}
   <form class="space-y-4" onsubmit={signIn}>
     <p>

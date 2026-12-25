@@ -14,6 +14,10 @@ const stage = (name, group, message) => ({
   rules: { 'no-restricted-imports': ['error', { patterns: [noApp, noIndex, { group, message }] }] },
 });
 
+const linkWithoutResolve =
+  'SvelteElement[name.name="Link"] > SvelteStartTag:not(:has(SvelteAttribute[key.name="external"])) > ' +
+  'SvelteAttribute[key.name="href"] > SvelteLiteral:first-child[value=/^\\u002F/]';
+
 export default ts.config(
   { ignores: ['dist/', 'storybook-static/', 'test-results/', 'playwright-report/', '**/.svelte-kit/'] },
   js.configs.recommended,
@@ -33,6 +37,13 @@ export default ts.config(
           pageOnly.map((property) => ({ object, property, message: pageMessage })),
         ),
       ],
+    },
+  },
+  { files: ['packages/ui/src/atoms/Link.svelte'], rules: { 'svelte/no-navigation-without-resolve': 'off' } },
+  {
+    files: ['apps/**/*.svelte'],
+    rules: {
+      'no-restricted-syntax': ['error', { selector: linkWithoutResolve, message: 'Use resolve() for the href, or add `external`.' }],
     },
   },
   stage('atoms', ['*.svelte'], 'An atom imports no component.'),
