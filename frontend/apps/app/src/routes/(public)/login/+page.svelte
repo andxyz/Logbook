@@ -3,7 +3,7 @@
   import { dev } from '$app/env';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { Alert, Button, GoogleSignInButton, Heading, Text } from '@logbook/ui';
+  import { Alert, AuthTemplate, Button, GoogleSignInButton, Heading, Text } from '@logbook/ui';
 
   const workspaceDomain = 'andxyz.com'; // the same as auth.google_workspace_domain in application.toml
   const returnToPattern = /^\/(?!\/)[A-Za-z0-9/_-]{0,200}$/; // the pattern of the API for return_to
@@ -46,22 +46,25 @@
 
 <svelte:window onpageshow={endLoading} />
 
-<main class="mx-auto max-w-2xl space-y-4 p-4">
-  <Heading>Sign in to Logbook</Heading>
-  {#if error}
-    <Alert code="error={error}">
-      {#if error === 'account_not_allowed'}
-        This Google account cannot use Logbook. Use your @{workspaceDomain} account. If you did, ask an administrator.
-      {:else}
-        The sign-in did not work. Try again.
-      {/if}
-    </Alert>
-  {/if}
-  <GoogleSignInButton bind:this={button} disabled={!ready} {loading} onclick={signIn} />
-  {#if error !== 'account_not_allowed'}
-    <Text size="sm" tone="muted">Use your @{workspaceDomain} account.</Text>
-  {/if}
-  {#if dev}
-    <Button onclick={devLogin}>Dev login as pilot</Button>
-  {/if}
-</main>
+<AuthTemplate>
+  {#snippet brand()}<div class="size-16 rounded-lg border border-border bg-surface-raised"></div>{/snippet}
+  {#snippet content()}
+    <Heading>Sign in to Logbook</Heading>
+    {#if error}
+      <Alert code="error={error}">
+        {#if error === 'account_not_allowed'}
+          This Google account cannot use Logbook. Use your @{workspaceDomain} account. If you did, ask an administrator.
+        {:else}
+          The sign-in did not work. Try again.
+        {/if}
+      </Alert>
+    {/if}
+    <GoogleSignInButton bind:this={button} disabled={!ready} {loading} onclick={signIn} />
+    {#if error !== 'account_not_allowed'}
+      <Text size="sm" tone="muted">Use your @{workspaceDomain} account.</Text>
+    {/if}
+    {#if dev}
+      <Button onclick={devLogin}>Dev login as pilot</Button>
+    {/if}
+  {/snippet}
+</AuthTemplate>

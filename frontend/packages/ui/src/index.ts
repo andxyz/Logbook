@@ -9,3 +9,4 @@ export { default as Icon } from './atoms/Icon.svelte';
 export { default as Link } from './atoms/Link.svelte';
 export { default as Spinner } from './atoms/Spinner.svelte';
 export { default as Text } from './atoms/Text.svelte';
+export { default as AuthTemplate } from './templates/AuthTemplate.svelte';
