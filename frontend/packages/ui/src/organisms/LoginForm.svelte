@@ -9,6 +9,7 @@
   import Text from '../atoms/Text.svelte';
   import Alert from '../molecules/Alert.svelte';
   import GoogleSignInButton from '../molecules/GoogleSignInButton.svelte';
+  import Logo from '../molecules/Logo.svelte';
 
   type Props = {
     workspaceDomain: string;
@@ -27,6 +28,7 @@
 </script>
 
 <div class="flex flex-col gap-8 text-center">
+  <div class="flex justify-center"><Logo /></div>
   <Heading>Sign in to Logbook</Heading>
   {#if error}
     <div class="text-left">

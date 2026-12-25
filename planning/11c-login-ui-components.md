@@ -124,11 +124,12 @@ steps below go from atoms to the page only because that order is easy to review.
 | Atom     | `Icon`               | An inline SVG from a fixed list: `alert`, `info`                              | Each icon                                                |
 | Atom     | `GoogleLogo`         | The "G" of Google, from Google's own files, with no change                    | Default                                                  |
 | Atom     | `Spinner`            | A sign that work is in progress. It does not turn with reduced motion         | Next to a text. The tests check it with reduced motion   |
+| Molecule | `Logo`               | The logo of Logbook. It is a placeholder now                                  | Default                                                  |
 | Molecule | `Alert`              | `Icon`, a text and an optional line of code. The tone `danger` has `role="alert"` | Danger, info, with a code, long text                |
 | Molecule | `GoogleSignInButton` | `GoogleLogo` and "Continue with Google", by Google's branding rules           | Default, hover, focus, disabled, loading                 |
 | Molecule | `AppNav`             | The component that exists today. It moves to `molecules/` and uses `Link`     | Each of the three apps                                   |
-| Organism | `LoginForm`          | The heading, the `Alert`, the `GoogleSignInButton`, the hint and the Enter line | Ready, not ready, loading, each error, with an extra action |
-| Template | `AuthTemplate`       | A centered column with the snippets `brand` and `content`                     | With placeholder blocks                                  |
+| Organism | `LoginForm`          | `Logo`, the heading, the `Alert`, the `GoogleSignInButton`, the hint and the Enter line | Ready, not ready, loading, each error, with an extra action |
+| Template | `AuthTemplate`       | A centered column for the content of the page                                 | With a placeholder block, with high content              |
 | Page     | `/login`             | `(public)/login/+page.svelte` of `app`                                        | Default, `account_not_allowed`, `login_failed` |
 
 - `LoginForm` gets `workspaceDomain`, `error`, `ready` and `loading`, and it calls `onsignin`. The page turns the query
@@ -616,8 +617,8 @@ Look at: the story with reduced motion, where the spinner stays still.
 
 After this commit, the login page has its final layout.
 
-- The template with the snippets `brand` and `content`, and a story with placeholder blocks.
-- `(public)/login/+page.svelte` uses it, with the placeholder of the logo.
+- The template, and a story with a placeholder block.
+- `(public)/login/+page.svelte` uses it. The logo is in `LoginForm`, as the molecule `Logo`.
 
 Proof: the story has no sideways scroll at 320 px. The page has one `<main>`.
 
@@ -688,6 +689,7 @@ build took 5.4 s and 4.5 s before S4, and 3.2 s and 3.5 s after it. The network 
 
 What changed from the first plan:
 
+- The logo is a part of `LoginForm`. `AuthTemplate` had a place for it at first.
 - A component has no `{...rest}`. One use brings 2.8 kB to each app.
 - A link shows the focus with its underline, and only the buttons have a ring.
 - `storybook-addon-pseudo-states` shows the hover and the pressed state in a story.
@@ -701,7 +703,7 @@ Not checked: the logo in Safari itself. It looks the same in the WebKit of Playw
 - A design for the app shell, the admin app and the public site. They get the theme and nothing more.
 - Components that the login does not need, such as a dialog, a menu or a table.
 - Light values, and the preference that sets them. `users` has no column for a theme, and `/v1/me` does not exist yet.
-- The logo. The page has a placeholder.
+- The logo. `Logo` shows a placeholder, and the final logo replaces it in that one file.
 - Texts in more than one language.
 - Screenshots on Linux. A CI on Linux runs every check but the screenshots.
 

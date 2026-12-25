@@ -14,15 +14,13 @@
   const block = 'display: grid; place-items: center; border: 1px dashed var(--color-border)';
 </script>
 
-<Story name="With placeholder blocks" asChild>
+<Story name="With a placeholder block" asChild>
   <AuthTemplate>
-    {#snippet brand()}<div style="{block}; width: 4rem; height: 4rem">Brand</div>{/snippet}
-    {#snippet content()}<div style="{block}; height: 12rem">Content</div>{/snippet}
+    <div style="{block}; height: 12rem">Content</div>
   </AuthTemplate>
 </Story>
 <Story name="With high content" asChild>
   <AuthTemplate>
-    {#snippet brand()}<div style="{block}; width: 4rem; height: 4rem">Brand</div>{/snippet}
-    {#snippet content()}<div style="{block}; height: 60rem">Content</div>{/snippet}
+    <div style="{block}; height: 60rem">Content</div>
   </AuthTemplate>
 </Story>

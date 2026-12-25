@@ -49,8 +49,5 @@
 {/snippet}
 
 <AuthTemplate>
-  {#snippet brand()}<div class="size-16 rounded-lg border border-border bg-surface-raised"></div>{/snippet}
-  {#snippet content()}
-    <LoginForm {workspaceDomain} {error} {ready} {loading} onsignin={signIn} extra={dev ? devAction : undefined} />
-  {/snippet}
+  <LoginForm {workspaceDomain} {error} {ready} {loading} onsignin={signIn} extra={dev ? devAction : undefined} />
 </AuthTemplate>
