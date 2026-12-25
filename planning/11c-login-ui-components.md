@@ -370,18 +370,19 @@ Components: each one goes into a page
 - [ ] S9. `Button` and `Spinner`, in the app shell
 - [ ] S10. `Icon` and `Alert`, for the messages of the login and the shell
 - [ ] S11. The login is one button, with no email
-- [ ] S12. `GoogleLogo` and `GoogleSignInButton`, for the button of the login
+- [ ] S12. `GoogleLogo` and `GoogleSignInButton`, for the look of the button
+- [ ] S13. The loading state of the button, and the way back from Google
 
 The login page
 
-- [ ] S13. `AuthTemplate`, the layout of the login page
-- [ ] S14. `LoginForm`, and a page that only knows the URL and the API
-- [ ] S15. The story of the real page, and its last tests through nginx
+- [ ] S14. `AuthTemplate`, the layout of the login page
+- [ ] S15. `LoginForm`, and a page that only knows the URL and the API
+- [ ] S16. The story of the real page, and its last tests through nginx
 
 The end
 
-- [ ] S16. The docs
-- [ ] S17. The full check and the result
+- [ ] S17. The docs
+- [ ] S18. The full check and the result
 
 ### S1. Tailwind CSS 4 and the theme, in the three apps
 
@@ -564,22 +565,40 @@ Proof: `test_browser` and `test_hurl`. A start has no `login_hint` in its query.
 
 Look at: the checks that go away in the diff of the page. The server decides who gets in, with the `hd` claim.
 
-### S12. `GoogleLogo` and `GoogleSignInButton`, for the button of the login
+### S12. `GoogleLogo` and `GoogleSignInButton`, for the look of the button
 
 After this commit, the login button follows Google's branding.
 
 - The `G` from Google's download, as "The Google button" says. A text next to the file says where it is from.
-- `GoogleSignInButton` with the numbers of "The Google button". It has its own colors, because they are not our tokens.
-- The login page uses it, and it shows the loading state after a click.
-- The page ends the loading state on `pageshow` when the browser takes it from the back/forward cache. Without this, a
-  user who comes back from Google has a button that never works again.
+- The file is not a simple shape. It has about 11 KB, and it draws the colors with blur filters and with HTML inside the
+  SVG. This step proves that it looks the same in Chromium, Firefox and WebKit, the engine of Safari. If it does not,
+  the logo is the PNG of Google's download, at four times the size.
+- `test_frontend_bundle_size` counts only JS and CSS, so the commit message gives the size of the logo.
+- `GoogleSignInButton` with the numbers of "The Google button", and the states default, hover, focus and disabled. It
+  has its own colors, because they are not our tokens. The contrast check of S2 gets these pairs.
+- The login page uses it.
 
-Proof: `pages.hurl` reads exactly `Continue with Google` from the button. A new test in `shells.spec.ts` sees "Opening
-Google…", comes back from the start page and signs in again.
+Proof: `pages.hurl` reads exactly `Continue with Google` from the button. A picture of the logo from each of the three
+engines.
 
 Look at: the button next to the picture on Google's page.
 
-### S13. `AuthTemplate`, the layout of the login page
+### S13. The loading state of the button, and the way back from Google
+
+After this commit, a click shows that something happens, and the button works again after the back button.
+
+- `GoogleSignInButton` gets `loading`: the `Spinner` takes the place of the G, and the text is "Opening Google…". The
+  button has `aria-busy` and `aria-disabled`, keeps the focus and ignores a second click.
+- The login page shows the loading state after a click.
+- The page ends the loading state on `pageshow` when the browser takes it from the back/forward cache. Without this, a
+  user who comes back from Google has a button that never works again.
+
+Proof: a new test in `shells.spec.ts` sees "Opening Google…", comes back from the start page and signs in again. A
+second click starts no second login.
+
+Look at: the story with reduced motion, where the spinner stays still.
+
+### S14. `AuthTemplate`, the layout of the login page
 
 After this commit, the login page has its final layout.
 
@@ -590,7 +609,7 @@ Proof: the story has no sideways scroll at 320 px. The page has one `<main>`.
 
 Look at: the login page at 320 px, at 1280 px and at a small height.
 
-### S14. `LoginForm`, and a page that only knows the URL and the API
+### S15. `LoginForm`, and a page that only knows the URL and the API
 
 After this commit, the login is as in the design, and each of its states can be seen with no server.
 
@@ -605,7 +624,7 @@ Proof: every login test of `test_browser` and `pages.hurl` passes with no change
 
 Look at: this diff moves code more than it adds code. Compare the page with the artboards of the design.
 
-### S15. The story of the real page, and its last tests through nginx
+### S16. The story of the real page, and its last tests through nginx
 
 After this commit, the quality bar is proven on the page that a user gets.
 
@@ -616,7 +635,7 @@ Proof: `test_browser` passes against the built page.
 
 Look at: the table of "The quality bar". Each line now has a check that runs.
 
-### S16. The docs
+### S17. The docs
 
 After this commit, a developer can add a component with no help.
 
@@ -629,7 +648,7 @@ After this commit, a developer can add a component with no help.
 
 Proof: follow `docs/ui-components.md` one time from start to end with a component that is not committed.
 
-### S17. The full check and the result
+### S18. The full check and the result
 
 - `mise run test_everything`, and the checks by hand of "Checks".
 - The result section of this file: the bundle sizes, the time of the image build, and what changed from the plan.
@@ -652,7 +671,7 @@ For each step:
 - From S2: `test_frontend_token_contrast`. From S6: `test_frontend_stories`. From S7: `test_frontend_snapshots`
 - `test_browser` and `test_hurl` against `mise run app_dev_onlocal_fs`
 
-By hand, in S17:
+By hand, in S18:
 
 1. Run `mise run app_dev_storybook`, and open each story.
 2. Open `/login` on the address that `mise run app_urls` prints. Sign in with the keyboard only.
