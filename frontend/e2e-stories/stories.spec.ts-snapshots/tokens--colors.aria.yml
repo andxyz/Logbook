@@ -53,3 +53,23 @@
 - definition:
     - code: '#8ab4f8'
 - definition
+- term:
+    - code: '--color-google'
+- definition:
+    - code: /#\d+/
+- definition
+- term:
+    - code: '--color-google-hover'
+- definition:
+    - code: '#1f1f20'
+- definition
+- term:
+    - code: '--color-google-border'
+- definition:
+    - code: '#8e918f'
+- definition
+- term:
+    - code: '--color-on-google'
+- definition:
+    - code: '#e3e3e3'
+- definition

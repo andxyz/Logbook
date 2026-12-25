@@ -17,6 +17,7 @@ export default defineConfig({
   forbidOnly: true,
   fullyParallel: true,
   reporter: 'list',
+  expect: { toMatchAriaSnapshot: { children: 'deep-equal' } },
   use: { baseURL },
   projects: [chromium(320), chromium(1280)],
   webServer: {
