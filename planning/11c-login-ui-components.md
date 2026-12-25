@@ -330,7 +330,7 @@ Page tests, new in `e2e/shells.spec.ts`:
 
 | Task                      | Does                                                           | Depends on                                    |
 |---------------------------|----------------------------------------------------------------|-----------------------------------------------|
-| `test_frontend_token_contrast` | Checks the contrast of the token pairs in `theme.css`     | `setup_frontend_deps`                         |
+| `test_frontend_token_contrast` | Checks the contrast of the token pairs in `theme.css`     | Nothing                                       |
 | `app_dev_storybook`       | Starts Storybook in the foreground on the port of the worktree | `setup_frontend_deps`, `setup_worktree_ports` |
 | `app_storybook_build`     | Builds Storybook to `frontend/storybook-static`                | `setup_frontend_deps`                         |
 | `test_frontend_stories`   | Runs each story as a test                                      | `setup_frontend_browser`                      |
@@ -354,7 +354,7 @@ them.
 Foundation: the look and the rules
 
 - [x] S1. Tailwind CSS 4 and the theme, in the three apps
-- [ ] S2. The contrast check of the theme
+- [x] S2. The contrast check of the theme
 - [ ] S3. The stage folders and the lint rules of the stages
 
 Tools: the playground and the tests
@@ -411,7 +411,8 @@ Look at: the token values in `theme.css`, and the three apps.
 After this commit, a color that is hard to read stops `test_everything`.
 
 - New `frontend/scripts/check-token-contrast.js`, a Node script as `check-bundle-size.js`. It checks each pair of the
-  token table, and the pairs of the Google button.
+  token table.
+- It also fails when the theme has a color that no pair checks, so a new token cannot skip the check.
 - New task `test_frontend_token_contrast`, and its place in `test_everything`.
 
 Proof: change one color on purpose, and the task names the token, the ratio and the ratio that it needs.

@@ -23,6 +23,10 @@ description = "Checks the types of the front-end with svelte-check"
 depends = [ "setup_frontend_deps" ]
 run = "pnpm --dir frontend run -r check"
 
+[test_frontend_token_contrast]
+description = "Fails when two colors of the theme in frontend/packages/ui/src/theme.css have too little contrast"
+run = "node frontend/scripts/check-token-contrast.js"
+
 [setup_frontend_browser]
 description = "Setup task to download the Chromium of Playwright for test_browser"
 depends = [ "setup_frontend_deps" ]
