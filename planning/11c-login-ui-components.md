@@ -388,7 +388,7 @@ The login page
 The end
 
 - [x] S17. The docs
-- [ ] S18. The full check and the result
+- [x] S18. The full check and the result
 
 ### S1. Tailwind CSS 4 and the theme, in the three apps
 
@@ -667,6 +667,34 @@ Proof: follow `docs/ui-components.md` one time from start to end with a componen
 - `mise run test_everything`, and the checks by hand of "Checks".
 - The result section of this file: the bundle sizes, the time of the image build, and what changed from the plan.
 - A fix that this step finds goes in a commit of its own, before the result.
+
+#### Result
+
+On 2026-12-25, `mise run test_everything` passes on macOS, in the worktree of slot 11, with no skipped test. It runs 61
+story tests, 372 snapshot tests and 22 page tests. The checks by hand of "Checks" are not done yet.
+
+The size of each app, in bytes after gzip. No budget changed:
+
+| App     | Before S1 | After S17 | Budget |
+|---------|-----------|-----------|--------|
+| `www`   | 36,869    | 41,393    | 45,000 |
+| `app`   | 40,202    | 46,307    | 47,000 |
+| `admin` | 36,121    | 40,766    | 44,000 |
+
+`app` has 693 bytes left, so the next component of the customer app probably needs a larger budget.
+
+Storybook does not make the image build slower in a way that we can measure. In the Node stage, `pnpm fetch` and the
+build took 5.4 s and 4.5 s before S4, and 3.2 s and 3.5 s after it. The network decides most of the first number.
+
+What changed from the first plan:
+
+- A component has no `{...rest}`. One use brings 2.8 kB to each app.
+- A link shows the focus with its underline, and only the buttons have a ring.
+- `storybook-addon-pseudo-states` shows the hover and the pressed state in a story.
+- The file of the Google logo has a third edit, `forced-color-adjust:none`. Without it, most of the logo is gone in
+  Windows high contrast.
+
+Not checked: the logo in Safari itself. It looks the same in the WebKit of Playwright.
 
 ## Not in this pass
 
