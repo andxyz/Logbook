@@ -4,6 +4,7 @@
   import { page } from '$app/state';
 
   let session = $state<'checking' | 'signed-in' | 'signed-out' | 'no-answer'>('checking');
+  let signOutFailed = $state(false);
 
   onMount(async () => {
     try {
@@ -13,6 +14,15 @@
       session = 'no-answer';
     }
   });
+
+  async function signOut() {
+    const status = await fetch('/v1/auth/logout', { method: 'POST' }).then(
+      (response) => response.status,
+      () => 0,
+    );
+    signOutFailed = status !== 204 && status !== 401; // a 401 means that the session has ended already
+    if (!signOutFailed) location.href = '/';
+  }
 </script>
 
 <svelte:head>
@@ -26,10 +36,13 @@
   {#if session === 'checking'}
     Checking the session.
   {:else if session === 'signed-in'}
-    Signed in.
+    Signed in. <button type="button" onclick={signOut}>Sign out</button>
   {:else if session === 'signed-out'}
-    Not signed in. <a href={resolve('/(public)/login')}>Sign in</a>
+    Not signed in. <a href="{resolve('/(public)/login')}?return_to={page.url.pathname}">Sign in</a>
   {:else}
     The API did not answer.
   {/if}
 </p>
+{#if signOutFailed}
+  <p role="alert">The sign-out did not work. Try again.</p>
+{/if}

@@ -114,6 +114,23 @@ class ApiTokenRoutesTest {
   }
 
   @Test
+  fun `create needs a login from the last 10 minutes, and the list and the revoke do not`() = testApplication {
+    val apiTokens = FakeApiTokens()
+    app(apiTokens)
+    val body = """{"name":"Home script"}"""
+    val recent = signedInAs(userId, minutesAgo = 9)
+    assertEquals(HttpStatusCode.Created, recent.sendJson(HttpMethod.Post, "/v1/api_tokens", body).status)
+
+    val old = signedInAs(userId, minutesAgo = 11)
+    val refused = old.sendJson(HttpMethod.Post, "/v1/api_tokens", body)
+    assertEquals(HttpStatusCode.Forbidden, refused.status)
+    assertEquals("reauthentication_required", refused.json().text("code"))
+    assertEquals(1, apiTokens.creates.size, "a refused create must not reach the repository")
+    assertEquals(HttpStatusCode.OK, old.get("/v1/api_tokens").status)
+    assertEquals(HttpStatusCode.OK, old.delete("/v1/api_tokens/tok_0000000000009").status)
+  }
+
+  @Test
   fun `create takes an expires_at with an offset up to 365 days away`() = testApplication {
     val apiTokens = FakeApiTokens()
     app(apiTokens)

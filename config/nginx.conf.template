@@ -41,6 +41,12 @@ http {
     return 301 https://$host:${LOGBOOK_PORT_HTTPS}$request_uri;
   }
 
+  server {
+    listen 80;
+    server_name localhost; # Google refuses app.logbook.localhost as a redirect URI, so it sends a local login here
+    return 302 https://app.logbook.localhost:${LOGBOOK_PORT_HTTPS}$request_uri;
+  }
+
   ###
   # app (the Kotlin app serves the pages and /v1)
   ###

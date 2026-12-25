@@ -13,6 +13,7 @@ import com.andxyz.logbook.db.appDatabase
 import com.andxyz.logbook.plugins.configureMonitoring
 import com.andxyz.logbook.plugins.configureSessions
 import com.andxyz.logbook.testing.apiTestConfig
+import com.andxyz.logbook.testing.testGoogleLogin
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -67,7 +68,11 @@ class WebPagesTest {
     configureSessions(apiTestConfig.sessions, apiTestConfig.redis)
     configureAuthentication { null }
     if (docsDir != null) configureOpenApi(OpenApiSettings(docsDir.path, docsEnabled = true), devLoginEnabled = true)
-    configureRouting(Repositories(appDatabase(PGSimpleDataSource())), devLoginEnabled = true) // no test here runs a query
+    configureRouting(
+      Repositories(appDatabase(PGSimpleDataSource())),
+      testGoogleLogin(),
+      devLoginEnabled = true,
+    ) // no test here runs a query
     configureWebPages(WebPagesSettings(staticFilesDir))
   }
 
@@ -350,6 +355,7 @@ class WebPagesTest {
     val stubs = // staging and prod TOML have no defaults for these on purpose
       mapOf(
         "database" to mapOf("url" to "jdbc:postgresql://localhost:5432/logbook"),
+        "auth" to mapOf("google_redirect_uri" to "https://app.example.com/v1/auth/google/callback"),
         "sessions" to mapOf("store" to "redis"),
         "redis" to mapOf("url" to "redis://localhost:6379"),
         "vault" to mapOf("address" to "http://localhost:8200", "token" to "token"),

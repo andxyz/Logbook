@@ -9,11 +9,14 @@ import io.ktor.server.application.*
 import io.ktor.server.auth.*
 import io.ktor.server.response.*
 import io.ktor.server.sessions.*
+import java.time.Duration
+import java.time.Instant
 
 const val CALLER_AUTH = "caller"
 const val BEARER_CHALLENGE = "Bearer realm=\"logbook\""
 private const val INVALID_TOKEN_CHALLENGE = "$BEARER_CHALLENGE, error=\"invalid_token\""
 private const val CHALLENGE_KEY = "CallerAuth"
+val RECENT_LOGIN: Duration = Duration.ofMinutes(10)
 
 enum class AuthMethod {
   SESSION,
@@ -77,4 +80,12 @@ val ApplicationCall.userId: Long
 /** The API token routes take the session cookie only, so a leaked token cannot make or revoke a token. */
 fun ApplicationCall.requireSession() {
   if (caller.method != AuthMethod.SESSION) throw ProblemException(ProblemType.SESSION_SCOPE)
+}
+
+/** For an operation that makes a credential. It stops a thief with an older session. It does not prove who sits at the computer. */
+fun ApplicationCall.requireRecentLogin() {
+  requireSession()
+  val session = sessions.get<UserSession>() ?: throw ProblemException(ProblemType.UNAUTHENTICATED)
+  if (Instant.now().epochSecond - session.authenticatedAt > RECENT_LOGIN.seconds)
+    throw ProblemException(ProblemType.REAUTHENTICATION_REQUIRED)
 }

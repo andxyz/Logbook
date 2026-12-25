@@ -1,6 +1,7 @@
 package com.andxyz.logbook.routes
 
 import com.andxyz.logbook.config.CALLER_AUTH
+import com.andxyz.logbook.config.GoogleLogin
 import com.andxyz.logbook.db.AppDatabase
 import com.andxyz.logbook.slices.apitokens.ApiTokenRepository
 import com.andxyz.logbook.slices.apitokens.SqlDelightApiTokenRepository
@@ -31,7 +32,7 @@ class Repositories(database: AppDatabase) {
   val apiTokens: ApiTokenRepository = SqlDelightApiTokenRepository(database)
 }
 
-fun Application.configureRouting(repositories: Repositories, devLoginEnabled: Boolean = false) {
+fun Application.configureRouting(repositories: Repositories, google: GoogleLogin, devLoginEnabled: Boolean = false) {
   routing {
     get("/health") { call.respond(mapOf("status" to "UP")) }
     if (devLoginEnabled) devLoginRoutes(repositories.users)
@@ -43,7 +44,9 @@ fun Application.configureRouting(repositories: Repositories, devLoginEnabled: Bo
         logbookTxRoutes(repositories.logbooks, repositories.txs)
         txRoutes(repositories.txs)
         apiTokenRoutes(repositories.apiTokens)
+        logoutRoute()
       }
+      googleLoginRoutes(google, repositories.users)
       apiV1Stubs()
     }
   }

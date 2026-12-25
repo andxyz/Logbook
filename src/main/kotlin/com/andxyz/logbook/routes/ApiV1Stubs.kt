@@ -6,11 +6,6 @@ import io.ktor.server.application.*
 import io.ktor.server.routing.*
 
 fun Route.apiV1Stubs() { // one stub per operation in openapi/documentation.yaml; OpenApiRoutesTest keeps the two lists equal
-  route("/auth") {
-    get("/google/start") { call.notImplemented() }
-    get("/google/callback") { call.notImplemented() }
-    post("/logout") { call.notImplemented() }
-  }
   route("/me") {
     get { call.notImplemented() }
     patch { call.notImplemented() }

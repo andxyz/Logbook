@@ -119,6 +119,9 @@ mise run test_everything
 ```
 
 - Demo users: the app seeds 7 users with data at boot in `dev`. See [`docs/demo-users.md`](docs/demo-users.md)
+- Google sign-in needs an OAuth client that a Workspace administrator makes by hand. The steps are in part 1 of
+  [`planning/11a-login-local-dev.md`](planning/11a-login-local-dev.md). Without it, the app still boots, and you sign
+  in with the dev login
 - Health: [`https://api.logbook.localhost/health`](https://api.logbook.localhost/health) (`mise run app_health`)
 - Swagger UI: [`https://api.logbook.localhost/swagger`](https://api.logbook.localhost/swagger), spec at
   [`/openapi`](https://api.logbook.localhost/openapi). Swagger links are available only in dev (`APP_OPENAPI_DOCS=true`)

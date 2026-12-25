@@ -18,8 +18,7 @@ class RedisSessionStorage(
   }
 
   override suspend fun read(id: String): String =
-    redis.getex(prefix + id, io.lettuce.core.GetExArgs().ex(ttl.inWholeSeconds)).await()
-      ?: throw NoSuchElementException("Session $id not found")
+    redis.get(prefix + id).await() ?: throw NoSuchElementException("Session not found") // GET keeps the end that the login set
 
   override suspend fun invalidate(id: String) {
     redis.del(prefix + id).await()

@@ -121,40 +121,23 @@ No endpoint works without a session, so login comes before the resource handlers
 
 ### 8. Google OAuth login
 
-- `GET /v1/auth/google/start`, `GET /v1/auth/google/callback` and `POST /v1/auth/logout`.
-- Ktor's OAuth plugin makes a `state` value but accepts any value that comes back. Give it a checker that ties
-  `state` to the browser with a short-lived cookie. Without it, an attacker can send a victim the last step of the
-  attacker's own login, and the victim then enters records into the attacker's account.
-- Add a `nonce` and PKCE.
-- Ktor does not check Google's ID token. The app checks `iss`, `aud`, `exp`, `nonce`, `email_verified` and `hd`. A
-  token with no `hd` is rejected.
-- During the beta, `hd` must be the one configured Google Workspace domain.
-- The callback finds the user by `google_subject`, never by email, or creates the user with a random slug.
-- `users.email` is unique and is written again on each login. A Workspace address that passes to a new person then
-  fails that person's first login. Decide the rule here.
-- `return_to` is checked against the pattern in `1-planning-api.md` and stored with the `state`.
-- A failed login redirects to the front-end with a fixed error code. It never shows Google's error text.
-- Each login writes a `user_logged_in` event, and each logout a `user_logged_out` event.
-- Ship it with a new session ID at each login (item 9). Today `/dev/login` is the only login, and staging and prod
-  refuse it.
-- Add a recent-login check to `POST /v1/api_tokens`, as `deleteMe` has. A stolen session must not make a token
-  that outlives the session.
+Built in `planning/11a-login-local-dev.md`, with one part left:
+
+- Each login writes a `user_logged_in` event, and each logout a `user_logged_out` event. This needs the outbox
+  (item 7). Until then the app log has one line for each login.
 
 ### 9. Session hardening
 
-Partly built in the fourth pass (`planning/8-api-impl-fourthpass-auth.md`): the cookie name and `Secure`.
+Partly built in the fourth pass (`planning/8-api-impl-fourthpass-auth.md`): the cookie name and `Secure`. Partly built
+in `planning/11a-login-local-dev.md`: a new session ID at each login, `authenticatedAt`, a fixed end after 8 hours, and
+cookies read by their exact name.
 
-- The cookie is `__Host-LOGBOOK_SESSION` with `Secure`. No config key turns them off, because every local caller
-  uses TLS.
-- A new session ID at every login. Ktor keeps the ID of a session that the browser already sent, so a planted
-  cookie becomes a working session after the victim logs in. This needs a small custom session tracker and a test:
-  log in while holding a session, and check that the ID changed.
-- `UserSession` gets `createdAt` and `authenticatedAt`. A session ends after an absolute maximum age. Today Redis
-  extends the lifetime on every read with no upper limit.
 - Each request loads the user row, so a deleted user is out at once.
 - API responses have `Cache-Control: no-store`. Staging and prod send HSTS.
 - Refuse `/v1` on port 80 with an error, not a redirect. A script that calls `http://` sends its API token in clear
   text before any redirect.
+- Redis keeps a hash of the session ID, not the ID itself.
+- The login page notices a live session.
 
 ### 10. The `Origin` check
 
@@ -165,7 +148,7 @@ Partly built in the fourth pass (`planning/8-api-impl-fourthpass-auth.md`): the 
   403 `origin_not_allowed`. This covers the logout and the API token routes too.
 - A token request has no cookie, so it needs no `Origin` check.
 - Until then, a write from another site fails, because the body must be `application/json` and the app answers no
-  preflight.
+  preflight. `POST /v1/auth/logout` takes no body, so a page on another `andxyz.com` host can sign a user out.
 
 ### 11. `/v1/me` and the slug rules
 

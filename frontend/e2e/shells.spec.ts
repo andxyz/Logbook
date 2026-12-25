@@ -72,22 +72,99 @@ test('the app shell shows a signed-in user after the dev login', async ({ page }
   await expect(page.locator('[data-session="signed-in"]')).toBeVisible();
 });
 
-test('the login page is prerendered, and the runtime reads the error and return_to', async ({ page, request }) => {
+test('a sign-out ends the session', async ({ page }) => {
+  await page.request.post(`/dev/login?user=browser-${Date.now()}`);
+  await page.goto('/pilot/lb_123');
+  await markDocument(page);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.locator('[data-session="signed-out"]')).toBeVisible();
+  await expect(page.getByText('Path: /', { exact: true })).toBeVisible();
+  expect(await isSameDocument(page)).toBe(false);
+  expect((await page.request.get('/v1/logbooks')).status()).toBe(401);
+});
+
+test('a sign-out that fails shows a message and keeps the page', async ({ page }) => {
+  await page.request.post(`/dev/login?user=browser-${Date.now()}`);
+  await page.route('**/v1/auth/logout', (route) => route.fulfill({ status: 500 }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('alert')).toHaveText('The sign-out did not work. Try again.');
+  await expect(page.locator('[data-session="signed-in"]')).toBeVisible();
+});
+
+test('a page from the back/forward cache loads again', async ({ page }) => {
+  await page.goto('/pilot');
+  await expect(page.locator('[data-session="signed-out"]')).toBeVisible();
+  await markDocument(page);
+  const reloaded = page.waitForEvent('load');
+  await page.evaluate(() => void window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await reloaded;
+  expect(await isSameDocument(page)).toBe(false);
+});
+
+const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in with Google' });
+const emailInput = (page: Page) => page.getByLabel('Work email (optional)');
+
+async function googleStarts(page: Page) {
+  const starts: URLSearchParams[] = [];
+  await page.route('**/v1/auth/google/start*', async (route) => {
+    starts.push(new URL(route.request().url()).searchParams);
+    await route.fulfill({ contentType: 'text/html', body: '<h1>Google</h1>' });
+  });
+  return starts;
+}
+
+test('the login page is prerendered, and its form waits for the runtime', async ({ page, request }) => {
   const html = await (await request.get('/login')).text();
   expect(html).toContain('Sign in with Google');
+  expect(html).toMatch(/<button[^>]* disabled/);
   expect(html).not.toContain('Dev login');
 
-  await page.goto('/login?error=access_denied&return_to=/pilot/lb_123');
-  await expect(page.getByRole('alert')).toHaveText('The sign-in did not work. Try again.');
-  await expect(page.getByRole('link', { name: 'Sign in with Google' })).toHaveAttribute(
-    'href',
-    '/v1/auth/google/start?return_to=/pilot/lb_123',
-  );
-
-  await page.goto('/login?return_to=//evil.example/x');
-  await expect(page.getByRole('heading', { name: 'Sign in to Logbook' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Sign in with Google' })).toHaveAttribute('href', '/v1/auth/google/start');
+  await page.goto('/login');
+  await expect(signInButton(page)).toBeEnabled();
   await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('the login page has one text for an account that is not allowed and one for every other error', async ({ page }) => {
+  await page.goto('/login?error=account_not_allowed');
+  await expect(page.getByRole('alert')).toHaveText(
+    'This Google account cannot use Logbook. Use your @andxyz.com account. If you did, ask an administrator.',
+  );
+  for (const error of ['login_failed', 'access_denied', '']) {
+    await page.goto(`/login?error=${error}`);
+    await expect(page.getByRole('alert')).toHaveText('The sign-in did not work. Try again.');
+  }
+});
+
+test('an empty email starts the login, and return_to goes with it only when it is a path of the app', async ({ page }) => {
+  const starts = await googleStarts(page);
+  for (const returnTo of ['/pilot/lb_123', '//evil.example/x', 'https://evil.example']) {
+    await page.goto(`/login?return_to=${returnTo}`);
+    await signInButton(page).click();
+    await expect(page.getByRole('heading', { name: 'Google' })).toBeVisible();
+  }
+  expect(starts.map((start) => Object.fromEntries(start))).toEqual([{ return_to: '/pilot/lb_123' }, {}, {}]);
+});
+
+test('an email of the workspace arrives whole, and another email stays on the page', async ({ page }) => {
+  const starts = await googleStarts(page);
+  await page.goto('/login');
+  await emailInput(page).fill('andy@gmail.com');
+  await signInButton(page).click();
+  await expect(page.getByRole('alert')).toHaveText('Use your @andxyz.com address, or leave this empty.');
+  await emailInput(page).fill('andy@evil-andxyz.com');
+  await emailInput(page).press('Enter');
+  await expect(signInButton(page)).toBeVisible();
+  expect(starts).toHaveLength(0);
+
+  const emails = ['ANDY@ANDXYZ.COM', 'andy+test@andxyz.com'];
+  for (const email of emails) {
+    await page.goto('/login');
+    await emailInput(page).fill(email);
+    await emailInput(page).press('Enter');
+    await expect(page.getByRole('heading', { name: 'Google' })).toBeVisible();
+  }
+  expect(starts.map((start) => start.get('login_hint'))).toEqual(emails);
 });
 
 test('a link from the app to the admin app loads a new document, and the link back does too', async ({ page }) => {
@@ -123,5 +200,6 @@ test('a link inside the app stays in the same document', async ({ page }) => {
   await markDocument(page);
   await page.getByRole('link', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in to Logbook' })).toBeVisible();
+  expect(page.url()).toBe(`${appUrl}/login?return_to=/pilot`);
   expect(await isSameDocument(page)).toBe(true);
 });

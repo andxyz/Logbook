@@ -164,7 +164,7 @@ Codes for a whole request:
 | 401    | `unauthenticated`            | No credential, or one that is not valid. Has `WWW-Authenticate`   |
 | 403    | `session_scope`              | An API token or a kiosk session on an operation it may not use    |
 | 403    | `origin_not_allowed`         | A cookie write from an `Origin` that is not the front-end         |
-| 403    | `reauthentication_required`  | An account delete without a recent login                          |
+| 403    | `reauthentication_required`  | A token create or an account delete without a recent login        |
 | 403    | `tag_read_only`              | A rename or delete of a global tag                                |
 | 404    | `not_found`                  | No such resource for this user                                    |
 | 405    | `method_not_allowed`         | The path exists, the method does not                              |
@@ -241,9 +241,12 @@ These are browser redirects, not JSON calls.
 | GET    | `/v1/auth/google/callback`                | Finds or creates the user, sets the session, then 302 to the front-end      |
 | POST   | `/v1/auth/logout`                         | Ends the session. Returns 204                                               |
 
-- `app.logbook.com/login` is a front-end page. Its button links to `/v1/auth/google/start`.
-- The callback redirects to `return_to`. Without it, the callback redirects to `app.logbook.com/{slug}`. A user who
-  has not picked a slug always goes to `/welcome`.
+- `app.logbook.com/login` is a front-end page. Its button opens `/v1/auth/google/start`, with the email as `login_hint`.
+- The callback redirects to `return_to`. Without it, the callback redirects to `/` for now. After item 11 of
+  `99-future-plans.md`, it redirects to `app.logbook.com/{slug}`, and a user who has not picked a slug goes to
+  `/welcome`.
+- A login that fails redirects to `/login` with an `error` code and the `return_to` of that login. The code is
+  `account_not_allowed` or `login_failed`. The app log has the reason.
 - `return_to` must match `^/(?!/)[A-Za-z0-9/_-]{0,200}$`. The server always builds the redirect from the configured
   front-end address. `//evil.com` is a "relative path" to a browser and does not pass this pattern.
 - Logout is a POST. Any page can fire a GET with an `<img>` tag.
@@ -342,6 +345,8 @@ List and create need the parent logbook. The others do not, because a `tx_id` is
 | DELETE | `/v1/api_tokens/{api_token_id}` | Revokes a token. It fails on the next request              |
 
 - The three routes take the session cookie only. A token on them gets 403 `session_scope`.
+- The create needs a login that is at most 10 minutes old, or it is 403 `reauthentication_required`. A stolen session
+  must not make a token that outlives the session.
 
 - The design is in `planning/8-api-impl-fourthpass-auth.md`.
 
@@ -349,7 +354,7 @@ List and create need the parent logbook. The others do not, because a `tx_id` is
 
 | Front-end route                         | API calls                                                                  |
 |-----------------------------------------|----------------------------------------------------------------------------|
-| `app.logbook.com/login`                 | None. The button links to `/v1/auth/google/start`                          |
+| `app.logbook.com/login`                 | None. The button opens `/v1/auth/google/start`                             |
 | `app.logbook.com/andy`                  | `GET /v1/me`, `GET /v1/logbooks?limit=10`, `GET /v1/logbooks/{id}/txs?limit=5` |
 | `app.logbook.com/andy/lb_...`           | `GET /v1/logbooks/{id}`, `GET /v1/logbooks/{id}/txs`                       |
 | `app.logbook.com/andy/lb_.../tx_...`    | `GET /v1/txs/{id}`, `GET /v1/txs/{id}/versions`                            |

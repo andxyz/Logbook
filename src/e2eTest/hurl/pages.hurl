@@ -1,4 +1,4 @@
-# The login page of the app is prerendered: the heading and the link are in the HTML
+# The login page of the app is prerendered: the heading and the form are in the HTML. The button waits for the runtime
 GET {{app_host}}/login
 HTTP 200
 [Asserts]
@@ -9,7 +9,10 @@ header "X-Content-Type-Options" == "nosniff"
 header "Vary" == "Accept-Encoding"
 xpath "string(//meta[@name='logbook-app']/@content)" == "app"
 xpath "string(//h1)" == "Sign in to Logbook"
-xpath "string(//a[@rel='external']/@href)" == "/v1/auth/google/start"
+xpath "string(//form//label)" == "Work email (optional)"
+xpath "string(//form//input/@type)" == "email"
+xpath "string(//form//button)" == "Sign in with Google"
+xpath "boolean(//form//button/@disabled)" == true
 
 GET {{app_host}}/login/
 HTTP 200

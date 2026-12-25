@@ -93,7 +93,12 @@ data class SessionsSettings(val store: SessionStore, val ttl: Duration) {
 
 data class RedisSettings(val url: String)
 
-data class AuthSettings(val devLoginEnabled: Boolean)
+data class AuthSettings(val devLoginEnabled: Boolean, val googleRedirectUri: String, val googleWorkspaceDomain: String) {
+  init {
+    requireSet(googleRedirectUri, "auth.google_redirect_uri", "APP_GOOGLE_REDIRECT_URI")
+    requireSet(googleWorkspaceDomain, "auth.google_workspace_domain", "APP_GOOGLE_DOMAIN")
+  }
+}
 
 data class VaultSettings(
   val enabled: Boolean,

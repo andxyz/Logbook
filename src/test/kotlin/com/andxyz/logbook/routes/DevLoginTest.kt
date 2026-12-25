@@ -99,8 +99,10 @@ class DevLoginTest {
 
   @Test
   fun `dev login is on in dev and test, and staging and prod refuse it`() {
+    val auth = mapOf("google_redirect_uri" to "https://app.example.com/v1/auth/google/callback")
     val stubs = // staging and prod TOML have no defaults for these on purpose
       mapOf(
+        "auth" to auth,
         "database" to mapOf("url" to "jdbc:postgresql://localhost:5432/logbook"),
         "sessions" to mapOf("store" to "redis"),
         "redis" to mapOf("url" to "redis://localhost:6379"),
@@ -109,7 +111,7 @@ class DevLoginTest {
     val enabled = KtorEnv.entries.associateWith { AppConfig.load(it, stubs).auth.devLoginEnabled }
     assertEquals(KtorEnv.entries.associateWith { it == KtorEnv.DEV || it == KtorEnv.TEST }, enabled)
     listOf(KtorEnv.STAGING, KtorEnv.PROD).forEach { env ->
-      val error = assertFailsWith<IllegalStateException> { AppConfig.load(env, stubs + ("auth" to mapOf("dev_login_enabled" to "true"))) }
+      val error = assertFailsWith<IllegalStateException> { AppConfig.load(env, stubs + ("auth" to auth + ("dev_login_enabled" to "true"))) }
       assertContains(error.message.orEmpty(), "APP_AUTH_DEV_LOGIN=true is not allowed in ${env.id}")
     }
   }
