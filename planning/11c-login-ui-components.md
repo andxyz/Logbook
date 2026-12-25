@@ -360,7 +360,7 @@ Foundation: the look and the rules
 Tools: the playground and the tests
 
 - [x] S4. Storybook 11 with the stories of `AppNav`
-- [ ] S5. The `Tokens` page
+- [x] S5. The `Tokens` page
 - [ ] S6. Story tests
 - [ ] S7. Snapshot tests: ARIA, axe and reflow, then screenshots
 

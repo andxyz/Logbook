@@ -1,6 +1,6 @@
 import type { Preview } from '@storybook/sveltekit';
 import { create } from 'storybook/theming';
-import '../src/app.css';
+import './preview.css';
 
 const surface = getComputedStyle(document.documentElement).getPropertyValue('--color-surface').trim();
 
