@@ -170,7 +170,7 @@ A component is done when each line is true. Each line names its check.
 | States        | One story for each state in "The components of the login"                                        | Review, and the story list in the snapshot test |
 | Contrast      | Text has 4.5:1 against its background, and large text has 3:1 (WCAG 2.2, 1.4.3)                  | axe on each story                               |
 | Contrast      | The border of a control and the focus ring have 3:1 against what is next to them (1.4.11)        | `test_frontend_token_contrast`                  |
-| Focus         | Each control shows a focus ring when the keyboard reaches it (2.4.7)                             | A `Focus` story and its screenshot              |
+| Focus         | Each control shows a focus ring, or a new underline in `AppNav`, when the keyboard reaches it (2.4.7) | A `Focus` story and its screenshot              |
 | Keyboard      | Each action works with the keyboard only (2.1.1)                                                 | The `play` function of the story                |
 | Target size   | Each control is at least 44 px high, and the Google button 48 px. WCAG asks for 24 by 24 px (2.5.8) | The `play` function measures the box            |
 | Name and role | Each control has a name that code can read (4.1.2)                                               | The ARIA snapshot                               |
@@ -237,7 +237,8 @@ Stories and screenshots are in git. They use invented names and addresses only.
   background of the page is on `<html>`, so a dark wrapper is not enough.
 - Other tokens: `--font-sans` and `--font-mono` are the fonts of the system, so there is no font file and no late change
   of the text. The radii are `--radius-sm` with 5 px for a key, `--radius-md` with 10 px for the controls and the alert,
-  and `--radius-lg` with 16 px for the logo. The focus ring is a 2 px outline with a 2 px offset, for every element.
+  and `--radius-lg` with 16 px for the logo. The focus ring is a 2 px outline with a 2 px offset.
+  The links of `AppNav` have no ring. Their underline changes to `--color-on-surface` with 2 px.
 - A component uses classes only. Tailwind's docs say "we recommend avoiding `<style>` blocks in your components". A
   variant is a lookup in a typed map of complete class names, because "Tailwind treats all of your source files as
   plain text" and cannot see a name that code puts together.

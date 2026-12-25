@@ -11,6 +11,7 @@
       for (const link of canvas.getAllByRole('link')) {
         await userEvent.tab();
         await expect(link).toHaveFocus();
+        await expect(getComputedStyle(link).textDecorationThickness).toBe('2px');
       }
     },
   });
