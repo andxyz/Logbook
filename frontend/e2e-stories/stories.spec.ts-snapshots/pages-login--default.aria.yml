@@ -1,5 +1,5 @@
 - main:
-  - heading "Sign in to Logbook" [level=1]
-  - button "Continue with Google"
-  - paragraph: Use your @andxyz.com account.
-  - paragraph: Press Enter to continue
+    - heading "Sign in to Logbook" [level=1]
+    - button "Continue with Google"
+    - paragraph: Use your @andxyz.com account.
+    - paragraph: Press Enter to continue

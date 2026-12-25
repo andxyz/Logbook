@@ -17,10 +17,8 @@
 
 <svelte:window onpageshow={reloadOldPage} />
 
-<div class="mx-auto max-w-2xl p-4">
-  <AppNav current="app" {wwwOrigin} />
+<AppNav current="app" {wwwOrigin} />
 
-  <main class="space-y-4">
-    {@render children()}
-  </main>
-</div>
+<main class="mx-auto max-w-2xl space-y-4 p-4">
+  {@render children()}
+</main>

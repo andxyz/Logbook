@@ -1,4 +1,6 @@
 - navigation "Sites":
+    - text: Logbook
+    - button "Menu"
     - link "Admin":
         - /url: /admin
     - link "Public site":

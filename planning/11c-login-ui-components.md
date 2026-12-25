@@ -122,12 +122,13 @@ steps below go from atoms to the page only because that order is easy to review.
 | Atom     | `Key`                | A `<kbd>` with the name of a key                                              | Default                                                  |
 | Atom     | `Link`               | An `<a>`. `external` adds `rel="external"`                                    | Default, hover, focus, external                          |
 | Atom     | `Icon`               | An inline SVG from a fixed list: `alert`, `info`                              | Each icon                                                |
+| Atom     | `HamburgerMenu`      | A button that opens a panel under it, as a native popover                     | Closed, hover, focus, pressed, open                      |
 | Atom     | `GoogleLogo`         | The "G" of Google, from Google's own files, with no change                    | Default                                                  |
 | Atom     | `Spinner`            | A sign that work is in progress. It does not turn with reduced motion         | Next to a text. The tests check it with reduced motion   |
-| Molecule | `Logo`               | The logo of Logbook. It is a placeholder now                                  | Default                                                  |
+| Molecule | `Logo`               | The logo of Logbook, in two sizes. It is a placeholder now                    | Each size                                                |
 | Molecule | `Alert`              | `Icon`, a text and an optional line of code. The tone `danger` has `role="alert"` | Danger, info, with a code, long text                |
 | Molecule | `GoogleSignInButton` | `GoogleLogo` and "Continue with Google", by Google's branding rules           | Default, hover, focus, disabled, loading                 |
-| Molecule | `AppNav`             | The component that exists today. It moves to `molecules/` and uses `Link`     | Each of the three apps                                   |
+| Organism | `AppNav`             | `Logo` and the name on the left, `HamburgerMenu` with the links on the right. It stays at the top while the page scrolls | Closed, and open in each of the three apps |
 | Organism | `LoginForm`          | `Logo`, the heading, the `Alert`, the `GoogleSignInButton`, the hint and the Enter line | Ready, not ready, loading, each error, with an extra action |
 | Template | `AuthTemplate`       | A centered column for the content of the page                                 | With a placeholder block, with high content              |
 | Page     | `/login`             | `(public)/login/+page.svelte` of `app`                                        | Default, `account_not_allowed`, `login_failed` |
@@ -682,7 +683,7 @@ The size of each app, in bytes after gzip. No budget changed:
 | `app`   | 40,202    | 46,307    | 47,000 |
 | `admin` | 36,121    | 40,766    | 44,000 |
 
-`app` has 693 bytes left, so the next component of the customer app probably needs a larger budget.
+`app` had 693 bytes left. The nav with its menu, which came after S18, needed a budget of 50,000 for it.
 
 Storybook does not make the image build slower in a way that we can measure. In the Node stage, `pnpm fetch` and the
 build took 5.4 s and 4.5 s before S4, and 3.2 s and 3.5 s after it. The network decides most of the first number.
@@ -692,6 +693,8 @@ What changed from the first plan:
 - The logo is a part of `LoginForm`. `AuthTemplate` had a place for it at first.
 - A component has no `{...rest}`. One use brings 2.8 kB to each app.
 - A link shows the focus with its underline, and only the buttons have a ring.
+- `AppNav` is an organism with a `HamburgerMenu`, because the apps are for phones first. S3 had it as a molecule.
+- The snapshot of the accessibility tree compares the whole tree. By default, Playwright accepts an extra element.
 - `storybook-addon-pseudo-states` shows the hover and the pressed state in a story.
 - The file of the Google logo has a third edit, `forced-color-adjust:none`. Without it, most of the logo is gone in
   Windows high contrast.
@@ -700,7 +703,7 @@ Not checked: the logo in Safari itself. It looks the same in the WebKit of Playw
 
 ## Not in this pass
 
-- A design for the app shell, the admin app and the public site. They get the theme and nothing more.
+- A design for the app shell, the admin app and the public site. They get the theme and the nav.
 - Components that the login does not need, such as a dialog, a menu or a table.
 - Light values, and the preference that sets them. `users` has no column for a theme, and `/v1/me` does not exist yet.
 - The logo. `Logo` shows a placeholder, and the final logo replaces it in that one file.

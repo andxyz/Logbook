@@ -5,6 +5,9 @@
   const { Story } = defineMeta({ title: 'Molecules/Logo', component: Logo });
 </script>
 
-<Story name="Default" asChild>
-  <div style="display: flex; align-items: center; gap: 1rem"><Logo /> The logo of Logbook</div>
-</Story>
+{#snippet template({ size }: { size?: 'sm' | 'lg' })}
+  <div style="display: flex; align-items: center; gap: 1rem"><Logo {size} /> The logo of Logbook</div>
+{/snippet}
+
+<Story name="Default" {template} />
+<Story name="Small" args={{ size: 'sm' }} {template} />

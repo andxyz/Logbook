@@ -6,10 +6,8 @@
   let { children }: LayoutProps = $props();
 </script>
 
-<div class="mx-auto max-w-2xl p-4">
-  <AppNav current="www" />
+<AppNav current="www" />
 
-  <main class="space-y-4">
-    {@render children()}
-  </main>
-</div>
+<main class="mx-auto max-w-2xl space-y-4 p-4">
+  {@render children()}
+</main>

@@ -30,6 +30,8 @@ async function markDocument(page: Page) {
   await page.evaluate(() => Object.assign(window, { sameDocument: true }));
 }
 
+const openMenu = (page: Page) => page.getByRole('button', { name: 'Menu' }).click();
+
 const isSameDocument = (page: Page) => page.evaluate(() => 'sameDocument' in window);
 
 test('the public site is prerendered and its runtime starts', async ({ page, request }) => {
@@ -54,6 +56,7 @@ test('the three apps are dark with a light system setting', async ({ page }) => 
 test('the public site sends a visitor to the login page of the app host', async ({ page }) => {
   await page.goto(`${wwwUrl}/`);
   await markDocument(page);
+  await openMenu(page);
   await page.getByRole('link', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in to Logbook' })).toBeVisible();
   expect(page.url()).toBe(`${appUrl}/login`);
@@ -243,15 +246,74 @@ test('a link from the app to the admin app loads a new document, and the link ba
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Logbook app' })).toBeVisible();
   await markDocument(page);
+  await openMenu(page);
   await page.getByRole('link', { name: 'Admin' }).click();
   await expect(page.getByRole('heading', { name: 'Logbook admin' })).toBeVisible();
   expect(await appName(page)).toBe('admin');
   expect(await isSameDocument(page)).toBe(false);
 
   await markDocument(page);
+  await openMenu(page);
   await page.getByRole('link', { name: 'App', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Logbook app' })).toBeVisible();
   expect(await isSameDocument(page)).toBe(false);
+});
+
+test('the nav stays at the top of a phone while the page scrolls, and it does not hide the focus', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const url of [`${wwwUrl}/`, '/', '/admin']) {
+    await page.goto(url, { waitUntil: 'networkidle' }); // the runtime of the public site removes what it did not make
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.evaluate(() => {
+      const main = document.querySelector('main')!;
+      const link = (text: string) => Object.assign(document.createElement('a'), { href: '#', textContent: text });
+      const space = (height: number) => Object.assign(document.createElement('div'), { style: `height: ${height}px` });
+      main.append(space(1500), link('first'), space(200), link('last'), space(1500));
+    });
+    const nav = page.getByRole('navigation', { name: 'Sites' });
+    const first = page.getByRole('link', { name: 'first' });
+    await page.getByRole('link', { name: 'last' }).focus();
+    await first.evaluate((link) => scrollBy(0, link.getBoundingClientRect().top - 10));
+    const { y, height } = (await nav.boundingBox())!;
+    expect(y).toBe(0);
+    expect((await first.boundingBox())!.y).toBeLessThan(height);
+
+    await page.keyboard.press('Shift+Tab');
+    await expect(first).toBeFocused();
+    expect((await first.boundingBox())!.y).toBeGreaterThanOrEqual(height);
+
+    const scrolled = await page.evaluate(() => scrollY);
+    await page.getByRole('button', { name: 'Menu' }).focus();
+    expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+    await openMenu(page);
+    await expect(nav.getByRole('link').first()).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+    await page.keyboard.press('Escape');
+    await expect(nav.getByRole('link')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
+    await openMenu(page);
+    await page.mouse.click(20, 400);
+    await expect(nav.getByRole('link')).toHaveCount(0);
+  }
+});
+
+test('the menu of the public site opens before the JavaScript arrives', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, ignoreHTTPSErrors: true });
+  const page = await context.newPage();
+  await page.goto(`${wwwUrl}/`);
+  await openMenu(page);
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await context.close();
+});
+
+test('the nav fits a small phone with text of 200 %', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await expect(page.locator('[data-session="signed-out"]')).toBeVisible();
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  await openMenu(page);
+  for (const link of await page.getByRole('navigation').getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('a plain link from the app to an admin path leaves the app router', async ({ page }) => {

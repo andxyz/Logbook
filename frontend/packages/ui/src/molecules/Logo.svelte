@@ -1,3 +1,10 @@
-<script lang="ts"></script>
+<script lang="ts">
+  const sizes = {
+    sm: 'size-8 rounded-md',
+    lg: 'size-16 rounded-lg',
+  };
 
-<div class="size-16 shrink-0 rounded-lg border border-border bg-surface-raised"></div>
+  let { size = 'lg' }: { size?: keyof typeof sizes } = $props();
+</script>
+
+<div class={['shrink-0 border border-border bg-surface-raised', sizes[size]]}></div>
