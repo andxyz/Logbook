@@ -1,13 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { siblingOrigin } from './hosts.ts';
-
-  let { current }: { current: 'www' | 'app' | 'admin' } = $props();
-  let wwwOrigin = $state<string | null>(null);
-
-  onMount(() => {
-    wwwOrigin = siblingOrigin(location.host, 'www');
-  });
+  let { current, wwwOrigin = null }: { current: 'www' | 'app' | 'admin'; wwwOrigin?: string | null } = $props();
 </script>
 
 <nav class="flex gap-4 py-4" aria-label="Sites">
