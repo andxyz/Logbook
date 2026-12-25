@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { Button, Heading, Link, Text } from '@logbook/ui';
+  import { Alert, Button, Heading, Link, Text } from '@logbook/ui';
 
   let session = $state<'checking' | 'signed-in' | 'signed-out' | 'no-answer'>('checking');
   let signingOut = $state(false);
@@ -50,5 +50,5 @@
   </Text>
 </div>
 {#if signOutFailed}
-  <div role="alert"><Text>The sign-out did not work. Try again.</Text></div>
+  <Alert>The sign-out did not work. Try again.</Alert>
 {/if}

@@ -3,23 +3,20 @@
   import { dev } from '$app/env';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { Heading, Text } from '@logbook/ui';
+  import { Alert, Heading } from '@logbook/ui';
 
   const workspaceDomain = 'andxyz.com'; // the same as auth.google_workspace_domain in application.toml
   const returnToPattern = /^\/(?!\/)[A-Za-z0-9/_-]{0,200}$/; // the pattern of the API for return_to
 
   let ready = $state(false);
   let email = $state('');
-  let message = $state('');
+  let error = $state<'account_not_allowed' | 'login_failed' | null>(null);
+  let wrongDomain = $state(false);
   let returnTo = '';
 
   onMount(() => {
     const query = new URLSearchParams(location.search);
-    if (query.get('error') === 'account_not_allowed') {
-      message = `This Google account cannot use Logbook. Use your @${workspaceDomain} account. If you did, ask an administrator.`;
-    } else if (query.has('error')) {
-      message = 'The sign-in did not work. Try again.';
-    }
+    if (query.has('error')) error = query.get('error') === 'account_not_allowed' ? 'account_not_allowed' : 'login_failed';
     const wanted = query.get('return_to') ?? '';
     if (returnToPattern.test(wanted)) returnTo = wanted;
     ready = true;
@@ -29,7 +26,7 @@
     event.preventDefault();
     const loginHint = email.trim();
     if (loginHint && !loginHint.toLowerCase().endsWith(`@${workspaceDomain}`)) {
-      message = `Use your @${workspaceDomain} address, or leave this empty.`;
+      wrongDomain = true;
       return;
     }
     const query = new URLSearchParams({
@@ -51,8 +48,16 @@
 
 <main class="mx-auto max-w-2xl space-y-4 p-4">
   <Heading>Sign in to Logbook</Heading>
-  {#if message}
-    <div role="alert"><Text>{message}</Text></div>
+  {#if wrongDomain}
+    <Alert>Use your @{workspaceDomain} address, or leave this empty.</Alert>
+  {:else if error}
+    <Alert code="error={error}">
+      {#if error === 'account_not_allowed'}
+        This Google account cannot use Logbook. Use your @{workspaceDomain} account. If you did, ask an administrator.
+      {:else}
+        The sign-in did not work. Try again.
+      {/if}
+    </Alert>
   {/if}
   <form class="space-y-4" onsubmit={signIn}>
     <p>

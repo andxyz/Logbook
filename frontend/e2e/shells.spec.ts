@@ -134,14 +134,23 @@ test('the login page is prerendered, and its form waits for the runtime', async 
 });
 
 test('the login page has one text for an account that is not allowed and one for every other error', async ({ page }) => {
+  const alert = page.getByRole('alert');
   await page.goto('/login?error=account_not_allowed');
-  await expect(page.getByRole('alert')).toHaveText(
+  await expect(alert).toContainText(
     'This Google account cannot use Logbook. Use your @andxyz.com account. If you did, ask an administrator.',
   );
+  await expect(alert.getByText('error=account_not_allowed', { exact: true })).toBeVisible();
   for (const error of ['login_failed', 'access_denied', '']) {
     await page.goto(`/login?error=${error}`);
-    await expect(page.getByRole('alert')).toHaveText('The sign-in did not work. Try again.');
+    await expect(alert).toContainText('The sign-in did not work. Try again.');
+    await expect(alert.getByText('error=login_failed', { exact: true })).toBeVisible();
   }
+});
+
+test('the login page does not print an error value that it does not know', async ({ page }) => {
+  await page.goto(`/login?error=${encodeURIComponent('<b>pwned</b>')}`);
+  await expect(page.getByRole('alert').getByText('error=login_failed', { exact: true })).toBeVisible();
+  expect(await page.locator('body').innerText()).not.toContain('pwned');
 });
 
 test('an empty email starts the login, and return_to goes with it only when it is a path of the app', async ({ page }) => {
