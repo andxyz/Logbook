@@ -1,35 +1,35 @@
 - term:
-  - code: "1"
+    - code: '1'
 - definition:
-  - code: 0.25rem
+    - code: 0.25rem
 - definition
 - term:
-  - code: "2"
+    - code: '2'
 - definition:
-  - code: 0.5rem
+    - code: 0.5rem
 - definition
 - term:
-  - code: "3"
+    - code: '3'
 - definition:
-  - code: 0.75rem
+    - code: 0.75rem
 - definition
 - term:
-  - code: "4"
+    - code: '4'
 - definition:
-  - code: 1rem
+    - code: 1rem
 - definition
 - term:
-  - code: "6"
+    - code: '6'
 - definition:
-  - code: 1.5rem
+    - code: 1.5rem
 - definition
 - term:
-  - code: "8"
+    - code: '8'
 - definition:
-  - code: 2rem
+    - code: 2rem
 - definition
 - term:
-  - code: /\d+/
+    - code: /\d+/
 - definition:
-  - code: 3rem
+    - code: 3rem
 - definition

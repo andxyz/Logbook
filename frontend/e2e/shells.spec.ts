@@ -1,4 +1,5 @@
 import process from 'node:process';
+import { AxeBuilder } from '@axe-core/playwright';
 import { devices, expect, test as base, type Page } from '@playwright/test';
 
 const appUrl = process.env.LOGBOOK_URL_APP ?? '';
@@ -194,6 +195,29 @@ test('a click shows that Google opens, a second click does nothing, and the butt
   await signInButton(page).click();
   await expect(opening).toBeVisible();
   await expect.poll(() => starts).toBe(2);
+});
+
+test('axe finds no violation on the login page', async ({ page }) => {
+  for (const path of ['/login', '/login?error=account_not_allowed']) {
+    await page.goto(path);
+    await expect(signInButton(page)).toBeEnabled();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  }
+});
+
+test('the login page has no cut text with text of 200 % on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/login?error=account_not_allowed');
+  await expect(page.getByRole('alert')).toBeVisible();
+  const cut = await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+    const wide = [...document.querySelectorAll('body *')].filter((element) => element.getBoundingClientRect().right > innerWidth + 1);
+    const clipped = [...document.querySelectorAll('button, p, h1')].filter(
+      (element) => element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1,
+    );
+    return [...wide, ...clipped].map((element) => element.outerHTML);
+  });
+  expect(cut).toEqual([]);
 });
 
 test('a phone does not focus the button', async ({ browser }) => {

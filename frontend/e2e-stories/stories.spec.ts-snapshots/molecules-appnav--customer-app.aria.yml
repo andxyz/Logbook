@@ -1,5 +1,5 @@
 - navigation "Sites":
-  - link "Admin":
-    - /url: /admin
-  - link "Public site":
-    - /url: https://www.logbook.example/
+    - link "Admin":
+        - /url: /admin
+    - link "Public site":
+        - /url: https://www.logbook.example/

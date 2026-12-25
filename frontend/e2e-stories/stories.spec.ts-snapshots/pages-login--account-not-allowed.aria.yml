@@ -1,0 +1,7 @@
+- main:
+  - heading "Sign in to Logbook" [level=1]
+  - alert:
+    - paragraph: This Google account cannot use Logbook. Use your @andxyz.com account. If you did, ask an administrator.
+    - paragraph: error=account_not_allowed
+  - button "Continue with Google"
+  - paragraph: Press Enter to continue

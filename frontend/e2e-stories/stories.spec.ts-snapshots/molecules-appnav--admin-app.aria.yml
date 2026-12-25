@@ -1,5 +1,5 @@
 - navigation "Sites":
-  - link "App":
-    - /url: /
-  - link "Public site":
-    - /url: https://www.logbook.example/
+    - link "App":
+        - /url: /
+    - link "Public site":
+        - /url: https://www.logbook.example/

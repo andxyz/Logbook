@@ -3,7 +3,7 @@ import process from 'node:process';
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-type Entry = { type: string; id: string; title: string; name: string };
+type Entry = { type: string; id: string; title: string; name: string; tags?: string[] };
 type Preview = { currentRender?: { phase?: string } };
 
 const index = JSON.parse(readFileSync(new URL('../storybook-static/index.json', import.meta.url), 'utf8'));
@@ -19,7 +19,7 @@ test('the build has stories', () => {
   expect(stories.length).toBeGreaterThan(0);
 });
 
-for (const { id, title, name } of stories) {
+for (const { id, title, name, tags } of stories) {
   test.describe(`${title}, ${name}`, () => {
     test('has the same accessibility tree, no violation and no sideways scroll', async ({ page }) => {
       await open(page, id);
@@ -43,5 +43,14 @@ for (const { id, title, name } of stories) {
       await open(page, id);
       await expect(page).toHaveScreenshot(`${id}.png`, { fullPage: true });
     });
+
+    if (tags?.includes('forced-colors')) {
+      test('has the same look when the system forces its colors', async ({ page }) => {
+        test.skip(process.platform !== 'darwin', 'The screenshots are from macOS, and each system draws text in its own way');
+        await page.emulateMedia({ forcedColors: 'active' });
+        await open(page, id);
+        await expect(page).toHaveScreenshot(`${id}-forced-colors.png`, { fullPage: true });
+      });
+    }
   });
 }
