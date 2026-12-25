@@ -5,6 +5,7 @@ export { default as AppNav } from './molecules/AppNav.svelte';
 export { default as GoogleSignInButton } from './molecules/GoogleSignInButton.svelte';
 export { default as Logo } from './molecules/Logo.svelte';
 export { default as Button } from './atoms/Button.svelte';
+export { default as HamburgerMenu } from './atoms/HamburgerMenu.svelte';
 export { default as Heading } from './atoms/Heading.svelte';
 export { default as Icon } from './atoms/Icon.svelte';
 export { default as Key } from './atoms/Key.svelte';
