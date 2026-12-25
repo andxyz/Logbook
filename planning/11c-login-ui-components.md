@@ -165,7 +165,7 @@ A component is done when each line is true. Each line names its check.
 
 | Area          | Rule                                                                                             | Check                                           |
 |---------------|--------------------------------------------------------------------------------------------------|-------------------------------------------------|
-| API           | Typed props with `$props()`. Other attributes go to the root element                             | `test_frontend_types`, and the docs page of the story |
+| API           | A short list of typed props with `$props()`, and no rest props                                  | `test_frontend_types`, and the docs page of the story |
 | API           | No `fetch`, no `location`, no `$app/*`, no import from a higher stage                            | ESLint                                          |
 | States        | One story for each state in "The components of the login"                                        | Review, and the story list in the snapshot test |
 | Contrast      | Text has 4.5:1 against its background, and large text has 3:1 (WCAG 2.2, 1.4.3)                  | axe on each story                               |
@@ -277,7 +277,8 @@ Stories and screenshots are in git. They use invented names and addresses only.
 - `.storybook/preview.ts` imports `../src/app.css`, and it has `tags: ['autodocs']`. Storybook then makes a docs page
   from the props of each component. This works with TypeScript 6: "Projects on TypeScript 7 get no docgen".
 - A `Tokens` page shows each color, the type scale, the space scale and the radii.
-- Addons: `@storybook/addon-docs`, `@storybook/addon-a11y` and `@storybook/addon-vitest`.
+- Addons: `@storybook/addon-docs`, `@storybook/addon-a11y`, `@storybook/addon-vitest` and
+  `storybook-addon-pseudo-states`.
 - The page story shows the real `+page.svelte`. This is why the framework is `@storybook/sveltekit`: it supports
   `$app/env` and `$app/paths`, and it replaces `$app/navigation` and `$app/state` with mocks. A story sets a mock in
   `beforeEach`.
@@ -386,7 +387,7 @@ The login page
 
 The end
 
-- [ ] S17. The docs
+- [x] S17. The docs
 - [ ] S18. The full check and the result
 
 ### S1. Tailwind CSS 4 and the theme, in the three apps
