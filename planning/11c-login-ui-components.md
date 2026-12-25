@@ -381,7 +381,7 @@ Components: each one goes into a page
 The login page
 
 - [x] S14. `AuthTemplate`, the layout of the login page
-- [ ] S15. `LoginForm`, and a page that only knows the URL and the API
+- [x] S15. `LoginForm`, and a page that only knows the URL and the API
 - [ ] S16. The story of the real page, and its last tests through nginx
 
 The end
