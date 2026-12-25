@@ -2,6 +2,7 @@ export { siblingOrigin, type HostLabel } from './hosts.ts';
 export { API_PREFIXES } from './paths.ts';
 export { default as Alert } from './molecules/Alert.svelte';
 export { default as AppNav } from './molecules/AppNav.svelte';
+export { default as GoogleSignInButton } from './molecules/GoogleSignInButton.svelte';
 export { default as Button } from './atoms/Button.svelte';
 export { default as Heading } from './atoms/Heading.svelte';
 export { default as Icon } from './atoms/Icon.svelte';

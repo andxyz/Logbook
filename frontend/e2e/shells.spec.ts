@@ -130,6 +130,11 @@ test('the login page is prerendered, and its button waits for the runtime', asyn
   await page.goto('/login');
   await expect(signInButton(page)).toBeEnabled();
   await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(
+    await signInButton(page)
+      .locator('img')
+      .evaluate((logo: HTMLImageElement) => logo.naturalWidth),
+  ).toBe(20);
 });
 
 test('the login page has one text for an account that is not allowed and one for every other error', async ({ page }) => {

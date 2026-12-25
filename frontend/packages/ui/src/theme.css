@@ -11,6 +11,10 @@
   --color-on-danger-surface: #ffdad6;
   --color-danger-icon: #ffb4ab;
   --color-focus: #8ab4f8;
+  --color-google: #131314;
+  --color-google-hover: #1f1f20;
+  --color-google-border: #8e918f;
+  --color-on-google: #e3e3e3;
 
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

@@ -225,6 +225,10 @@ Stories and screenshots are in git. They use invented names and addresses only.
   | `--color-on-danger-surface`  | Its text                                    | 4.5:1 on the danger surface     |
   | `--color-danger-icon`        | Its icon                                    | 3:1 on the danger surface       |
   | `--color-focus`              | The focus ring                              | 3:1 on both surfaces            |
+  | `--color-google`             | The Google button                           |                                 |
+  | `--color-google-hover`       | The Google button under the mouse           |                                 |
+  | `--color-google-border`      | Its border                                  | 3:1 on the page and on both fills |
+  | `--color-on-google`          | Its text                                    | 4.5:1 on both fills             |
 
   The values: surface `#121212`, raised `#262626`, text `#f2f2f2`, muted `#a8a8a8`, border `#8a8a8a`, accent and focus
   `#8ab4f8`, text on the accent `#121212`, danger surface `#3a1d1b` with the text `#ffdad6` and the icon `#ffb4ab`.
@@ -371,7 +375,7 @@ Components: each one goes into a page
 - [x] S9. `Button` and `Spinner`, in the app shell
 - [x] S10. `Icon` and `Alert`, for the messages of the login and the shell
 - [x] S11. The login is one button, with no email
-- [ ] S12. `GoogleLogo` and `GoogleSignInButton`, for the look of the button
+- [x] S12. `GoogleLogo` and `GoogleSignInButton`, for the look of the button
 - [ ] S13. The loading state of the button, and the way back from Google
 
 The login page
@@ -583,8 +587,8 @@ After this commit, the login button follows Google's branding.
   SVG. This step proves that it looks the same in Chromium, Firefox and WebKit, the engine of Safari. If it does not,
   the logo is the PNG of Google's download, at four times the size.
 - `test_frontend_bundle_size` counts only JS and CSS, so the commit message gives the size of the logo.
-- `GoogleSignInButton` with the numbers of "The Google button", and the states default, hover, focus and disabled. It
-  has its own colors, because they are not our tokens. The contrast check of S2 gets these pairs.
+- `GoogleSignInButton` with the numbers of "The Google button", and the states default, hover, focus and disabled.
+  Google chose its colors, so they have tokens of their own. The contrast check of S2 gets these pairs.
 - The login page uses it.
 
 Proof: `pages.hurl` reads exactly `Continue with Google` from the button. A picture of the logo from each of the three

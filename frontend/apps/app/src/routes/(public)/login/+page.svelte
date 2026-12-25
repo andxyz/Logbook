@@ -3,14 +3,14 @@
   import { dev } from '$app/env';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { Alert, Button, Heading, Text } from '@logbook/ui';
+  import { Alert, Button, GoogleSignInButton, Heading, Text } from '@logbook/ui';
 
   const workspaceDomain = 'andxyz.com'; // the same as auth.google_workspace_domain in application.toml
   const returnToPattern = /^\/(?!\/)[A-Za-z0-9/_-]{0,200}$/; // the pattern of the API for return_to
 
   let ready = $state(false);
   let error = $state<'account_not_allowed' | 'login_failed' | null>(null);
-  let button: HTMLButtonElement;
+  let button: GoogleSignInButton;
   let returnTo = '';
 
   onMount(async () => {
@@ -49,15 +49,7 @@
       {/if}
     </Alert>
   {/if}
-  <button
-    bind:this={button}
-    type="button"
-    class="min-h-11 rounded-md border border-border bg-surface-raised px-4 font-medium disabled:opacity-50"
-    disabled={!ready}
-    onclick={signIn}
-  >
-    Continue with Google
-  </button>
+  <GoogleSignInButton bind:this={button} disabled={!ready} onclick={signIn} />
   {#if error !== 'account_not_allowed'}
     <Text size="sm" tone="muted">Use your @{workspaceDomain} account.</Text>
   {/if}

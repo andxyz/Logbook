@@ -18,6 +18,8 @@ const pairs = [
   { token: 'on-danger-surface', on: ['danger-surface'], needs: TEXT },
   { token: 'danger-icon', on: ['danger-surface'], needs: SHAPE },
   { token: 'focus', on: bothSurfaces, needs: SHAPE },
+  { token: 'google-border', on: ['surface', 'google', 'google-hover'], needs: SHAPE },
+  { token: 'on-google', on: ['google', 'google-hover'], needs: TEXT },
 ];
 
 const isHex = (value) => /^#[0-9a-f]{6}$/.test(value ?? '');
