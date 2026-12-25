@@ -1,8 +1,13 @@
 # Google sign-in and a plain login page
 
+This file is the first of three. It has the code and the setup of a laptop, and all of it is done.
+
+- `planning/11b-login-prod.md`: what a person does before prod has a login.
+- `planning/11c-login-ui-components.md`: the design system that replaces the plain page.
+
 ## The todo list
 
-1. Write this plan to `planning/11-login-ui.md` first, and tick off each step as it lands.
+1. Write this plan to `planning/11a-login-local-dev.md` first, and tick off each step as it lands.
 2. Sign in to the Google consoles with an `@andxyz.com` administrator account, not with a Gmail account.
 3. Make one Google Cloud project for dev and one for prod, so a laptop never holds the prod secret.
 4. Choose the user type `Internal`, so Google refuses every account outside the Workspace.
@@ -33,18 +38,17 @@ locally on `https://app.logbook.localhost`. The page stays plain HTML: one email
 
 A staff engineer, a front-end engineer and a pentester reviewed the first draft. This text has their fixes.
 
-## Part 1: Setting up OAuth
+## Part 1: Setting up OAuth for local dev
 
-You do this part in a browser. Two things need it: the real login in step 7, and the first prod deploy that has
-commit 4. From that commit on, the app does not boot without the client ID and the secret.
+You do this part in a browser, one time. The real login in step 7 needs it. Without it, the app still boots in `dev`,
+and you sign in with the dev login.
 
 ### What you sign in to
 
-| Where                                                    | Account                                 | What it is for                                               |
-|----------------------------------------------------------|-----------------------------------------|--------------------------------------------------------------|
-| Google Admin console, <https://admin.google.com>         | A super administrator, `you@andxyz.com` | Manages the Workspace: its people and the services they get  |
-| Google Cloud console, <https://console.cloud.google.com> | The same account                        | Holds the projects, the consent screen and the OAuth clients |
-| The production Vault                                     | An operator token                       | Gives the Kotlin app the client ID and the secret            |
+| Where                                                    | Account                                 | What it is for                                              |
+|----------------------------------------------------------|-----------------------------------------|-------------------------------------------------------------|
+| Google Admin console, <https://admin.google.com>         | A super administrator, `you@andxyz.com` | Manages the Workspace: its people and the services they get |
+| Google Cloud console, <https://console.cloud.google.com> | The same account                        | Holds the project, the consent screen and the OAuth client  |
 
 Use the Workspace account in both consoles. A Gmail account has no organization, so it cannot choose `Internal` below.
 An `Internal` app needs no review by Google.
@@ -54,41 +58,36 @@ An `Internal` app needs no review by Google.
 1. Sign in to <https://admin.google.com>. It opens only for an administrator account.
 2. In `Directory` > `Users`, check that each person who needs the app has an `@andxyz.com` account.
 3. In `Apps` > `Additional Google services`, check that the Google Cloud service is on for your account.
-4. In `Security` > `Authentication` > `2-step verification`, turn it on for everyone. Google is the only way into prod.
 
-### B. Make two projects (Cloud console)
+### B. Make the project (Cloud console)
 
 1. Sign in to <https://console.cloud.google.com> and accept the terms. The first sign-in makes your organization.
 2. Open `Manage resources` and click `Create project`. Name it `logbook-dev`.
 3. In `Parent resource`, choose `andxyz.com`, not `No organization`. If the page says that you do not have the
    `resourcemanager.projects.create` permission, a super administrator opens `IAM & Admin` > `IAM` for `andxyz.com`
    and gives your account the roles `Organization Administrator` and `Project Creator`.
-4. Do steps 2 and 3 again for `logbook-prod`. Google's policy asks for one project for each deployment tier.
 
-Staging gets its own project, `logbook-staging`, when you first deploy it. Until then staging does not boot.
+This project is for laptops only. Google's policy asks for one project for each deployment tier.
 
-### C. Set up the consent screen, in each project
+### C. Set up the consent screen
 
-1. Open `Google Auth Platform` > `Branding` and click `Get started`.
-2. `App Information`: the name `Logbook` (`Logbook dev` in the dev project), and your address as the support email.
-3. `Audience`: choose `Internal`. If you cannot, the project is not in your organization. Go back to B.
-4. `Contact Information`: your address.
-5. `Finish`: agree to the user data policy, click `Continue`, then `Create`.
-6. Only in `logbook-prod`: add `andxyz.com` to `Authorized domains` on the `Branding` page.
+1. Select `logbook-dev` in the project picker.
+2. Open `Google Auth Platform` > `Branding` and click `Get started`.
+3. `App Information`: the name `Logbook dev`, and your address as the support email.
+4. `Audience`: choose `Internal`. If you cannot, the project is not in your organization. Go back to B.
+5. `Contact Information`: your address.
+6. `Finish`: agree to the user data policy, click `Continue`, then `Create`.
 
-Leave `Data Access` empty. An app for your own Workspace does not list its scopes.
+Leave `Authorized domains` and `Data Access` empty. An app for your own Workspace does not list its scopes.
 
-### D. Make the OAuth client, in each project
+### D. Make the OAuth client
 
 1. Open `Clients`, click `Create client` and choose `Web application`.
 2. Paste the addresses below into `Authorized redirect URIs`. Leave `Authorized JavaScript origins` empty.
 3. Click `Create`. Copy the client ID and the secret at once, because Google shows the full secret only this time.
 
 ```text
-logbook-prod
-  https://app.logbook.andxyz.com/v1/auth/google/callback
-
-logbook-dev (the main checkout, then the worktree slots 11 to 15)
+The main checkout, then the worktree slots 11 to 15
   http://localhost/v1/auth/google/callback
   http://localhost:11800/v1/auth/google/callback
   http://localhost:12800/v1/auth/google/callback
@@ -104,24 +103,13 @@ logbook-dev (the main checkout, then the worktree slots 11 to 15)
 
 ### E. Put the values where the app reads them
 
-On a laptop, in `~/.local/share/logbook/google.env`. The tasks that start the app read this one file in every worktree,
-and it is not in git. Run `chmod 600` on it.
+The values go in `~/.local/share/logbook/google.env`. The tasks that start the app read this one file in every
+worktree, and it is not in git. Run `chmod 600` on it.
 
 ```text
 APP_GOOGLE_CLIENT_ID=<the client ID of logbook-dev>
 APP_GOOGLE_CLIENT_SECRET=<the secret of logbook-dev>
 ```
-
-In prod, in the Vault secret that has the database password. Copy the secret of `logbook-prod` to the clipboard, then
-run this command. `pbpaste` keeps the secret out of the shell history and adds no line break to it:
-
-```shell
-pbpaste | vault kv patch -mount=secret logbook/prod \
-  APP_GOOGLE_CLIENT_ID=<the client ID of logbook-prod> APP_GOOGLE_CLIENT_SECRET=-
-```
-
-Also in prod: keep the query string of `/v1/auth/google/` out of the access log of the proxy that ends TLS. It holds
-the login code and the email.
 
 ### When a login fails
 
@@ -133,19 +121,12 @@ the login code and the email.
 | `admin_policy_enforced` at Google     | A Workspace setting: `Security` > `Access and data control` > `API controls`           |
 | Our login page with an error          | The app log has the reason. `token_request_failed` can be a wrong client secret        |
 
-### Two jobs by hand, later
-
-- A person leaves the Workspace: delete their rows in `api_tokens`. Google stops the login, but a token works until its
-  end date.
-- An old address goes to a new person, whose login then fails: change only the `email` of the old row. Never change its
-  `google_subject`, or the new person gets the logbooks of the old one.
-
 ## Part 2: The steps
 
 ### Status
 
 Steps 1 to 6 do not need part 1. Step 7 needs the client ID and the secret of `logbook-dev` in
-`~/.local/share/logbook/google.env`. The first prod deploy with commit 4 needs the values of `logbook-prod` in Vault.
+`~/.local/share/logbook/google.env`. The first prod deploy with commit 4 needs `planning/11b-login-prod.md`.
 
 - [x] 0. This plan
 - [x] 1. Sessions: a new ID at each login, a fixed end, exact cookie names and sign-out
@@ -162,6 +143,7 @@ Steps 1 to 6 do not need part 1. Step 7 needs the client ID and the secret of `l
 - Login events (item 7) and rate limits (item 12). Until then the app log has one line for each login.
 - The `Origin` check (item 10). Until then, a page on another `andxyz.com` host can sign a user out.
 - Hashed session IDs in Redis (item 9), and a login page that notices a live session.
+- The look of the login page. It stays plain here, and `planning/11c-login-ui-components.md` replaces it.
 
 ### How a login runs
 
@@ -344,8 +326,7 @@ says so.
 
 Not done yet:
 
-- `logbook-prod`: sections B to E. The first prod deploy with commit 4 does not boot without its values in Vault.
-- `logbook-staging`, when staging is first deployed.
+- Prod and staging: `planning/11b-login-prod.md`. The first prod deploy with commit 4 does not boot without it.
 - Each other worktree, after it gets these commits: `mise run app_stop` and `mise run app_services_only` one time.
 
 `planning/99-future-plans.md` has what items 8, 9 and 10 still need.
@@ -380,7 +361,7 @@ By hand, after part 1:
 5. Sign out. The app shows "Not signed in." Sign in again with an empty input. Google asks for the account.
 6. Pick a Gmail account at Google. Google refuses it with `org_internal`.
 
-At the end, `mise run test_everything`. After the deploy, sign in once on `https://app.logbook.andxyz.com/login`.
+At the end, `mise run test_everything`.
 
 ### Sources
 

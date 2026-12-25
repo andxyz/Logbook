@@ -121,7 +121,7 @@ No endpoint works without a session, so login comes before the resource handlers
 
 ### 8. Google OAuth login
 
-Built in `planning/11-login-ui.md`, with one part left:
+Built in `planning/11a-login-local-dev.md`, with one part left:
 
 - Each login writes a `user_logged_in` event, and each logout a `user_logged_out` event. This needs the outbox
   (item 7). Until then the app log has one line for each login.
@@ -129,8 +129,8 @@ Built in `planning/11-login-ui.md`, with one part left:
 ### 9. Session hardening
 
 Partly built in the fourth pass (`planning/8-api-impl-fourthpass-auth.md`): the cookie name and `Secure`. Partly built
-in `planning/11-login-ui.md`: a new session ID at each login, `authenticatedAt`, a fixed end after 8 hours, and cookies
-read by their exact name.
+in `planning/11a-login-local-dev.md`: a new session ID at each login, `authenticatedAt`, a fixed end after 8 hours, and
+cookies read by their exact name.
 
 - Each request loads the user row, so a deleted user is out at once.
 - API responses have `Cache-Control: no-store`. Staging and prod send HSTS.
