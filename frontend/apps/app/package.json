@@ -7,15 +7,20 @@
     "dev": "vite dev",
     "build": "vite build",
     "prepare": "svelte-kit sync || echo ''",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "storybook": "storybook dev --no-open",
+    "storybook:build": "storybook build --output-dir ../../storybook-static"
   },
   "dependencies": {
     "@logbook/ui": "workspace:*"
   },
   "devDependencies": {
+    "@storybook/addon-docs": "catalog:devCatalog",
+    "@storybook/sveltekit": "catalog:devCatalog",
     "@sveltejs/adapter-static": "catalog:devCatalog",
     "@sveltejs/kit": "catalog:devCatalog",
     "@sveltejs/vite-plugin-svelte": "catalog:devCatalog",
+    "storybook": "catalog:devCatalog",
     "svelte": "catalog:devCatalog",
     "svelte-check": "catalog:devCatalog",
     "typescript": "catalog:devCatalog",

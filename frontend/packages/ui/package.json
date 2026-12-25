@@ -22,6 +22,8 @@
     "svelte": "catalog:devCatalog"
   },
   "devDependencies": {
+    "@storybook/sveltekit": "catalog:devCatalog",
+    "storybook": "catalog:devCatalog",
     "svelte": "catalog:devCatalog",
     "svelte-check": "catalog:devCatalog",
     "typescript": "catalog:devCatalog"

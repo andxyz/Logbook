@@ -2,6 +2,9 @@ packages:
   - apps/*
   - packages/*
 
+allowBuilds:
+  esbuild: false  # Storybook works without its install script
+
 catalog:
   "@svgrid/grid": ^3.0.43
 
@@ -9,6 +12,8 @@ catalogs:
   devCatalog:
     "@eslint/js": ^10.0.1
     "@playwright/test": ^1.66.0
+    "@storybook/addon-docs": ^11.1.0
+    "@storybook/sveltekit": ^11.1.0
     "@sveltejs/adapter-static": ^4.0.1
     "@sveltejs/kit": ^3.5.2
     "@sveltejs/vite-plugin-svelte": ^7.3.3
@@ -20,6 +25,7 @@ catalogs:
     prettier: ^3.10.2
     prettier-plugin-svelte: ^4.2.0
     prettier-plugin-tailwindcss: ^0.8.1
+    storybook: ^11.1.0
     svelte: ^5.61.0
     svelte-check: ^4.8.0
     tailwindcss: ^4.3.5

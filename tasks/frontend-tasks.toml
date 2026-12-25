@@ -13,6 +13,18 @@ description = "Starts the Vite dev server of one front-end app in the foreground
 depends = [ "setup_frontend_deps", "setup_local_tls", "setup_worktree_ports" ]
 run = "bin/frontend_dev.sh"
 
+[app_dev_storybook]
+description = "Starts Storybook, the playground of the front-end components, in the foreground"
+depends = [ "setup_frontend_deps", "setup_worktree_ports" ]
+env = { STORYBOOK_DISABLE_TELEMETRY = "true" }
+run = "pnpm --dir frontend --filter @logbook/app run storybook --host 127.0.0.1 --port $LOGBOOK_PORT_STORYBOOK --exact-port"
+
+[app_storybook_build]
+description = "Builds Storybook to frontend/storybook-static"
+depends = [ "setup_frontend_deps" ]
+env = { STORYBOOK_DISABLE_TELEMETRY = "true" }
+run = "pnpm --dir frontend --filter @logbook/app run storybook:build"
+
 [app_frontend_build]
 description = "Builds every front-end app to frontend/dist"
 depends = [ "setup_frontend_deps" ]

@@ -359,7 +359,7 @@ Foundation: the look and the rules
 
 Tools: the playground and the tests
 
-- [ ] S4. Storybook 11 with the stories of `AppNav`
+- [x] S4. Storybook 11 with the stories of `AppNav`
 - [ ] S5. The `Tokens` page
 - [ ] S6. Story tests
 - [ ] S7. Snapshot tests: ARIA, axe and reflow, then screenshots
@@ -440,7 +440,7 @@ After this commit, `mise run app_dev_storybook` opens the playground.
 
 - `storybook`, `@storybook/sveltekit` and `@storybook/addon-docs` in `devCatalog`.
 - `apps/app/.storybook/main.ts` and `preview.ts`: the two story directories, the sidebar order, `autodocs`,
-  `../src/app.css` and `disableTelemetry`.
+  `../src/app.css` and `disableTelemetry`. The docs pages get the dark theme too, or a story is on a white background.
 - `viteFinal` in `main.ts` removes the plugin `logbook-dev-server`. Its proxy sends every request of another host to the
   Kotlin app, so Storybook would not get its own files.
 - `AppNav.stories.svelte` with a story for each of the three apps.
@@ -449,7 +449,7 @@ After this commit, `mise run app_dev_storybook` opens the playground.
 - `LOGBOOK_PORT_STORYBOOK` in `mise.toml`, the tasks `app_dev_storybook` and `app_storybook_build`, and a line in
   `app_urls`.
 - `storybook-static` in `.gitignore`, `.dockerignore`, `.prettierignore` and the ignores of ESLint.
-- The time of `catchall_image_build` before and after, because the Node stage of the image now fetches Storybook too.
+- The time of the Node stage of the image before and after, because it now fetches Storybook too.
 
 Proof: the build has `index.json` with the three stories. The bundle sizes of the three apps do not change.
 
@@ -466,8 +466,8 @@ What the published packages of version 11.1.0 say about the facts that this step
 | A story can set `page.url` of `$app/state`                               | Yes, in `beforeEach`                                                                         |
 | The static build has `index.json`                                        | Yes                                                                                          |
 
-Nobody has run it in this workspace yet. If the framework does not start here, stop and choose the playground again.
-`@storybook/svelte-vite` is the next choice.
+Each answer is also true in this workspace. Storybook brings `esbuild`, which has an install script. `allowBuilds` in
+`pnpm-workspace.yaml` refuses that script, and Storybook works without it.
 
 ### S5. The `Tokens` page
 

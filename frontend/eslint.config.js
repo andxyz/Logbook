@@ -15,7 +15,7 @@ const stage = (name, group, message) => ({
 });
 
 export default ts.config(
-  { ignores: ['dist/', 'test-results/', 'playwright-report/', '**/.svelte-kit/'] },
+  { ignores: ['dist/', 'storybook-static/', 'test-results/', 'playwright-report/', '**/.svelte-kit/'] },
   js.configs.recommended,
   ...ts.configs.recommended,
   ...svelte.configs.recommended,
