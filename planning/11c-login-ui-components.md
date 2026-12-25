@@ -370,7 +370,7 @@ Components: each one goes into a page
 - [x] S8. `Heading`, `Text` and `Link`, in every page
 - [x] S9. `Button` and `Spinner`, in the app shell
 - [x] S10. `Icon` and `Alert`, for the messages of the login and the shell
-- [ ] S11. The login is one button, with no email
+- [x] S11. The login is one button, with no email
 - [ ] S12. `GoogleLogo` and `GoogleSignInButton`, for the look of the button
 - [ ] S13. The loading state of the button, and the way back from Google
 

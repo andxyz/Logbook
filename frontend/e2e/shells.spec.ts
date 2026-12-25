@@ -1,5 +1,5 @@
 import process from 'node:process';
-import { expect, test as base, type Page } from '@playwright/test';
+import { devices, expect, test as base, type Page } from '@playwright/test';
 
 const appUrl = process.env.LOGBOOK_URL_APP ?? '';
 const wwwUrl = process.env.LOGBOOK_URL_WWW ?? '';
@@ -110,8 +110,7 @@ test('a page from the back/forward cache loads again', async ({ page }) => {
   expect(await isSameDocument(page)).toBe(false);
 });
 
-const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in with Google' });
-const emailInput = (page: Page) => page.getByLabel('Work email (optional)');
+const signInButton = (page: Page) => page.getByRole('button', { name: 'Continue with Google' });
 
 async function googleStarts(page: Page) {
   const starts: URLSearchParams[] = [];
@@ -122,9 +121,9 @@ async function googleStarts(page: Page) {
   return starts;
 }
 
-test('the login page is prerendered, and its form waits for the runtime', async ({ page, request }) => {
+test('the login page is prerendered, and its button waits for the runtime', async ({ page, request }) => {
   const html = await (await request.get('/login')).text();
-  expect(html).toContain('Sign in with Google');
+  expect(html).toContain('Continue with Google');
   expect(html).toMatch(/<button[^>]* disabled/);
   expect(html).not.toContain('Dev login');
 
@@ -153,7 +152,7 @@ test('the login page does not print an error value that it does not know', async
   expect(await page.locator('body').innerText()).not.toContain('pwned');
 });
 
-test('an empty email starts the login, and return_to goes with it only when it is a path of the app', async ({ page }) => {
+test('the button starts the login, and return_to goes with it only when it is a path of the app', async ({ page }) => {
   const starts = await googleStarts(page);
   for (const returnTo of ['/pilot/lb_123', '//evil.example/x', 'https://evil.example']) {
     await page.goto(`/login?return_to=${returnTo}`);
@@ -163,26 +162,32 @@ test('an empty email starts the login, and return_to goes with it only when it i
   expect(starts.map((start) => Object.fromEntries(start))).toEqual([{ return_to: '/pilot/lb_123' }, {}, {}]);
 });
 
-test('an email of the workspace arrives whole, and another email stays on the page', async ({ page }) => {
+test('the button has the focus after the load, and Enter starts the login', async ({ page }) => {
   const starts = await googleStarts(page);
   await page.goto('/login');
-  await emailInput(page).fill('andy@gmail.com');
-  await signInButton(page).click();
-  await expect(page.getByRole('alert')).toHaveText('Use your @andxyz.com address, or leave this empty.');
-  await emailInput(page).fill('andy@evil-andxyz.com');
-  await emailInput(page).press('Enter');
-  await expect(signInButton(page)).toBeVisible();
-  expect(starts).toHaveLength(0);
+  await expect(signInButton(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Google' })).toBeVisible();
+  expect(starts.map((start) => Object.fromEntries(start))).toEqual([{}]);
+});
 
-  const emails = ['ANDY@ANDXYZ.COM', 'andy+test@andxyz.com'];
-  for (const email of emails) {
-    await page.goto('/login');
-    await expect(signInButton(page)).toBeEnabled();
-    await emailInput(page).fill(email);
-    await emailInput(page).press('Enter');
-    await expect(page.getByRole('heading', { name: 'Google' })).toBeVisible();
-  }
-  expect(starts.map((start) => start.get('login_hint'))).toEqual(emails);
+test('a phone does not focus the button', async ({ browser }) => {
+  const phone = await browser.newContext({ ...devices['Pixel 7'], ignoreHTTPSErrors: true });
+  const page = await phone.newPage();
+  await page.goto('/login');
+  await expect(signInButton(page)).toBeEnabled();
+  await expect(signInButton(page)).not.toBeFocused();
+  await phone.close();
+});
+
+test('the hint about the account is not next to the alert that says the same', async ({ page }) => {
+  const hint = page.getByText('Use your @andxyz.com account.', { exact: true });
+  await page.goto('/login?error=login_failed');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(hint).toBeVisible();
+  await page.goto('/login?error=account_not_allowed');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(hint).toHaveCount(0);
 });
 
 test('a link from the app to the admin app loads a new document, and the link back does too', async ({ page }) => {
