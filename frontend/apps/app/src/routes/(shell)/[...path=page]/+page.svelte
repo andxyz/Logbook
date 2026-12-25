@@ -2,9 +2,10 @@
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { Heading, Link, Text } from '@logbook/ui';
+  import { Button, Heading, Link, Text } from '@logbook/ui';
 
   let session = $state<'checking' | 'signed-in' | 'signed-out' | 'no-answer'>('checking');
+  let signingOut = $state(false);
   let signOutFailed = $state(false);
 
   onMount(async () => {
@@ -17,12 +18,14 @@
   });
 
   async function signOut() {
+    signingOut = true;
     const status = await fetch('/v1/auth/logout', { method: 'POST' }).then(
       (response) => response.status,
       () => 0,
     );
     signOutFailed = status !== 204 && status !== 401; // a 401 means that the session has ended already
-    if (!signOutFailed) location.href = '/';
+    if (signOutFailed) signingOut = false;
+    else location.href = '/';
   }
 </script>
 
@@ -38,13 +41,7 @@
     {#if session === 'checking'}
       Checking the session.
     {:else if session === 'signed-in'}
-      Signed in. <button
-        type="button"
-        class="min-h-11 rounded-md border border-border bg-surface-raised px-4 font-medium disabled:opacity-50"
-        onclick={signOut}
-      >
-        Sign out
-      </button>
+      Signed in. <Button loading={signingOut} onclick={signOut}>Sign out</Button>
     {:else if session === 'signed-out'}
       Not signed in. <Link href="{resolve('/(public)/login')}?return_to={page.url.pathname}">Sign in</Link>
     {:else}

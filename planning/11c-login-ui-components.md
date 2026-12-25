@@ -123,7 +123,7 @@ steps below go from atoms to the page only because that order is easy to review.
 | Atom     | `Link`               | An `<a>`. `external` adds `rel="external"`                                    | Default, hover, focus, external                          |
 | Atom     | `Icon`               | An inline SVG from a fixed list: `alert`, `info`                              | Each icon                                                |
 | Atom     | `GoogleLogo`         | The "G" of Google, from Google's own files, with no change                    | Default                                                  |
-| Atom     | `Spinner`            | A sign that work is in progress. It does not turn with reduced motion         | Moving, reduced motion                                   |
+| Atom     | `Spinner`            | A sign that work is in progress. It does not turn with reduced motion         | Next to a text. The tests check it with reduced motion   |
 | Molecule | `Alert`              | `Icon`, a text and an optional line of code. The tone `danger` has `role="alert"` | Danger, info, with a code, long text                |
 | Molecule | `GoogleSignInButton` | `GoogleLogo` and "Continue with Google", by Google's branding rules           | Default, hover, focus, disabled, loading                 |
 | Molecule | `AppNav`             | The component that exists today. It moves to `molecules/` and uses `Link`     | Each of the three apps                                   |
@@ -368,7 +368,7 @@ Tools: the playground and the tests
 Components: each one goes into a page
 
 - [x] S8. `Heading`, `Text` and `Link`, in every page
-- [ ] S9. `Button` and `Spinner`, in the app shell
+- [x] S9. `Button` and `Spinner`, in the app shell
 - [ ] S10. `Icon` and `Alert`, for the messages of the login and the shell
 - [ ] S11. The login is one button, with no email
 - [ ] S12. `GoogleLogo` and `GoogleSignInButton`, for the look of the button
@@ -533,7 +533,9 @@ Look at: the props of the three atoms. Each later component follows them.
 
 After this commit, `Sign out` has the design, and it shows that it works on the sign-out.
 
-- `Spinner`, and `Button` with its three variants and the states of the table.
+- `Spinner`, and `Button` with its three variants and the states of the table. An atom imports no atom, so the two share
+  the classes in `atoms/spinner.ts`.
+- A story file is not in the CSS of the apps, so a story uses `style` for its own layout, and no Tailwind class.
 - A loading `Button` keeps its name and its width, has `aria-busy` and `aria-disabled`, and ignores a second click.
 - The app shell uses `Button` for `Sign out`.
 

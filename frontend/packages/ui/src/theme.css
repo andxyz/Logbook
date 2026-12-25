@@ -19,6 +19,8 @@
   --radius-sm: 0.3125rem;
   --radius-md: 0.625rem;
   --radius-lg: 1rem;
+
+  --animate-spin: spin 0.8s linear infinite;
 }
 
 @layer base {
