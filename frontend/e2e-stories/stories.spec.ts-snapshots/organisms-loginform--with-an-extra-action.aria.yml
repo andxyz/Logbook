@@ -1,0 +1,5 @@
+- heading "Sign in to Logbook" [level=1]
+- button "Continue with Google"
+- paragraph: Use your @example.com account.
+- button "Dev login as pilot"
+- paragraph: Press Enter to continue

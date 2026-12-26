@@ -23,5 +23,6 @@ secrets-*.json
 node_modules/
 .svelte-kit/
 /frontend/dist/
+/frontend/storybook-static/
 /frontend/test-results/
 /frontend/playwright-report/

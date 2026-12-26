@@ -1,0 +1,45 @@
+- term:
+    - code: '--font-sans'
+- definition:
+    - code: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
+- definition: /Logbook \d+/
+- term:
+    - code: '--font-mono'
+- definition:
+    - code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
+- definition: /Logbook \d+/
+- term:
+    - code: '--text-xs'
+- definition:
+    - code: .75rem
+- definition: Logbook
+- term:
+    - code: '--text-sm'
+- definition:
+    - code: .875rem
+- definition: Logbook
+- term:
+    - code: '--text-base'
+- definition:
+    - code: 1rem
+- definition: Logbook
+- term:
+    - code: '--text-lg'
+- definition:
+    - code: 1.125rem
+- definition: Logbook
+- term:
+    - code: '--text-xl'
+- definition:
+    - code: 1.25rem
+- definition: Logbook
+- term:
+    - code: '--text-2xl'
+- definition:
+    - code: 1.5rem
+- definition: Logbook
+- term:
+    - code: '--text-3xl'
+- definition:
+    - code: 1.875rem
+- definition: Logbook

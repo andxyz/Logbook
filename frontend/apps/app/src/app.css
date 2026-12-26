@@ -1,0 +1,4 @@
+@import 'tailwindcss';
+@import '@logbook/ui/theme.css';
+@source '../../../packages/ui/src';
+@source not '../../../packages/ui/src/**/*.stories.svelte';

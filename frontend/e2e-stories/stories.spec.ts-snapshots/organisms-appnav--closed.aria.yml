@@ -1,0 +1,3 @@
+- navigation "Sites":
+    - text: Logbook
+    - button "Menu"

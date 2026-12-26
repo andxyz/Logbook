@@ -1,0 +1,7 @@
+- navigation "Sites":
+    - text: Logbook
+    - button "Menu"
+    - link "App":
+        - /url: /
+    - link "Public site":
+        - /url: https://www.logbook.example/

@@ -1,0 +1,15 @@
+- term:
+    - code: '--radius-sm'
+- definition:
+    - code: .3125rem
+- definition
+- term:
+    - code: '--radius-md'
+- definition:
+    - code: .625rem
+- definition
+- term:
+    - code: '--radius-lg'
+- definition:
+    - code: 1rem
+- definition

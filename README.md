@@ -35,6 +35,7 @@ timeline
                : Each worktree has its own host ports
         Dec 14 : Three SvelteKit apps, served by the Kotlin app
                : The production image holds the front-end, without Node
+        Dec 25 : Design system, shown in Storybook
 ```
 
 ## Architecture and decision records
@@ -44,6 +45,7 @@ timeline
 - [Zero-downtime database migrations](docs/arch-decision-record/db-zero-downtime.md)
 - [SQL with SQLDelight](docs/arch-decision-record/db-sqldelight.md)
 - [Front-end as three SvelteKit apps in a pnpm workspace](docs/arch-decision-record/frontend-sveltekit-apps.md)
+- [Design system with Tailwind CSS and Storybook](docs/arch-decision-record/frontend-design-system.md)
 - [Diagrams as Mermaid fences, checked with agentic-mermaid](docs/arch-decision-record/docs-mermaid-diagrams.md)
 
 ## Outline
@@ -88,6 +90,7 @@ mise run app_urls                       # addresses and ports of this checkout o
 ## Front-end (see section 3)
 mise run app_frontend_build             # build the three SvelteKit apps to frontend/dist, where the Kotlin app reads them
 mise run app_dev_frontend               # Vite dev server of the customer app with hot reload (or: admin, www, all)
+mise run app_dev_storybook              # Storybook, the playground of the front-end components
 mise run setup_frontend_lockfile        # update frontend/pnpm-lock.yaml after a change of a package.json
 
 ## Useful admin
@@ -111,6 +114,9 @@ mise run test_e2e_all                   # once per env: dev, test, staging, prod
 mise run test_hurl                      # Hurl tests of the API and the front-end pages in src/e2eTest/hurl, through nginx
 mise run test_frontend_types            # svelte-check for the front-end
 mise run test_frontend_bundle_size      # gzip size of each SvelteKit app against frontend/bundle-budget.json
+mise run test_frontend_token_contrast   # contrast of the theme colors
+mise run test_frontend_stories          # each story as a test in Chromium, with axe
+mise run test_frontend_snapshots        # look and accessibility tree of each story (-- --update-snapshots accepts a new look)
 mise run test_browser                   # Playwright smoke test of the SvelteKit apps through nginx (start the Kotlin app first)
 
 # Testing AI. Live in fear of changes. Every test check we can think of, in order: lint, compile, front-end types and size, tests, e2e,
@@ -146,6 +152,8 @@ serves the built files, so no Node process runs in production.
 - The nginx port shows the built pages of `frontend/dist`. Run `mise run app_frontend_build` after a change.
 - `mise run app_dev_frontend` shows one SvelteKit app from source with hot reload, on its own port. It sends every other
   request to the Kotlin app. `mise run app_urls` prints the addresses.
+- `mise run app_dev_storybook` shows each component in each state, with no Kotlin app. To add a component, follow
+  [`docs/ui-components.md`](docs/ui-components.md).
 - Use `app_dev_onlocal_fs` for the Kotlin app during front-end work. An `app` container serves the pages of its image.
 - The decision is in [`docs/arch-decision-record/frontend-sveltekit-apps.md`](docs/arch-decision-record/frontend-sveltekit-apps.md),
   and the plan is in [`planning/10-frontend-impl-firstpass.md`](planning/10-frontend-impl-firstpass.md).

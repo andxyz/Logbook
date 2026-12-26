@@ -20,6 +20,8 @@ APP_GOOGLE_REDIRECT_URI = "http://localhost{% if env.LOGBOOK_PORT_SLOT %}:{{ env
 LOGBOOK_PORT_VITE_APP = "{% if env.LOGBOOK_PORT_SLOT %}{{ env.LOGBOOK_PORT_SLOT }}173{% else %}5173{% endif %}"
 LOGBOOK_PORT_VITE_ADMIN = "{% if env.LOGBOOK_PORT_SLOT %}{{ env.LOGBOOK_PORT_SLOT }}174{% else %}5174{% endif %}"
 LOGBOOK_PORT_VITE_WWW = "{% if env.LOGBOOK_PORT_SLOT %}{{ env.LOGBOOK_PORT_SLOT }}175{% else %}5175{% endif %}"
+LOGBOOK_PORT_STORYBOOK = "{% if env.LOGBOOK_PORT_SLOT %}{{ env.LOGBOOK_PORT_SLOT }}006{% else %}6006{% endif %}"
+LOGBOOK_PORT_STORYBOOK_TEST = "{% if env.LOGBOOK_PORT_SLOT %}{{ env.LOGBOOK_PORT_SLOT }}007{% else %}6007{% endif %}"
 
 [tools]
 flyway = "13.13.0"

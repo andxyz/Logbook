@@ -6,5 +6,5 @@ import { appConfig } from '../../vite.shared.ts';
 const app = appConfig('app');
 
 export default defineConfig({
-  plugins: [sveltekit({ ...app.kit, adapter: adapter(app.adapter) }), app.devServer],
+  plugins: [app.tailwind, sveltekit({ ...app.kit, adapter: adapter(app.adapter) }), app.devServer],
 });
