@@ -10,7 +10,7 @@
   class="@container sticky top-0 z-10 flex min-h-14 items-center justify-between gap-4 border-b border-on-surface/15 bg-surface px-4"
   aria-label="Sites"
 >
-  <span class="flex items-center gap-3 text-lg font-semibold"><span class="@max-2xs:hidden"><Logo size="sm" /></span>Logbook</span>
+  <span class="flex items-center gap-3 text-lg font-semibold"><span class="@max-[12rem]:hidden"><Logo size="sm" /></span>Logbook</span>
   <div class="-mr-2.5">
     <HamburgerMenu label="Menu">
       {#if current === 'www'}
