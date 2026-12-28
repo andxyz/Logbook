@@ -241,7 +241,8 @@ These are browser redirects, not JSON calls.
 | GET    | `/v1/auth/google/callback`                | Finds or creates the user, sets the session, then 302 to the front-end      |
 | POST   | `/v1/auth/logout`                         | Ends the session. Returns 204                                               |
 
-- `app.logbook.com/login` is a front-end page. Its button opens `/v1/auth/google/start`, with the email as `login_hint`.
+- `app.logbook.com/login` is a front-end page. Its button opens `/v1/auth/google/start`. A client that knows the
+  email can send it as `login_hint`.
 - The callback redirects to `return_to`. Without it, the callback redirects to `/` for now. After item 11 of
   `99-future-plans.md`, it redirects to `app.logbook.com/{slug}`, and a user who has not picked a slug goes to
   `/welcome`.

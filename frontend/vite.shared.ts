@@ -1,5 +1,6 @@
 import path from 'node:path';
 import process from 'node:process';
+import tailwindcss from '@tailwindcss/vite';
 import type { Plugin, ServerOptions } from 'vite';
 import { API_PREFIXES } from './packages/ui/src/paths.ts';
 
@@ -39,6 +40,7 @@ export function appConfig(name: AppName) {
       },
     },
     adapter: { pages: outDir, assets: outDir, fallback, strict: true, precompress: true },
+    tailwind: tailwindcss(),
     devServer: devServer(name),
   };
 }

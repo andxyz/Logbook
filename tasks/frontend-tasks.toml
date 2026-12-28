@@ -13,6 +13,18 @@ description = "Starts the Vite dev server of one front-end app in the foreground
 depends = [ "setup_frontend_deps", "setup_local_tls", "setup_worktree_ports" ]
 run = "bin/frontend_dev.sh"
 
+[app_dev_storybook]
+description = "Starts Storybook, the playground of the front-end components, in the foreground"
+depends = [ "setup_frontend_deps", "setup_worktree_ports" ]
+env = { STORYBOOK_DISABLE_TELEMETRY = "true" }
+run = "pnpm --dir frontend --filter @logbook/app run storybook --host 127.0.0.1 --port $LOGBOOK_PORT_STORYBOOK --exact-port"
+
+[app_storybook_build]
+description = "Builds Storybook to frontend/storybook-static"
+depends = [ "setup_frontend_deps" ]
+env = { STORYBOOK_DISABLE_TELEMETRY = "true" }
+run = "pnpm --dir frontend --filter @logbook/app run storybook:build"
+
 [app_frontend_build]
 description = "Builds every front-end app to frontend/dist"
 depends = [ "setup_frontend_deps" ]
@@ -23,10 +35,29 @@ description = "Checks the types of the front-end with svelte-check"
 depends = [ "setup_frontend_deps" ]
 run = "pnpm --dir frontend run -r check"
 
+[test_frontend_token_contrast]
+description = "Fails when two colors of the theme in frontend/packages/ui/src/theme.css have too little contrast"
+run = "node frontend/scripts/check-token-contrast.js"
+
 [setup_frontend_browser]
 description = "Setup task to download the Chromium of Playwright for test_browser"
 depends = [ "setup_frontend_deps" ]
 run = "pnpm --dir frontend exec playwright install chromium --only-shell"
+
+[test_frontend_stories]
+description = "Runs each story as a test in Chromium. An accessibility violation is a failure"
+depends = [ "setup_frontend_browser" ]
+env = { STORYBOOK_DISABLE_TELEMETRY = "true" }
+run = "pnpm --dir frontend --filter @logbook/app run test:stories"
+
+[test_frontend_snapshots]
+description = "Compares each story with its snapshots in git. Add `-- --update-snapshots` to accept a new look"
+depends = [
+  "setup_worktree_ports",
+  "setup_frontend_browser",
+  "app_storybook_build",
+]
+run = "pnpm --dir frontend exec playwright test --config playwright.stories.config.ts"
 
 [test_browser]
 description = "Runs the Playwright smoke test of the front-end apps through nginx. Start the Kotlin app first, as for test_hurl"

@@ -6,5 +6,5 @@ import { appConfig } from '../../vite.shared.ts';
 const admin = appConfig('admin');
 
 export default defineConfig({
-  plugins: [sveltekit({ ...admin.kit, adapter: adapter(admin.adapter) }), admin.devServer],
+  plugins: [admin.tailwind, sveltekit({ ...admin.kit, adapter: adapter(admin.adapter) }), admin.devServer],
 });

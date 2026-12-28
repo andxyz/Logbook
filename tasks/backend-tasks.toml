@@ -102,6 +102,7 @@ echo "www          https://www.logbook.localhost:$LOGBOOK_PORT_HTTPS"
 echo "dev app      https://app.logbook.localhost:$LOGBOOK_PORT_VITE_APP"
 echo "dev admin    https://app.logbook.localhost:$LOGBOOK_PORT_VITE_ADMIN/admin"
 echo "dev www      https://www.logbook.localhost:$LOGBOOK_PORT_VITE_WWW"
+echo "storybook    http://localhost:$LOGBOOK_PORT_STORYBOOK"
 echo "vault        https://vault.logbook.localhost:$LOGBOOK_PORT_HTTPS"
 echo "postgres     postgres.logbook.localhost:$LOGBOOK_PORT_DB"
 echo "redis        redis.logbook.localhost:$LOGBOOK_PORT_REDIS"
@@ -184,8 +185,8 @@ run = "go run bin/mermaid_fences.go verify"
 
 [test_everything]
 description = "Runs every check in order and stops at the first failure"
-# Order: worktree ports, lint, Mermaid fences, compile, front-end types, front-end build with its size check, tests, e2e for each
-# environment, skipped tests, image build, image smoke test
+# Order: worktree ports, lint, Mermaid fences, compile, front-end types and contrast, front-end build with its size check, story tests and
+# snapshots, tests, e2e for each environment, skipped tests, image build, image smoke test
 run = [
   { task = "setup_worktree_ports" },
   { task = "lint_only" },
@@ -193,7 +194,10 @@ run = [
   { task = "lint_nginx" },
   { task = "catchall_compile" },
   { task = "test_frontend_types" },
+  { task = "test_frontend_token_contrast" },
   { task = "test_frontend_bundle_size" },
+  { task = "test_frontend_stories" },
+  { task = "test_frontend_snapshots" },
   { task = "test_unit --rerun" },
   { task = "test_e2e_all" },
   { task = "catchall_test_no_skips" },

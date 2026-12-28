@@ -1,0 +1,4 @@
+- heading "Sign in to Logbook" [level=1]
+- button "Continue with Google" [disabled]
+- paragraph: Use your @example.com account.
+- paragraph: Press Enter to continue

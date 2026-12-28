@@ -6,5 +6,5 @@ import { appConfig } from '../../vite.shared.ts';
 const www = appConfig('www');
 
 export default defineConfig({
-  plugins: [sveltekit({ ...www.kit, adapter: adapter(www.adapter) }), www.devServer],
+  plugins: [www.tailwind, sveltekit({ ...www.kit, adapter: adapter(www.adapter) }), www.devServer],
 });

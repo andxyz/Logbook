@@ -72,6 +72,14 @@ The front-end is a pnpm workspace in `frontend/` with three SvelteKit 3 apps: th
 - `ssr = false` does not mean "never runs in Node". The build loads layout modules, so no module reads `window` or
   `location` at the top level. Put browser code in `onMount`
 - `frontend/packages/ui` imports nothing from `$app/*` or `#lib`
+- To add or change a component, follow `docs/ui-components.md`. The reasons are in
+  `docs/arch-decision-record/frontend-design-system.md`
+- The folders `atoms/`, `molecules/`, `organisms/` and `templates/` are stages. An import goes only to a lower stage, or
+  from an organism to an organism. Only a page uses `fetch` or `location`
+- Style a component with Tailwind classes that read `theme.css`. Do not use a `<style>` block, a `dark:` class or
+  `{...rest}`. Write complete class names, because Tailwind reads the files as text
+- Each state of a component has a story. After a change, run `mise run test_frontend_stories` and
+  `mise run test_frontend_snapshots`. Look at each new picture before you commit it
 - The list of paths that are not pages has two copies: `notPagePrefixes` in `routes/WebPages.kt` and `API_PREFIXES` in
   `frontend/packages/ui/src/paths.ts`. Change both
 - When a SvelteKit app goes over its budget in `frontend/bundle-budget.json`, raise the budget in a commit that says why

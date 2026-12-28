@@ -15,11 +15,11 @@ SvelteKit apps the components, the playground and the tests that every later pag
 7. Turn the telemetry of Storybook off before its first start.
 8. Write down the quality bar as a list, and name the check that proves each line.
 9. Run each story as a test: it renders, it works with the keyboard, and axe finds no violation.
-10. Keep an ARIA snapshot and a screenshot of each story in git, in the light and the dark theme.
+10. Keep an ARIA snapshot and a screenshot of each story in git.
 11. Take the screenshots on macOS only, and say so when another system skips them.
 12. Test the real `/login` page through nginx, because only the built page has the content security policy.
 13. Prove the tools on one small component before the first new component exists.
-14. Keep the behavior of the login: the same routes, the same texts, the same `return_to` rule.
+14. Make the login one button, "Continue with Google", and keep the routes and the `return_to` rule.
 15. Measure the size of each app after each step, and raise a budget only in a commit that says why.
 16. Run `mise run test_everything`, and write down the result and what changed.
 
@@ -36,7 +36,39 @@ After this pass:
 - The components of the login are the model for each later component. "Good enough" is the list in "The quality bar",
   and a test checks each line of it.
 
-The login keeps its behavior. `frontend/e2e/shells.spec.ts` and `src/e2eTest/hurl/pages.hurl` stay as the proof.
+The login keeps its routes and its `return_to` rule. It loses the email field, and its button has a new text. The API
+does not change: without a `login_hint`, it already sends `prompt=select_account` to Google.
+`frontend/e2e/shells.spec.ts` and `src/e2eTest/hurl/pages.hurl` are the proof. Each step names the tests that it
+changes.
+
+## The design of the login page
+
+The design is at <https://claude.ai/code/artifact/84811542-ce33-40da-84de-1d411e98d48d>. The "Signed in" artboard there is
+a part of the prototype, and it does not change the app shell.
+
+One centered column, in the middle of the window: at most 336 px wide, 24 px of space at the sides, 32 px between the
+parts. It is the same on a phone and on a desktop:
+
+1. A placeholder for the logo, 64 px square, with a radius of 16 px
+2. The `<h1>` "Sign in to Logbook", 24 px on 32 px, weight 600
+3. The alert, only after a failed login
+4. The Google button, as wide as the column and at least 48 px high
+5. The hint "Use your @andxyz.com account.", 14 px on 20 px, 20 px under the button. It is hidden for
+   `account_not_allowed`, because the alert says the same
+6. "Press Enter to continue", with Enter in a `<kbd>`, only under `@media (any-pointer: fine)`. A browser cannot say
+   that it has a keyboard
+
+A dev build also has the dev login button, under the hint.
+
+The states:
+
+- Ready: the button is disabled until the runtime has started. Then the page focuses it, on a device with a fine
+  pointer. `autofocus` does not work on a disabled button. A phone gets no focus, so it shows no focus ring.
+- Loading: a spinner takes the place of the G, and the text is "Opening Google…". The button has `aria-busy` and
+  `aria-disabled`, not `disabled`, so it keeps the focus.
+- Failed: the alert has the text of today and a second line in monospace, `error=<code>`. The code is
+  `account_not_allowed` or `login_failed`. Every other value of the query shows `login_failed`, so the page never prints
+  text from the URL.
 
 ## Atomic Design in this workspace
 
@@ -85,32 +117,32 @@ steps below go from atoms to the page only because that order is easy to review.
 | Stage    | Component            | What it is                                                                    | States that get a story                                  |
 |----------|----------------------|-------------------------------------------------------------------------------|----------------------------------------------------------|
 | Atom     | `Button`             | A `<button>` with the variants `primary`, `secondary` and `quiet`             | Default, hover, focus, pressed, disabled, loading, long text |
-| Atom     | `TextInput`          | An `<input>` for one line of text                                             | Empty, filled, focus, invalid, disabled                  |
-| Atom     | `Label`              | A `<label>` with an optional "(optional)" mark                                | Default, optional                                        |
-| Atom     | `Heading`            | `<h1>` to `<h3>`. The level and the size are separate props                   | Each size                                                |
-| Atom     | `Text`               | A paragraph with the tones `default`, `muted` and `danger`                    | Each tone, long text                                     |
-| Atom     | `Link`               | An `<a>`. `external` adds `rel="external"`                                    | Default, hover, focus, visited                           |
+| Atom     | `Heading`            | `<h1>` to `<h3>`. The level and the size are separate props                   | Each size, each level, long text                         |
+| Atom     | `Text`               | A paragraph with the tones `default` and `muted`, in two sizes                | Each tone, each size, long text                          |
+| Atom     | `Key`                | A `<kbd>` with the name of a key                                              | Default                                                  |
+| Atom     | `Link`               | An `<a>`. `external` adds `rel="external"`                                    | Default, hover, focus, external                          |
 | Atom     | `Icon`               | An inline SVG from a fixed list: `alert`, `info`                              | Each icon                                                |
-| Atom     | `GoogleLogo`         | The "G" of Google, from Google's own files, with no change                    | On a light and a dark surface                            |
-| Atom     | `Spinner`            | A sign that work is in progress. It does not turn with reduced motion         | Moving, reduced motion                                   |
-| Molecule | `FormField`          | `Label`, `TextInput`, a hint and an error text, with the `id` links between them | Default, with hint, invalid, disabled                 |
-| Molecule | `Alert`              | `Icon` and a text. The tone `danger` has `role="alert"`                       | Danger, info, long text                                  |
-| Molecule | `GoogleSignInButton` | `GoogleLogo` and "Sign in with Google", by Google's branding rules            | Default, focus, disabled, loading, dark                  |
-| Molecule | `AppNav`             | The component that exists today. It moves to `molecules/` and uses `Link`     | Each of the three apps                                   |
-| Organism | `LoginForm`          | The heading, an `Alert`, the email `FormField` and the `GoogleSignInButton`   | Ready, not ready, each error, a wrong domain, a long email, with an extra action |
-| Template | `AuthTemplate`       | A centered column with the snippets `brand`, `content` and `footer`           | With placeholder blocks                                  |
+| Atom     | `HamburgerMenu`      | A button that opens a panel under it, as a native popover                     | Closed, hover, focus, pressed, open                      |
+| Atom     | `GoogleLogo`         | The "G" of Google, from Google's own files, with no change                    | Default                                                  |
+| Atom     | `Spinner`            | A sign that work is in progress. It does not turn with reduced motion         | Next to a text. The tests check it with reduced motion   |
+| Molecule | `Logo`               | The logo of Logbook, in two sizes. It is a placeholder now                    | Each size                                                |
+| Molecule | `Alert`              | `Icon`, a text and an optional line of code. The tone `danger` has `role="alert"` | Danger, info, with a code, long text                |
+| Molecule | `GoogleSignInButton` | `GoogleLogo` and "Continue with Google", by Google's branding rules           | Default, hover, focus, disabled, loading                 |
+| Organism | `AppNav`             | `Logo` and the name on the left, `HamburgerMenu` with the links on the right. It stays at the top while the page scrolls | Closed, and open in each of the three apps |
+| Organism | `LoginForm`          | `Logo`, the heading, the `Alert`, the `GoogleSignInButton`, the hint and the Enter line | Ready, not ready, loading, each error, with an extra action |
+| Template | `AuthTemplate`       | A centered column for the content of the page                                 | With a placeholder block, with high content              |
 | Page     | `/login`             | `(public)/login/+page.svelte` of `app`                                        | Default, `account_not_allowed`, `login_failed` |
 
-- `LoginForm` gets `workspaceDomain`, `error` and `ready`, and it calls `onsignin` with the email. It checks the domain
-  of the email, as the page does today. The page builds the address of `/v1/auth/google/start` and sets
-  `location.href`.
+- `LoginForm` gets `workspaceDomain`, `error`, `ready` and `loading`, and it calls `onsignin`. The page turns the query
+  into one of the two codes or into nothing. It builds the address of `/v1/auth/google/start` and sets `location.href`.
 - The dev login button is a snippet that the page gives to `LoginForm`, so the organism does not import `$app/env`.
   A built Storybook is not a dev build, so the story of the organism shows this state, not the story of the page.
 - The page reads the query from `page.url` of `$app/state`, inside `onMount`. Today it reads `location.search`. A story
   can then set the error code through the mock of `$app/state`.
-- Atoms and molecules have no text of their own. `LoginForm` holds the English texts of the login, and they are the
-  texts of today. `pages.hurl` reads the heading, the label and the button text from the prerendered HTML, so the
-  logo in the button is `aria-hidden` and has no `<title>`.
+- Atoms and molecules have no text of their own, except the two texts of `GoogleSignInButton`. `LoginForm` holds the
+  other English texts of the login. `pages.hurl` reads the heading and the button text from the prerendered HTML, so the
+  logo in the button is an image with an empty `alt`.
+- `Label`, `TextInput` and `FormField` come with the first page that has a form.
 - The app shell uses `Button` and `Link` for its `Sign out` button and its `Sign in` link. The rest of the shell is
   not in this pass.
 
@@ -118,14 +150,16 @@ steps below go from atoms to the page only because that order is easy to review.
 
 Google's branding page allows a button of our own, with rules. `GoogleSignInButton` follows them:
 
-- The logo is the standard color "G" from Google's download: "you can't change the size or color of the Google "G" logo".
-- The text is "Sign in with Google".
-- The light button has the fill `#FFFFFF`, a 1 px stroke `#747775` and the text `#1F1F1F`. The dark button has
-  `#131314`, `#8E918F` and `#E3E3E3`.
-- The space is 12 px before the logo, 10 px after it, and 12 px after the text.
+- The logo is the standard color "G" from Google's download, `signin-assets.zip`. The file is the dark square icon as
+  SVG with a `viewBox` of `10 10 20 20` and without the two paths of the button around it. The page forbids a change
+  of the size or the color of the logo, so the G stays 20 px. Google's own dark icon has the G on the fill `#131314`.
+- The logo is a file in an `<img>`. The SVG has filters with an `id`, and two inline copies on a page collide.
+- The text is "Continue with Google", one of the three texts that the page recommends.
+- The fill is `#131314`, with a 1 px stroke `#8E918F` and the text `#E3E3E3`. On hover the fill is `#1F1F20`.
+- The space is 12 px at the sides and 10 px between the logo and the text.
 
-Check each number on the page before you build the button. A summary tool read some of them for this plan. The page
-names the font "Google Sans Medium", 14 px on 20 px. The font is in "Open choices".
+The page names the font "Google Sans Medium", 14 px on 20 px. Our button has the system font, 16 px on 24 px, weight
+500. The page also says nothing about the spinner and "Opening Google…". An `Internal` app has no brand review.
 
 ## The quality bar
 
@@ -133,29 +167,27 @@ A component is done when each line is true. Each line names its check.
 
 | Area          | Rule                                                                                             | Check                                           |
 |---------------|--------------------------------------------------------------------------------------------------|-------------------------------------------------|
-| API           | Typed props with `$props()`. Other attributes go to the root element                             | `test_frontend_types`, and the docs page of the story |
+| API           | A short list of typed props with `$props()`, and no rest props                                  | `test_frontend_types`, and the docs page of the story |
 | API           | No `fetch`, no `location`, no `$app/*`, no import from a higher stage                            | ESLint                                          |
 | States        | One story for each state in "The components of the login"                                        | Review, and the story list in the snapshot test |
-| Contrast      | Text has 4.5:1 against its background, and large text has 3:1 (WCAG 2.2, 1.4.3)                  | axe on each story, in both themes               |
+| Contrast      | Text has 4.5:1 against its background, and large text has 3:1 (WCAG 2.2, 1.4.3)                  | axe on each story                               |
 | Contrast      | The border of a control and the focus ring have 3:1 against what is next to them (1.4.11)        | `test_frontend_token_contrast`                  |
-| Focus         | Each control shows a focus ring when the keyboard reaches it (2.4.7)                             | A `Focus` story and its screenshot              |
+| Focus         | Each control shows a focus ring, or a new underline on a `Link`, when the keyboard reaches it (2.4.7) | A `Focus` story and its screenshot              |
 | Keyboard      | Each action works with the keyboard only (2.1.1)                                                 | The `play` function of the story                |
-| Target size   | Each control is at least 44 px high. WCAG asks for 24 by 24 px (2.5.8)                           | The `play` function measures the box            |
-| Name and role | Each control has a name, and each input has a label that code can read (1.3.1, 3.3.2, 4.1.2)     | The ARIA snapshot                               |
-| Input purpose | The email input has `autocomplete="username"` (1.3.5)                                            | The `play` function                             |
-| Errors        | An error is a text next to the input, with `aria-invalid` and `aria-describedby`. Color alone is not the sign (3.3.1, 1.4.1) | The ARIA snapshot of the invalid story |
+| Target size   | Each control is at least 44 px high, and the Google button 48 px. WCAG asks for 24 by 24 px (2.5.8) | The `play` function measures the box            |
+| Name and role | Each control has a name that code can read (4.1.2)                                               | The ARIA snapshot                               |
+| Errors        | An error has an icon and a text. Color alone is not the sign (1.4.1)                             | The ARIA snapshot and the screenshot of `Alert`  |
 | Messages      | A message that appears has `role="alert"` (4.1.3)                                                | The ARIA snapshot                               |
 | Reflow        | At a width of 320 px, the story has no sideways scroll (1.4.10)                                  | The snapshot test compares `scrollWidth`        |
 | Text size     | Sizes are in `rem`. At 200 % text size, no text is cut (1.4.4)                                   | The page test sets the root font size           |
 | Motion        | An animation runs only under `motion-safe:`                                                      | The snapshot test with reduced motion           |
-| Themes        | The component reads only theme tokens, so it has a light and a dark look with no `dark:` class   | Screenshots in both themes                      |
+| Themes        | The component reads only theme tokens and has no `dark:` class. `GoogleSignInButton` has the colors of Google | Review                          |
 | Forced colors | The page is usable when the system forces its colors                                             | One screenshot of the page story                |
 | Content       | A long text wraps, and it does not push the layout wider                                         | A `Long text` story                             |
 | Security      | No inline script, no file from another host, no `securitypolicyviolation` event                  | `test_browser` on the built page                |
 | Size          | Each app stays in its budget in `frontend/bundle-budget.json`                                    | `test_frontend_bundle_size`                     |
 
-Our page has no puzzle and no memory test, and `autocomplete` lets a password manager fill the email. So the page meets
-"Accessible Authentication" (3.3.8).
+Our page has no puzzle and no memory test, so it meets "Accessible Authentication" (3.3.8).
 
 Stories and screenshots are in git. They use invented names and addresses only.
 
@@ -174,6 +206,7 @@ Stories and screenshots are in git. They use invented names and addresses only.
   @import 'tailwindcss';
   @import '@logbook/ui/theme.css';
   @source '../../../packages/ui/src';
+  @source not '../../../packages/ui/src/**/*.stories.svelte';
   ```
 
   Tailwind does not scan `node_modules`, and pnpm links `@logbook/ui` there. So `@source` names the real directory.
@@ -190,21 +223,32 @@ Stories and screenshots are in git. They use invented names and addresses only.
   | `--color-border`             | The border of a control                     | 3:1 on both surfaces            |
   | `--color-accent`             | The primary button and a link               | 4.5:1 as text on both surfaces  |
   | `--color-on-accent`          | Text on the accent                          | 4.5:1 on the accent             |
-  | `--color-danger`             | An error text and the border of an invalid input | 4.5:1 on both surfaces     |
-  | `--color-danger-surface`     | The background of a danger `Alert`          | Text keeps 4.5:1 on it          |
+  | `--color-danger-surface`     | The background of a danger `Alert`          |                                 |
+  | `--color-on-danger-surface`  | Its text                                    | 4.5:1 on the danger surface     |
+  | `--color-danger-icon`        | Its icon                                    | 3:1 on the danger surface       |
   | `--color-focus`              | The focus ring                              | 3:1 on both surfaces            |
+  | `--color-google`             | The Google button                           |                                 |
+  | `--color-google-hover`       | The Google button under the mouse           |                                 |
+  | `--color-google-border`      | Its border                                  | 3:1 on the page and on both fills |
+  | `--color-on-google`          | Its text                                    | 4.5:1 on both fills             |
 
-  The first values come from `tokens.css`: `#1a1a1a` on `#ffffff` with the link `#0b57d0`, and `#f2f2f2` on `#121212`
-  with the link `#8ab4f8`.
-- A token changes its value with the theme, so a component never writes `dark:`. The theme follows
-  `prefers-color-scheme`. `data-theme="light"` or `data-theme="dark"` on `<html>` forces one. Storybook and the tests
-  use that attribute.
-- Other tokens: `--font-sans`, the radii `--radius-sm`, `--radius-md` and `--radius-full`, one shadow, and the focus
-  ring (a 2 px outline with a 2 px offset).
+  The values: surface `#121212`, raised `#262626`, text `#f2f2f2`, muted `#a8a8a8`, border `#8a8a8a`, accent and focus
+  `#8ab4f8`, text on the accent `#121212`, danger surface `#3a1d1b` with the text `#ffdad6` and the icon `#ffb4ab`.
+- Dark is the look for everyone, in all three apps. The theme does not read `prefers-color-scheme`, and `color-scheme`
+  is `dark`.
+- There are no light values in this pass. Light is a preference that a user sets after the sign-in, and the pass that
+  builds the preference adds a block for `data-theme="light"` on `<html>`. A component never writes `dark:`, so that
+  pass changes only `theme.css`. `/login` stays dark then too. A link from the app shell to `/login` stays in the same
+  document and keeps the attribute, so the selector of that block must not match while the login page is open. The
+  background of the page is on `<html>`, so a dark wrapper is not enough.
+- Other tokens: `--font-sans` and `--font-mono` are the fonts of the system, so there is no font file and no late change
+  of the text. The radii are `--radius-sm` with 5 px for a key, `--radius-md` with 10 px for the controls and the alert,
+  and `--radius-lg` with 16 px for the logo. The focus ring is a 2 px outline with a 2 px offset.
+  A `Link` has no ring. Its underline changes to `--color-on-surface` with 2 px.
 - A component uses classes only. Tailwind's docs say "we recommend avoiding `<style>` blocks in your components". A
   variant is a lookup in a typed map of complete class names, because "Tailwind treats all of your source files as
   plain text" and cannot see a name that code puts together.
-- Preflight removes the default look of headings, lists and buttons. Step 1 gives the few existing pages the classes
+- Preflight removes the default look of headings, lists and buttons. S1 gives the few existing pages the classes
   that they then need, so each control still looks like a control.
 - The content security policy does not change. Tailwind writes a CSS file, and `style-src 'self'` allows it.
 - Tailwind 4 needs Chrome 111, Safari 16.4 or Firefox 128. These become the oldest browsers that the apps support.
@@ -228,13 +272,15 @@ Stories and screenshots are in git. They use invented names and addresses only.
 
 - A story file is next to its component: `atoms/Button.svelte` and `atoms/Button.stories.svelte`. SvelteKit reads
   only the `+` files of `src/routes`, so `login.stories.svelte` can be next to `+page.svelte`.
-- The title of a story starts with its stage: `Atoms/Button`, `Molecules/FormField`, `Pages/Login`. `storySorts` in
+- A story gets its `Story` component from `defineMeta` of `@storybook/sveltekit`, a dev dependency of `packages/ui` too.
+  The docs also show `preview.meta()`, but a component package would then import a file of `apps/app`.
+- The title of a story starts with its stage: `Atoms/Button`, `Molecules/Alert`, `Pages/Login`. `storySorts` in
   `main.ts` has the order `Tokens`, `Atoms`, `Molecules`, `Organisms`, `Templates`, `Pages`.
 - `.storybook/preview.ts` imports `../src/app.css`, and it has `tags: ['autodocs']`. Storybook then makes a docs page
   from the props of each component. This works with TypeScript 6: "Projects on TypeScript 7 get no docgen".
 - A `Tokens` page shows each color, the type scale, the space scale and the radii.
-- Addons: `@storybook/addon-docs`, `@storybook/addon-a11y`, `@storybook/addon-themes` with
-  `withThemeByDataAttribute`, and `@storybook/addon-vitest`.
+- Addons: `@storybook/addon-docs`, `@storybook/addon-a11y`, `@storybook/addon-vitest` and
+  `storybook-addon-pseudo-states`.
 - The page story shows the real `+page.svelte`. This is why the framework is `@storybook/sveltekit`: it supports
   `$app/env` and `$app/paths`, and it replaces `$app/navigation` and `$app/state` with mocks. A story sets a mock in
   `beforeEach`.
@@ -251,8 +297,8 @@ Stories and screenshots are in git. They use invented names and addresses only.
 | Layer          | Tool                                                              | What it proves                                                              | Task                      |
 |----------------|-------------------------------------------------------------------|-----------------------------------------------------------------------------|---------------------------|
 | Story tests    | `@storybook/addon-vitest`: Vitest in "Playwright's Chromium browser" | Each story renders. Its `play` function passes. axe finds no violation    | `test_frontend_stories`   |
-| Snapshot tests | `@playwright/test` against the built Storybook                    | The ARIA tree, the look, the reflow and axe, for each story in both themes  | `test_frontend_snapshots` |
-| Page tests     | `@playwright/test` through nginx, in `e2e/shells.spec.ts`         | The built `/login`: the content security policy, the keyboard, axe, 200 % text | `test_browser`         |
+| Snapshot tests | `@playwright/test` against the built Storybook                    | The ARIA tree, the look, the reflow and axe, for each story                 | `test_frontend_snapshots` |
+| Page tests     | `@playwright/test` through nginx, in `e2e/shells.spec.ts`         | The built `/login`: the content security policy, the keyboard, axe, 200 % text, a light system | `test_browser`         |
 
 Story tests:
 
@@ -265,11 +311,11 @@ Story tests:
 Snapshot tests:
 
 - A second Playwright config, `frontend/playwright.stories.config.ts`. Its `webServer` serves
-  `frontend/storybook-static`, so the test needs no nginx and no Kotlin app.
+  `frontend/storybook-static` on `LOGBOOK_PORT_STORYBOOK_TEST`, so the test needs no nginx and no Kotlin app.
 - The test reads the story list from `index.json` of the build. A new story is in the test with no edit.
-- For each story, at 320 px and at 1280 px, in the light and the dark theme:
-  - `toMatchAriaSnapshot`: a YAML copy of the accessibility tree.
-  - `@axe-core/playwright`: no violation. This covers the dark theme, which the story tests do not run.
+- For each story, at 320 px and at 1280 px:
+  - `toMatchAriaSnapshot`: a YAML copy of the accessibility tree. The two widths share one copy.
+  - `@axe-core/playwright`: no violation. This covers the width of 320 px, which the story tests do not run.
   - `scrollWidth` is not more than `clientWidth`.
   - `toHaveScreenshot`, on macOS only.
 - The baselines are in git, next to the spec. Playwright puts the browser and the system in the file name, for example
@@ -282,7 +328,9 @@ Snapshot tests:
 
 Page tests, new in `e2e/shells.spec.ts`:
 
-- A sign-in with the keyboard only: Tab to the input, type, Enter.
+- After the load, the button has the focus, and Enter starts the login.
+- A value of `error` that we do not know is not in the page, and the alert shows `error=login_failed`.
+- With a light system setting, the background of the page is `#121212`.
 - axe finds no violation on `/login` and on `/login?error=account_not_allowed`.
 - With the root font size at 200 % and a width of 320 px, the page has no sideways scroll and no cut text.
 
@@ -290,136 +338,391 @@ Page tests, new in `e2e/shells.spec.ts`:
 
 | Task                      | Does                                                           | Depends on                                    |
 |---------------------------|----------------------------------------------------------------|-----------------------------------------------|
-| `test_frontend_token_contrast` | Checks the contrast of the token pairs in `theme.css`     | `setup_frontend_deps`                         |
+| `test_frontend_token_contrast` | Checks the contrast of the token pairs in `theme.css`     | Nothing                                       |
 | `app_dev_storybook`       | Starts Storybook in the foreground on the port of the worktree | `setup_frontend_deps`, `setup_worktree_ports` |
 | `app_storybook_build`     | Builds Storybook to `frontend/storybook-static`                | `setup_frontend_deps`                         |
 | `test_frontend_stories`   | Runs each story as a test                                      | `setup_frontend_browser`                      |
-| `test_frontend_snapshots` | Checks each story of the built Storybook                       | `setup_frontend_browser`, `app_storybook_build` |
+| `test_frontend_snapshots` | Checks each story of the built Storybook                       | `setup_worktree_ports`, `setup_frontend_browser`, `app_storybook_build` |
 
-`test_everything` gets `test_frontend_token_contrast` and `test_frontend_stories` after `test_frontend_types`, and
-`test_frontend_snapshots` after `test_frontend_bundle_size`.
+`test_everything` gets `test_frontend_token_contrast` after `test_frontend_types`. After `test_frontend_bundle_size`, it
+gets `test_frontend_stories` and then `test_frontend_snapshots`.
 
 ## Steps
 
-Each step is one commit with its tests and a clean `mise run lint_only`.
+Each step is one commit on top of the one before it. The branch works after each step, so a review can stop at any of
+them.
 
-- [x] 0. This plan
-- [ ] 1. Tailwind CSS 4 and the theme
-- [ ] 2. Storybook 11 with one component
-- [ ] 3. Story tests
-- [ ] 4. Snapshot tests
-- [ ] 5. The atoms
-- [ ] 6. The molecules
-- [ ] 7. The organism, the template and the page
-- [ ] 8. The docs and the result
+- A step ships something that a person can see or run. From S8 on, each step also puts its components in a real page.
+- A step has about 100 to 400 lines written by hand. The lockfile and the baselines are generated, and they come on top.
+- A step has its tests, a clean `mise run lint_only`, and the checks of "Checks" that exist by then.
+- The commit message gives the bundle sizes when they change.
 
-### 1. Tailwind CSS 4 and the theme
+- [x] S0. This plan
 
-- The two packages, the plugin in `vite.shared.ts`, `theme.css`, and `app.css` in each of the three apps.
-- `tokens.css` goes away. The existing pages get the classes that they need after Preflight.
-- `.prettierrc` gets `prettier-plugin-tailwindcss`.
-- New `frontend/scripts/check-token-contrast.js`, a Node script as `check-bundle-size.js`. It reads `theme.css` and
-  checks the contrast of each pair in the token table, for both themes. `test_frontend_token_contrast` runs it.
-- Record the three bundle sizes before and after. If an app is over its budget, this commit raises the budget and says
-  why.
+Foundation: the look and the rules
 
-### 2. Storybook 11 with one component
+- [x] S1. Tailwind CSS 4 and the theme, in the three apps
+- [x] S2. The contrast check of the theme
+- [x] S3. The stage folders and the lint rules of the stages
 
-`AppNav` is the one component. This step proves the tools, and five facts are not in the docs that we read:
+Tools: the playground and the tests
 
-| To prove                                                                 | If it fails                                                        |
-|--------------------------------------------------------------------------|--------------------------------------------------------------------|
-| The framework finds the SvelteKit options in `vite.config.ts`. SvelteKit 3 has no `svelte.config.js` | Stop, and choose the playground again. `@storybook/svelte-vite` is the next choice |
-| The Tailwind plugin of `vite.config.ts` also runs in Storybook           | Add the plugin in `viteFinal` of `main.ts`                         |
-| A `stories` entry can name a directory outside `apps/app`                | Put `.storybook` in `frontend/`, or link the directory             |
-| The dev server plugin of `vite.shared.ts` does not change the Storybook server | Take the plugin out in `viteFinal`                           |
-| A story can set `page.url` of `$app/state`, with a story of the app shell page | The page stories show `AuthTemplate` and `LoginForm` with the same props |
+- [x] S4. Storybook 11 with the stories of `AppNav`
+- [x] S5. The `Tokens` page
+- [x] S6. Story tests
+- [x] S7. Snapshot tests: ARIA, axe and reflow, then screenshots
 
-- `AppNav` moves to `molecules/` and gets a story for each of the three apps.
-- The `Tokens` page, the sidebar order, `autodocs`, the theme switch and the telemetry setting.
-- `LOGBOOK_PORT_STORYBOOK`, `app_dev_storybook` and `app_storybook_build`.
-- pnpm waits one day before it installs a new release, and it runs no build script of a dependency. If Storybook needs
-  a build script, `allowBuilds` in `pnpm-workspace.yaml` names that one package.
-- The Node stage of the image now fetches the Storybook packages too. Measure the time of `catchall_image_build`
-  before and after.
+Components: each one goes into a page
 
-### 3. Story tests
+- [x] S8. `Heading`, `Text` and `Link`, in every page
+- [x] S9. `Button` and `Spinner`, in the app shell
+- [x] S10. `Icon` and `Alert`, for the messages of the login and the shell
+- [x] S11. The login is one button, with no email
+- [x] S12. `GoogleLogo` and `GoogleSignInButton`, for the look of the button
+- [x] S13. The loading state of the button, and the way back from Google
 
-- `@storybook/addon-vitest`, `@storybook/addon-a11y` with `test: 'error'`, and `test_frontend_stories`.
-- The `AppNav` stories get a `play` function. Break one on purpose and check that the task fails.
-- `test_everything` gets the task.
+The login page
 
-### 4. Snapshot tests
+- [x] S14. `AuthTemplate`, the layout of the login page
+- [x] S15. `LoginForm`, and a page that only knows the URL and the API
+- [x] S16. The story of the real page, and its last tests through nginx
 
-- `playwright.stories.config.ts`, the spec, `@axe-core/playwright` and `test_frontend_snapshots`.
-- The first baselines, from the `AppNav` stories. Change one class on purpose and check that the task fails.
-- Prove that the build has `index.json`. If it does not, the spec gets the list of story IDs.
-- `test_everything` gets the task.
+The end
 
-### 5. The atoms
+- [x] S17. The docs
+- [x] S18. The full check and the result
 
-- The nine atoms of the table, each with its stories, its `play` functions and its baselines.
-- The ESLint rule for the imports of each stage, and the rule against `$app/*`, `fetch` and `location` in
-  `packages/ui`.
+### S1. Tailwind CSS 4 and the theme, in the three apps
 
-### 6. The molecules
+After this commit, every page reads its colors, type and space from one theme file. The three apps are dark for
+everyone, and apart from that the pages look almost as before.
 
-- `FormField`, `Alert` and `GoogleSignInButton`. `AppNav` uses `Link`.
-- The `G` logo comes from Google's download, and the file says where it is from.
+- `tailwindcss`, `@tailwindcss/vite` and `prettier-plugin-tailwindcss` in `devCatalog`, and the lockfile.
+- `vite.shared.ts` gives the Tailwind plugin to each `vite.config.ts`, before `sveltekit()`.
+- New `packages/ui/src/theme.css`. New `src/app.css` in each app, and each root layout imports it. `tokens.css` goes
+  away.
+- `AppNav.svelte` changes its `<style>` block for classes.
+- The existing pages get the classes that they need after Preflight: headings, links, buttons and the email input.
+- `shells.spec.ts` looks for the exact text `<h1>Logbook</h1>`. The check now accepts a class and the comments of
+  Svelte.
+- `.prettierrc` gets the Tailwind plugin, last in the list, and `tailwindStylesheet`.
+- `bundle-budget.json` changes only if an app is over its budget. Before this step, `www` has 36,869 bytes, `app` 40,202
+  and `admin` 36,121.
 
-### 7. The organism, the template and the page
+Proof: `test_browser` and `test_hurl` pass. `test_browser` also fails on a policy violation. A new test opens each of
+the three apps with a light system setting and finds a dark background.
 
-- `LoginForm` and `AuthTemplate`, with their stories.
-- `(public)/login/+page.svelte` uses them. It keeps the URL work, the redirect and the dev login.
-- `login.stories.svelte` shows the real page in its three states.
-- The app shell uses `Button` and `Link`.
-- The three new page tests in `e2e/shells.spec.ts`. The tests that exist pass with no change to what they check, and
-  so does `pages.hurl`.
+Look at: the token values in `theme.css`, and the three apps.
 
-### 8. The docs and the result
+### S2. The contrast check of the theme
+
+After this commit, a color that is hard to read stops `test_everything`.
+
+- New `frontend/scripts/check-token-contrast.js`, a Node script as `check-bundle-size.js`. It checks each pair of the
+  token table.
+- It also fails when the theme has a color that no pair checks, so a new token cannot skip the check.
+- New task `test_frontend_token_contrast`, and its place in `test_everything`.
+
+Proof: change one color on purpose, and the task names the token, the ratio and the ratio that it needs.
+
+Look at: the list of pairs in the script, next to the token table of this file.
+
+### S3. The stage folders and the lint rules of the stages
+
+After this commit, a wrong import between two stages is a lint error, before the first new component exists.
+
+- The folders `atoms/`, `molecules/`, `organisms/` and `templates/`. `AppNav` moves to `molecules/`.
+- `AppNav` gets the origin of the public site as a prop. Today it reads `location.host`, and the new rule forbids that.
+  The layouts of `app` and `admin` call `siblingOrigin` in `onMount`.
+- ESLint rules for `packages/ui/src`: no import from a higher stage, no `$app/*`, no `#lib`, no `fetch` and no
+  `location`.
+
+Proof: one wrong import for each rule fails `lint_only`, and `test_browser` passes. The commit message lists the imports
+that were tried.
+
+Look at: the rules in `eslint.config.js`.
+
+### S4. Storybook 11 with the stories of `AppNav`
+
+After this commit, `mise run app_dev_storybook` opens the playground.
+
+- `storybook`, `@storybook/sveltekit` and `@storybook/addon-docs` in `devCatalog`.
+- `apps/app/.storybook/main.ts` and `preview.ts`: the two story directories, the sidebar order, `autodocs`,
+  `../src/app.css` and `disableTelemetry`. The docs pages get the dark theme too, or a story is on a white background.
+- `viteFinal` in `main.ts` removes the plugin `logbook-dev-server`. Its proxy sends every request of another host to the
+  Kotlin app, so Storybook would not get its own files.
+- `AppNav.stories.svelte` with a story for each of the three apps.
+- Each `app.css` gets `@source not` for `*.stories.svelte`. Without it, the CSS of each app has the classes of the
+  stories.
+- `LOGBOOK_PORT_STORYBOOK` in `mise.toml`, the tasks `app_dev_storybook` and `app_storybook_build`, and a line in
+  `app_urls`.
+- `storybook-static` in `.gitignore`, `.dockerignore`, `.prettierignore` and the ignores of ESLint.
+- The time of the Node stage of the image before and after, because it now fetches Storybook too.
+
+Proof: the build has `index.json` with the three stories. The bundle sizes of the three apps do not change.
+
+Look at: `main.ts`, and the playground itself.
+
+What the published packages of version 11.1.0 say about the facts that this step needs:
+
+| Fact                                                                     | Answer                                                                                       |
+|--------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
+| The framework works with no `svelte.config.js`                           | Yes. It loads `vite.config.ts` from the directory above `.storybook`                         |
+| The Tailwind plugin of `vite.config.ts` runs in Storybook                | Yes. The framework removes only two plugins of SvelteKit                                     |
+| A `stories` entry can name a directory outside `apps/app`                | Yes. The path starts at `.storybook`                                                         |
+| The dev server plugin of `vite.shared.ts` leaves the Storybook server alone | No. `viteFinal` must remove it                                                            |
+| A story can set `page.url` of `$app/state`                               | Yes, in `beforeEach`                                                                         |
+| The static build has `index.json`                                        | Yes                                                                                          |
+
+Each answer is also true in this workspace. Storybook brings `esbuild`, which has an install script. `allowBuilds` in
+`pnpm-workspace.yaml` refuses that script, and Storybook works without it.
+
+### S5. The `Tokens` page
+
+After this commit, a designer can see each token in the playground.
+
+- A `Tokens` page with the colors, the type scale, the space scale, the radii and the focus ring. It reads
+  the values from the page, so it has no second copy of them.
+
+Proof: each token of `theme.css` is on the page.
+
+Look at: the page. This is the best moment to change a color or a size, because few components use them yet.
+
+### S6. Story tests
+
+After this commit, each story is a test, and an accessibility violation is a failure.
+
+- `vitest`, `@vitest/browser-playwright`, `@storybook/addon-vitest` and `@storybook/addon-a11y`.
+- `apps/app/vitest.config.ts` with the project `storybook`, and `a11y.test: 'error'` in `preview.ts`.
+- `vitest.config.ts` names the Tailwind and SvelteKit plugins itself. If it extends `vite.config.ts`, it also gets
+  `logbook-dev-server`, which must stay out here too.
+- The stories of `AppNav` get a `play` function that reaches each link with the keyboard.
+- New task `test_frontend_stories`, and its place in `test_everything`.
+
+Proof: break the name of one link and one color on purpose. The task fails two times, one time for each reason.
+
+Look at: `vitest.config.ts`, and one `play` function as the model for the next ones.
+
+### S7. Snapshot tests: ARIA, axe and reflow, then screenshots
+
+After this commit, a change in the look or in the accessibility tree of a story shows in the diff of a review.
+
+- `playwright.stories.config.ts` and one spec, `e2e-stories/stories.spec.ts`. The spec reads `index.json`, so a new
+  story needs no edit.
+- `playwright.config.ts` keeps its `testDir`, so `test_browser` does not run the new spec.
+- `@axe-core/playwright` in `devCatalog`.
+- The four checks of "The tests", and a second run of the animations with reduced motion.
+- The screenshots run on macOS only. Another system prints that it skips them.
+- The first baselines, for `AppNav` and the `Tokens` page.
+- New task `test_frontend_snapshots`, and its place in `test_everything`.
+
+Proof: change one class on purpose, and the task fails. Run it two times with no change, and it passes two times.
+
+Look at: the spec. Then look at the first images, because each later step adds more of them.
+
+### S8. `Heading`, `Text` and `Link`, in every page
+
+After this commit, the texts and the links of the three apps come from components.
+
+- The three atoms with their stories, `play` functions and baselines.
+- Each `<h1>`, paragraph and link of the three apps uses them, and so does `AppNav`.
+- `Link` gets a ready `href`. A page calls `resolve()`, because `packages/ui` does not import `$app/paths`.
+
+- A component has a short list of named props, and no `{...rest}`. One use of rest props or of
+  `<svelte:element>` brings 2.8 kB of Svelte into each app.
+- ESLint checks the `href` of a `Link` in the apps, because the rule of SvelteKit reads only an `<a>`.
+
+Proof: `test_browser` and `pages.hurl` pass. One test of `test_browser` gets a wait that it did not have.
+
+Look at: the props of the three atoms. Each later component follows them.
+
+### S9. `Button` and `Spinner`, in the app shell
+
+After this commit, `Sign out` has the design, and it shows that it works on the sign-out.
+
+- `Spinner`, and `Button` with its three variants and the states of the table. An atom imports no atom, so the two share
+  the classes in `atoms/spinner.ts`.
+- A story file is not in the CSS of the apps, so a story uses `style` for its own layout, and no Tailwind class.
+- A loading `Button` keeps its name and its width, has `aria-busy` and `aria-disabled`, and ignores a second click.
+- The app shell uses `Button` for `Sign out`.
+
+Proof: the `play` functions press the button with Enter and with Space, and they measure the 44 px. The two sign-out
+tests of `test_browser` pass with no change.
+
+Look at: the story of each state.
+
+### S10. `Icon` and `Alert`, for the messages of the login and the shell
+
+After this commit, an error is easy to see, and a screen reader still speaks it.
+
+- `Icon` with `alert` and `info`, and `Alert` with the tones `danger` and `info`.
+- The login page uses `Alert` for its errors, with the line `error=<code>`. Only the two known codes reach the page.
+- The app shell uses it for a failed sign-out, with no code.
+
+Proof: the ARIA snapshot has `role="alert"` on `danger` and not on `info`. The tests of the messages in
+`shells.spec.ts` get the code line, and a new test opens `/login?error=<b>x</b>` and finds only `login_failed`.
+
+Look at: the place where the page turns the query into a code.
+
+### S11. The login is one button, with no email
+
+After this commit, a person signs in with one click or with Enter. The button still has a plain look.
+
+- The page loses the email field, the check of the domain, the message for a wrong domain, `login_hint` and the
+  `<form>`.
+- The button has the text "Continue with Google". The hint "Use your @andxyz.com account." is under it.
+- When the runtime has started, the page enables the button and then focuses it, on a device with a fine pointer.
+- `pages.hurl`: the new text, and no `<label>` and no `<input>`. `shells.spec.ts`: the new name. The test of the email
+  goes away, and two tests come: the focus after the load, and Enter that starts the login.
+- `planning/1-planning-api.md` says that the button sends the email. That line changes. The API and its tests keep
+  `login_hint`.
+
+Proof: `test_browser` and `test_hurl`. A start has no `login_hint` in its query.
+
+Look at: the checks that go away in the diff of the page. The server decides who gets in, with the `hd` claim.
+
+### S12. `GoogleLogo` and `GoogleSignInButton`, for the look of the button
+
+After this commit, the login button follows Google's branding.
+
+- The `G` from Google's download, as "The Google button" says. A text next to the file says where it is from.
+- The file is not a simple shape. It has about 11 KB, and it draws the colors with blur filters and with HTML inside the
+  SVG. This step proves that it looks the same in Chromium, Firefox and WebKit, the engine of Safari. If it does not,
+  the logo is the PNG of Google's download, at four times the size.
+- `test_frontend_bundle_size` counts only JS and CSS, so the commit message gives the size of the logo.
+- `GoogleSignInButton` with the numbers of "The Google button", and the states default, hover, focus and disabled.
+  Google chose its colors, so they have tokens of their own. The contrast check of S2 gets these pairs.
+- The login page uses it.
+
+Proof: `pages.hurl` reads exactly `Continue with Google` from the button. A picture of the logo from each of the three
+engines.
+
+Look at: the button next to the picture on Google's page.
+
+### S13. The loading state of the button, and the way back from Google
+
+After this commit, a click shows that something happens, and the button works again after the back button.
+
+- `GoogleSignInButton` gets `loading`: the `Spinner` takes the place of the G, and the text is "Opening Google…". The
+  button has `aria-busy` and `aria-disabled`, keeps the focus and ignores a second click.
+- The login page shows the loading state after a click.
+- The page ends the loading state on `pageshow` when the browser takes it from the back/forward cache. Without this, a
+  user who comes back from Google has a button that never works again.
+
+Proof: a new test in `shells.spec.ts` sees "Opening Google…", comes back from the start page and signs in again. A
+second click starts no second login.
+
+Look at: the story with reduced motion, where the spinner stays still.
+
+### S14. `AuthTemplate`, the layout of the login page
+
+After this commit, the login page has its final layout.
+
+- The template, and a story with a placeholder block.
+- `(public)/login/+page.svelte` uses it. The logo is in `LoginForm`, as the molecule `Logo`.
+
+Proof: the story has no sideways scroll at 320 px. The page has one `<main>`.
+
+Look at: the login page at 320 px, at 1280 px and at a small height.
+
+### S15. `LoginForm`, and a page that only knows the URL and the API
+
+After this commit, the login is as in the design, and each of its states can be seen with no server.
+
+- `Key`, and `LoginForm` with the props of "The components of the login". It takes over the texts from the page, and it
+  adds the line "Press Enter to continue".
+- The page keeps `return_to`, the address of the start route, `location.href` and the dev login, which it gives to the
+  form as a snippet.
+- The page reads the query from `page.url` in `onMount`. The prerender step stops on a read of the query outside it.
+- A story for each state, with a `play` function for a click, for Enter and for a second click while it loads.
+
+Proof: every login test of `test_browser` and `pages.hurl` passes with no change.
+
+Look at: this diff moves code more than it adds code. Compare the page with the artboards of the design.
+
+### S16. The story of the real page, and its last tests through nginx
+
+After this commit, the quality bar is proven on the page that a user gets.
+
+- `login.stories.svelte` shows the real `+page.svelte` in its three states, and one screenshot has forced colors.
+- The page tests of "The tests" that do not exist yet: axe and the text at 200 %.
+
+Proof: `test_browser` passes against the built page.
+
+Look at: the table of "The quality bar". Each line now has a check that runs.
+
+### S17. The docs
+
+After this commit, a developer can add a component with no help.
 
 - New `docs/arch-decision-record/frontend-design-system.md`: the stages, Tailwind CSS 4, Storybook 11, the three test
   layers and the screenshots on macOS, each with the choices that we compared.
 - New `docs/ui-components.md`: how to add a component, how to start the playground, and how to update a baseline.
 - `AGENTS.md`, in "Front-end": the import rule, classes with no `<style>` block, complete class names, a story for each
   state, and the new tasks.
-- `README.md`: the address of the playground.
-- The result section of this file, with the bundle sizes and what changed from the plan.
+- `README.md`: the playground and the new tasks.
+
+Proof: follow `docs/ui-components.md` one time from start to end with a component that is not committed.
+
+### S18. The full check and the result
+
+- `mise run test_everything`, and the checks by hand of "Checks".
+- The result section of this file: the bundle sizes, the time of the image build, and what changed from the plan.
+- A fix that this step finds goes in a commit of its own, before the result.
+
+#### Result
+
+On 2026-12-25, `mise run test_everything` passes on macOS, in the worktree of slot 11, with no skipped test. It runs 61
+story tests, 372 snapshot tests and 22 page tests. The checks by hand of "Checks" are not done yet.
+
+The size of each app, in bytes after gzip. No budget changed:
+
+| App     | Before S1 | After S17 | Budget |
+|---------|-----------|-----------|--------|
+| `www`   | 36,869    | 41,393    | 45,000 |
+| `app`   | 40,202    | 46,307    | 47,000 |
+| `admin` | 36,121    | 40,766    | 44,000 |
+
+`app` had 693 bytes left. The nav with its menu, which came after S18, needed a budget of 50,000 for it.
+
+Storybook does not make the image build slower in a way that we can measure. In the Node stage, `pnpm fetch` and the
+build took 5.4 s and 4.5 s before S4, and 3.2 s and 3.5 s after it. The network decides most of the first number.
+
+What changed from the first plan:
+
+- The logo is a part of `LoginForm`. `AuthTemplate` had a place for it at first.
+- A component has no `{...rest}`. One use brings 2.8 kB to each app.
+- A link shows the focus with its underline, and only the buttons have a ring.
+- `AppNav` is an organism with a `HamburgerMenu`, because the apps are for phones first. S3 had it as a molecule.
+- The snapshot of the accessibility tree compares the whole tree. By default, Playwright accepts an extra element.
+- `storybook-addon-pseudo-states` shows the hover and the pressed state in a story.
+- The file of the Google logo has a third edit, `forced-color-adjust:none`. Without it, most of the logo is gone in
+  Windows high contrast.
+
+Not checked: the logo in Safari itself. It looks the same in the WebKit of Playwright.
 
 ## Not in this pass
 
-- A design for the app shell, the admin app and the public site. They get the theme and nothing more.
+- A design for the app shell, the admin app and the public site. They get the theme and the nav.
 - Components that the login does not need, such as a dialog, a menu or a table.
-- A theme switch for the user. The theme follows the system.
+- Light values, and the preference that sets them. `users` has no column for a theme, and `/v1/me` does not exist yet.
+- The logo. `Logo` shows a placeholder, and the final logo replaces it in that one file.
 - Texts in more than one language.
 - Screenshots on Linux. A CI on Linux runs every check but the screenshots.
-
-## Open choices
-
-Each choice has a default, so no step waits. A choice that comes before its step changes the plan there.
-
-| Choice            | Default                                                      | Other way                                                            | Before step |
-|-------------------|--------------------------------------------------------------|----------------------------------------------------------------------|-------------|
-| The typeface      | The system font. No file, no request, no late change of the text | One font file in each app. Screenshots then do not change with macOS, and the Google button can have Google Sans | 1 |
-| The accent color  | The blue of today, `#0b57d0` and `#8ab4f8`                   | A color of the brand. The contrast test then checks it               | 1           |
-| The shape         | A radius of 8 px on controls                                 | Square, or a full pill                                               | 5           |
-
-With the system font, the text of the Google button is not in Google Sans. That is the one known difference from
-Google's branding page. An `Internal` app has no brand review.
 
 ## Checks
 
 For each step:
 
 - `mise run lint_only`, `test_frontend_types` and `test_frontend_bundle_size`
-- From step 3: `test_frontend_stories`. From step 4: `test_frontend_snapshots`
+- From S2: `test_frontend_token_contrast`. From S6: `test_frontend_stories`. From S7: `test_frontend_snapshots`
 - `test_browser` and `test_hurl` against `mise run app_dev_onlocal_fs`
 
-By hand, after step 7:
+By hand, in S18:
 
-1. Run `mise run app_dev_storybook`, and open each story in the light and the dark theme.
+1. Run `mise run app_dev_storybook`, and open each story.
 2. Open `/login` on the address that `mise run app_urls` prints. Sign in with the keyboard only.
-3. Sign in with VoiceOver on. It reads the heading, the label, the hint and the button. After a failed login, it reads
+3. Sign in with VoiceOver on. It reads the heading, the button and the hint. After a failed login, it reads
    the message.
 4. Set the browser zoom to 200 % and then to 400 %. No text is cut.
 5. Turn on "Increase contrast" and then "Reduce motion" in macOS. The page is still clear, and the spinner stays still.
@@ -440,6 +743,8 @@ At the end, `mise run test_everything`.
   <https://storybook.js.org/docs/writing-stories/naming-components-and-hierarchy>
 - Storybook, themes: <https://storybook.js.org/docs/essentials/themes>. Global CSS:
   <https://storybook.js.org/docs/configure/styling-and-css>
+- Storybook 11.1.0, the published packages `@storybook/sveltekit`, `@storybook/builder-vite` and `storybook`:
+  `preset.js`, the loader of `vite.config.ts`, `storySorts` and `index.json`
 - Storybook, telemetry: <https://storybook.js.org/docs/configure/telemetry>
 - Storybook, the archived Svelte CSF addon: <https://github.com/storybookjs/addon-svelte-csf>
 - Tailwind CSS 4.3, SvelteKit: <https://tailwindcss.com/docs/installation/framework-guides/sveltekit>

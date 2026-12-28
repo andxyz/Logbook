@@ -1,5 +1,6 @@
 pnpm-lock.yaml
 dist/
+storybook-static/
 test-results/
 playwright-report/
 **/.svelte-kit/

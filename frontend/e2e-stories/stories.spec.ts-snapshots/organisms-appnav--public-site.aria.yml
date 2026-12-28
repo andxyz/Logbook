@@ -1,0 +1,5 @@
+- navigation "Sites":
+    - text: Logbook
+    - button "Menu"
+    - link "Sign in":
+        - /url: /login

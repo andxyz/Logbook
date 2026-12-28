@@ -1,8 +1,14 @@
 <script lang="ts">
-  import { AppNav } from '@logbook/ui';
+  import { onMount } from 'svelte';
+  import { AppNav, siblingOrigin } from '@logbook/ui';
   import type { LayoutProps } from './$types';
 
   let { children }: LayoutProps = $props();
+  let wwwOrigin = $state<string | null>(null);
+
+  onMount(() => {
+    wwwOrigin = siblingOrigin(location.host, 'www');
+  });
 
   function reloadOldPage(event: PageTransitionEvent) {
     if (event.persisted) location.reload(); // the back button can show the page of a session that has ended
@@ -11,8 +17,8 @@
 
 <svelte:window onpageshow={reloadOldPage} />
 
-<AppNav current="app" />
+<AppNav current="app" {wwwOrigin} />
 
-<main>
+<main class="mx-auto max-w-2xl space-y-4 p-4">
   {@render children()}
 </main>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import '@logbook/ui/tokens.css';
+  import '../app.css';
   import { AppNav } from '@logbook/ui';
   import type { LayoutProps } from './$types';
 
@@ -8,6 +8,6 @@
 
 <AppNav current="www" />
 
-<main>
+<main class="mx-auto max-w-2xl space-y-4 p-4">
   {@render children()}
 </main>
